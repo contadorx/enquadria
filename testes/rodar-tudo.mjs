@@ -2061,6 +2061,41 @@ secao("O laudo diz a mesma coisa uma vez só");
      !/toFixed\(1\)/.test(semNota(gauge)));
 }
 
+/* ══ O MATERIAL DO CURSO CONTRA O PRODUTO (11/08/2026) ═════════════════════
+   A Planilha da Conta calculava `folga = fc − re`, com o repasse CHEIO, quando
+   o motor usa o líquido desde 08/08. No exemplo que ela trazia preenchido isso
+   dava 0,38 contra 0,99 ponto de folga e R$ 4.076 contra R$ 10.684 de ganho, e
+   8,9% das combinações saíam com decisão diferente. A planilha é o que o
+   contador leva para a frente do cliente — divergir dela é pior do que não
+   ter. ══════════════════════════════════════════════════════════════════════ */
+secao("O material do curso não contradiz o produto");
+{
+  const cursoTs = fs.readFileSync(path.join(RAIZ, "lib/curso.ts"), "utf8");
+
+  /* os rótulos das faixas: o curso descrevia "baixo risco", que saiu do
+     produto em 10/08 por ser veredito sobre o que ele não avaliou */
+  ok("o curso não descreve mais a faixa C como baixo risco",
+     !/baixo risco/i.test(cursoTs));
+  ok("...e nomeia a D como permanência documentada, que é entrega e não descarte",
+     /permanência documentada/i.test(cursoTs));
+
+  /* a aula 8 vendia três origens de premissa; hoje são quatro, e a que faltava
+     era a coleta — a mais forte que o produto sabe produzir */
+  ok("a aula do laudo fala de QUEM respondeu a premissa, não de três rótulos",
+     /quem respondeu foi o cliente, você ou o CNAE/.test(cursoTs) &&
+     !/informada, estimada ou padrão/.test(cursoTs));
+
+  /* download versionado: sem isto, quem já baixou continua com o arquivo de
+     01/08 no cache, e o material errado é o que fica na máquina dele */
+  const arquivos = [...cursoTs.matchAll(/arquivo:\s*"([^"]+)"/g)].map((m) => m[1]);
+  ok(`os ${arquivos.length} materiais existem em public/`,
+     arquivos.length === 5 &&
+     arquivos.every((a) => fs.existsSync(path.join(RAIZ, "public", a.split("?")[0]))),
+     arquivos.filter((a) => !fs.existsSync(path.join(RAIZ, "public", a.split("?")[0]))));
+  ok("...e todos carregam versão na URL, para o cache não devolver o antigo",
+     arquivos.every((a) => /\?v=/.test(a)), arquivos.filter((a) => !/\?v=/.test(a)));
+}
+
 /* ============================ 2a. ROTAS CITADAS NOS E-MAILS EXISTEM? ===== */
 secao("Links das réguas apontam para rotas que existem");
 {

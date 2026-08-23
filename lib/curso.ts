@@ -114,7 +114,7 @@ export const MODULOS: Modulo[] = [
           "Aula de fazer, não de ouvir. Ao final você tem, na sua tela, o número de clientes que precisam decidir.",
         topicos: [
           "Exportar a lista de clientes do seu sistema: as quatro colunas que bastam",
-          "Como o CNAE classifica em urgente, avaliar, baixo risco e permanência",
+          "Como o CNAE classifica em urgente, avaliar, análise rápida e permanência documentada",
           "As quatro exceções que a triagem não pega — e como tratar cada uma",
           "O número que você tem agora e o que fazer com ele ainda hoje",
         ],
@@ -218,7 +218,7 @@ export const MODULOS: Modulo[] = [
           "Por que “analisei e recomendo permanecer” não é entregável, e o que um laudo precisa ter para sobreviver a uma pergunta do Fisco.",
         topicos: [
           "As dez seções, com a memória de cálculo no centro",
-          "Premissa com origem marcada: informada, estimada ou padrão",
+          "Premissa com origem marcada: quem respondeu foi o cliente, você ou o CNAE",
           "O termo de ciência e por que ele protege os dois lados",
           "Como fazer isso em escala — e a única vez que eu falo do meu sistema",
         ],
@@ -255,8 +255,8 @@ export const MATERIAIS: Material[] = [
     id: "triagem",
     nome: "Planilha de triagem da carteira",
     descricao:
-      "Cole CNPJ, razão social e CNAE. A planilha classifica em urgente, avaliar, baixo risco e permanência, e conta quantos clientes precisam decidir.",
-    arquivo: "/curso/Enquadria_Planilha_Triagem_Carteira.xlsx",
+      "Cole CNPJ, razão social e CNAE. A planilha classifica em urgente, avaliar, análise rápida e permanência documentada, e separa o potencial entre laudo completo e laudo curto.",
+    arquivo: "/curso/Enquadria_Planilha_Triagem_Carteira.xlsx?v=11-08-2026",
     formato: "XLSX",
     aula: 3,
     disponivel: true,
@@ -265,8 +265,13 @@ export const MATERIAIS: Material[] = [
     id: "conta",
     nome: "Planilha da conta",
     descricao:
-      "As seis fórmulas encadeadas com a tabela dos cinco anexos embutida. Digite a RBT12 e as premissas; sai o repasse de equilíbrio nos dois cenários.",
-    arquivo: "/curso/Enquadria_Planilha_Da_Conta.xlsx",
+      "As dez fórmulas encadeadas, com a tabela dos cinco anexos e a segregação por anexo. Digite a RBT12 e as premissas; sai o repasse de equilíbrio, a faixa de negociação e o que ela vale no ano, nos dois cenários.",
+    /* v=12-08-2026: o teto do ISS de 5% entrou na aba Conta. O deck 2, slide 6
+       afirma que "a planilha do curso já aplica isso sozinha" — e não aplicava.
+       Só ESTE material mudou hoje; os outros quatro seguem em 11-08 de
+       propósito, porque bumpar a versão de um arquivo idêntico invalida o
+       cache do aluno sem entregar nada novo. */
+    arquivo: "/curso/Enquadria_Planilha_Da_Conta.xlsx?v=12-08-2026",
     formato: "XLSX",
     aula: 4,
     disponivel: true,
@@ -276,7 +281,7 @@ export const MATERIAIS: Material[] = [
     nome: "Modelo de proposta",
     descricao:
       "Uma página: o que é o serviço, o que o cliente recebe, prazo e preço. Editável, com o seu nome e o seu CRC.",
-    arquivo: "/curso/Enquadria_Modelo_Proposta.docx",
+    arquivo: "/curso/Enquadria_Modelo_Proposta.docx?v=11-08-2026",
     formato: "DOCX",
     aula: 7,
     disponivel: true,
@@ -286,7 +291,7 @@ export const MATERIAIS: Material[] = [
     nome: "Roteiro da reunião de decisão",
     descricao:
       "Os seis blocos da reunião, com o que dizer, o que perguntar e o que anotar. Mais as oito objeções mais comuns e a resposta de cada uma.",
-    arquivo: "/curso/Enquadria_Roteiro_Reuniao_Decisao.docx",
+    arquivo: "/curso/Enquadria_Roteiro_Reuniao_Decisao.docx?v=11-08-2026",
     formato: "DOCX",
     aula: 8,
     disponivel: true,
@@ -296,7 +301,7 @@ export const MATERIAIS: Material[] = [
     nome: "Calendário dos 30 dias",
     descricao:
       "Semana a semana, o que fazer até 30 de setembro — e o que fica para outubro e novembro.",
-    arquivo: "/curso/Enquadria_Calendario_30_Dias.docx",
+    arquivo: "/curso/Enquadria_Calendario_30_Dias.docx?v=11-08-2026",
     formato: "DOCX",
     aula: 9,
     disponivel: true,

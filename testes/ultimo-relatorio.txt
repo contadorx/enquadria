@@ -372,13 +372,20 @@ ok    ...e o painel entrega as origens já gravadas, senão não há o que prese
 ok    o resumo da origem conta as sete, em vez de amostrar a primeira
 ok    o laudo decide a faixa a partir do ganho, não de um literal
 ok    o laudo não desenha piso e teto quando não há faixa
-FALHA a tela decide a faixa a partir do ganho, não de um literal → "true"
+ok    a tela decide a faixa a partir do ganho, não de um literal
 ok    a tela não desenha piso e teto quando não há faixa
 ok    o laudo destaca também a premissa que ninguém escolheu
 ok    o gráfico desenha as duas barras na mesma régua
 ok    ...e não chama o ganho do comprador de teto do aumento de preço
 ok    ...e recebe o repasse líquido de quem o calculou, em vez de refazer a conta
 ok    ...e o gráfico não imprime uma segunda versão da folga
+
+── O material do curso não contradiz o produto ─────────────────
+ok    o curso não descreve mais a faixa C como baixo risco
+ok    ...e nomeia a D como permanência documentada, que é entrega e não descarte
+ok    a aula do laudo fala de QUEM respondeu a premissa, não de três rótulos
+ok    os 5 materiais existem em public/
+ok    ...e todos carregam versão na URL, para o cache não devolver o antigo
 
 ── Links das réguas apontam para rotas que existem ─────────────
 ok    rotas citadas nos e-mails: importar
@@ -543,4 +550,4 @@ ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 ── Resultado ───────────────────────────────────────────────────
 
-3 FALHA(S) em 480 verificações
+2 FALHA(S) em 485 verificações

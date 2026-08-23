@@ -472,6 +472,7 @@ export function filtrarPorEtapa(linhas: Linha[], etapa: FiltroDeFila | null): Li
    * `aguardando_assinatura` mora aqui e não em `Esteira`.
    */
   if (etapa === "reforma_pendente") return linhas.filter((l) => (l.apontamentos ?? 0) > 0);
+
   return linhas;
 }
 
