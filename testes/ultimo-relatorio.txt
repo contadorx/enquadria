@@ -66,7 +66,7 @@ ok    auditoria de texto (3 regras limpas)
 ok    auditoria de schema (30 tabelas com proveniência)
 
 ── Auditoria de upsert (o onConflict que o Postgres não consegue inferir) 
-ok    auditoria de upsert (20 conferidos)
+ok    auditoria de upsert (24 conferidos)
 
 ── Cópias silenciosas do texto do documento ────────────────────
 ok    um texto, um dono (4 conferências, com sabotagem)
@@ -460,7 +460,7 @@ ok    condição sobre o fator R (há serviço no mix)
 ok    análise de um anexo só mantém o passo 1 de sempre
 
 ── Navegador — curso estático e formulário da coleta ───────────
-FALHA pasta do site encontrada → "/root/work/enquadria-site"
+FALHA playwright disponível → "instale para rodar as checagens de navegador"
 
 ── Depois da janela — a frase, o carimbo e a segunda rodada ────
 ok    na janela aberta, a frase cita 30 de setembro
