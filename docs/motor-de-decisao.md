@@ -249,17 +249,40 @@ O primeiro é silencioso justamente sobre ela.
 | `preco` poder de preço | **mais respondível**: define-se o preço de lançamento, não se renegocia contrato | **único com efeito** |
 
 A preocupação inicial — de que o motor dependeria de informação que não existe
-na abertura — não se confirmou na medição. As duas entradas sem resposta não
+na abertura — **não se confirmou na medição**. As duas entradas sem resposta não
 afetam o resultado.
 
-Resta um achado de desenho, e ele é de medida, não de cálculo: **a escala de
+**Decisão de desenho adotada.** O instrumento coleta as três entradas, e usa
+uma. `conc` e `exig` passam a ser **variáveis de pesquisa, não de decisão**:
+ficam registradas no caso, não entram na árvore, e servem à comparação entre
+casos prevista no método — por que casos com premissas parecidas decidiram
+diferente. `exig` é reformulada para o contexto de abertura: em vez de "o
+cliente já exigiu crédito integral", pergunta-se se **há cliente PJ identificado
+que aproveite crédito**, respondível por quem já tem prospecção.
+
+Custam duas perguntas de resposta imediata, não alteram nenhuma saída, e
+entregam duas covariáveis baratas a um desenho com poucos casos. A alternativa
+considerada e descartada era criar um modo "abertura" no motor, que exigiria
+mudança de código e teste sem produzir nada que o registro simples não produza.
+
+Resta um achado de medida, e ele é de instrumento, não de cálculo: **a escala de
 `preco` oferece precisão falsa.** Os valores 0 e 1 produzem distribuições de
 saída idênticas, assim como 2 e 3. O que a árvore lê é a fronteira `≤ 1` contra
-`≥ 2`. Pedir ao fundador que escolha numa escala de quatro pontos quando apenas
-uma divisa importa introduz ruído numa entrada que responde por 15% das trocas
-de saída — o que, num instrumento de pesquisa, é problema de medida. A
-recomendação é substituir a escala por uma pergunta de duas alternativas, com
-redação ajustada ao contexto de abertura.
+`≥ 2`:
+
+```
+preco=0:  S1 1340 · S2 260 · S3 128 · S4  0
+preco=1:  S1 1340 · S2 260 · S3 128 · S4  0     idêntico a 0
+preco=2:  S1 1340 · S2   0 · S3 328 · S4 60
+preco=3:  S1 1340 · S2   0 · S3 328 · S4 60     idêntico a 2
+```
+
+Pedir ao fundador que escolha numa escala de quatro pontos quando apenas uma
+divisa importa introduz ruído numa entrada que responde por 15% das trocas de
+saída — o que, num instrumento de pesquisa, é problema de medida. A escala é
+substituída por uma pergunta de duas alternativas, com redação ajustada ao
+contexto de abertura: define-se o preço de lançamento, não se renegocia contrato
+vigente.
 
 ---
 
