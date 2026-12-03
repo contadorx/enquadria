@@ -1,0 +1,229 @@
+# Plano de construção — de dezembro de 2026 ao congelamento de julho de 2027
+
+Vinte e duas rodadas em quatro trilhas, até o congelamento do instrumento no
+fim de julho de 2027. Escrito em 03/12/2026.
+
+Este documento **corrige** o sequenciamento do
+`roadmap-abertura-wordpress.md`. O que mudou e por quê está na primeira seção.
+
+---
+
+## A correção: as telas não cabem em junho
+
+O roadmap colocava as telas do plugin em junho e julho. Está errado, e o
+cronograma do próprio projeto mostra onde:
+
+> **Jun.–jul. 2027** — Avaliação por 8 a 12 contadores (etapa 2); ajustes;
+> rubrica e versão do protocolo congeladas no fim de julho.
+
+A etapa 2 é **oito a doze contadores aplicando o protocolo a três casos
+fictícios, comentando em voz alta**. Isso exige o instrumento funcionando. Não
+dá para avaliar em junho o que se está construindo em junho.
+
+O prazo real, então, não é julho. É:
+
+```
+    instrumento completo .......... fim de MAIO
+    etapa 2 com os contadores ..... junho
+    ajustes do que a etapa 2 achar . julho
+    congelamento .................. fim de julho
+```
+
+E há uma segunda inversão. O roadmap punha a casca do WordPress primeiro
+(março) e o motor depois (abril–maio). Mas **as telas renderizam a saída do
+motor** — a Etapa 2 do protocolo é literalmente a apresentação do que
+`decidir()` devolve. Construir as telas antes de o motor devolver a coisa certa
+é construir contra uma interface que vai mudar.
+
+O motor vem primeiro. E ele **não depende de WordPress nenhum**: é TypeScript
+puro, com 80 asserções, no repositório atual. Pode começar hoje.
+
+---
+
+## As quatro trilhas
+
+| trilha | onde roda | depende de |
+|---|---|---|
+| **M · o motor** | TypeScript, repositório atual, com a suíte | nada |
+| **W · a casca** | WordPress, PHP, MySQL | nada (só o contrato do bundle) |
+| **T · as telas** | plugin | M3, M4 e W2, W4 |
+| **V · validação** | ambos | tudo |
+
+M e W correm em paralelo. T só começa quando as duas entregaram.
+
+---
+
+## Calendário
+
+```
+dez/26   A1 A2 A3 A4                    o ar, grátis — bloco de 14/12
+jan/27   M1 M2 M3                       o motor
+fev/27   M4 M5 M6                       o motor
+mar/27   W1 W2        M7 M8             ingresso · casca e site
+abr/27   W3 W4        T1 T2             etapa 1 do projeto em paralelo
+mai/27   T3 T4 T5 T6                    INSTRUMENTO COMPLETO
+jun/27   V1  ·  etapa 2 com os contadores
+jul/27   V2 V3  ·  CONGELAMENTO
+```
+
+**Oito meses, não cinco.** Começar em janeiro em vez de março dá folga de dois
+meses antes do marco duro — e a única coisa que a aprovação ética trava é o
+campo, não o código.
+
+Se a seleção não vier, o trabalho de janeiro e fevereiro não se perde: a
+ferramenta fica gratuita e aberta de qualquer forma, como o projeto já declara.
+
+---
+
+## Trilha M — o motor
+
+TypeScript, repositório atual, cada rodada com teste. **Nenhuma depende de
+WordPress.**
+
+### M1 · Alíquota, cenário B
+Trocar `aliquota: 0.088` pelos dois cenários decididos: referência do TCU
+(11,3%, Acórdão 2933/2026) contra a efetivamente cobrada (CBS 11,2% + IBS de
+teste 0,1%), com data e fonte no carimbo. Corrigir `MARCOS_ALIQUOTA`, que ainda
+carrega **31/10/2026 e 30/09/2026** — duas datas revogadas pela 194/2026.
+
+*Pronto quando:* o laudo e o estudo saem com os dois cenários e a fonte de cada
+um; nenhuma data revogada no motor; a suíte verde.
+
+### M2 · `% de vendas a empresas`
+`vende_para_pj: boolean` vira fração. Toca `abertura.ts` e `comparativo.ts`.
+
+*Pronto quando:* a entrada aceita a parcela e um teste crava que 0,49 e 0,51 não
+produzem o mesmo estudo — hoje produzem.
+
+### M3 · **A abertura chama `decidir()`**
+A rodada central. Hoje o estudo de abertura usa o comparador de carga, que
+elege o regime de menor custo próprio — e como o híbrido quase sempre custa
+mais, a resposta é quase sempre "unificado". A pergunta da pesquisa fica sem
+resposta.
+
+Medido, mesmo caso: o comparador diz *"Simples unificado, estável"*; o
+`decidir()` diz *"S3, zona de fronteira, folga de −0,28 ponto"*.
+
+*Pronto quando:* o estudo devolve a saída S1–S5 com `re`, `re_liquido`, `fc` e
+`folga`, e um teste de regressão prova que os dois motores divergem nos casos em
+que devem divergir.
+
+### M4 · Ponto de virada como número
+Hoje o motor devolve `estavel` (booleano). A dimensão 3 da rubrica pede o
+número: em que faturamento, em que parcela de vendas a PJ e em que folha outro
+regime passa a ser melhor.
+
+O método já está provado no mock — varredura do motor em 77 pontos. Esta rodada
+o leva para dentro do motor, com teste.
+
+*Pronto quando:* devolve os três eixos com o valor e o sentido da troca, e um
+teste crava um caso conhecido.
+
+### M5 · `preco` em duas alternativas · `conc` e `exig` fora da árvore
+Medido: `preco` 0 e 1 produzem distribuições idênticas, 2 e 3 também. A árvore
+lê a fronteira `≤1` contra `≥2`. Quatro pontos onde só uma divisa importa é
+ruído numa entrada que responde por 15% das trocas de saída.
+
+`conc` e `exig` passam a ser registradas como variável de pesquisa, fora da
+decisão — opção B.
+
+*Pronto quando:* a escala é binária, as duas categóricas são gravadas e não
+entram na árvore, e um teste prova que variá-las não muda nenhuma saída.
+
+### M6 · "A escolha existe?"
+A classificação automática da Etapa 1, incluindo os critérios de exclusão da
+seção 4.2: filial, nova empresa de grupo existente, CNPJ para contratante único.
+
+*Pronto quando:* classifica e **registra** — registrar e excluir são coisas
+diferentes, e sem o registro não se conhece o denominador.
+
+### M7 · Código de caso, nome opcional
+Sem nome e sem CNPJ, como manda a seção 4.3.
+
+### M8 · Bundle reproduzível
+Script de build, hash gravado, e a verificação de que o arquivo servido é o
+registrado. É o que sustenta a reprodutibilidade prometida na seção 5.
+
+*Pronto quando:* um terceiro recompila a versão, confere o hash e refaz o
+cálculo.
+
+---
+
+## Trilha W — a casca
+
+### W1 · WordPress e o site público
+Tema, home, guia, FAQ. O curso entra no plugin de cursos que já existe.
+
+### W2 · As quatro tabelas e **a classe de acesso**
+`casos`, `estudos`, `termos`, `revisoes`. E a peça de segurança inteira: uma
+classe única, com `escritorio_id` vindo de `get_current_user_id()` e **nenhuma
+forma de passá-lo por parâmetro**, mais um teste que falha se achar `$wpdb->`
+fora dela.
+
+É o que, em PHP, substitui o que a RLS fazia de graça no Postgres.
+
+*Pronto quando:* o teste do SQL fora da classe existe e passa.
+
+### W3 · Auth e tenancy
+Usuários do WordPress, `tenant_id` em `wp_usermeta`, papéis. A superfície é
+pequena: das 70 chamadas de auth do app atual, 61 são a mesma — "quem está
+logado".
+
+### W4 · O motor como asset
+Carregar o bundle, verificar o hash, e gravá-lo em cada estudo.
+
+---
+
+## Trilha T — as telas
+
+Uma por etapa do protocolo. Começam quando M3, M4, W2 e W4 estiverem prontos.
+
+| | tela | o que ela precisa ter |
+|---|---|---|
+| **T1** | Triagem | a medida "antes" **travada** ao gerar o estudo, com hora · a classificação "a escolha existe?" |
+| **T2** | Estudo | a conta contada em seis passos, a régua da negociação, e a tabela técnica recolhida |
+| **T3** | Reunião | o roteiro (hoje um `.docx` do curso) com os números do caso nas falas · a explicação do fundador |
+| **T4** | Termo | os limites em **reais**, conferíveis pelo fundador sozinho — não "30%" |
+| **T5** | Revisão | premissas contra realizado · **sem lembrete** (ver abaixo) |
+| **T6** | Exportação | CSV anônimo com os horários de cada etapa — é a medida de fidelidade |
+
+**T5 não manda lembrete, e isso é decisão de método.** A seção 4.3 diz que o
+pesquisador não lembra escritório nem fundador da revisão, para que ela não
+aconteça por causa da pesquisa. Se a ferramenta avisasse, a taxa de revisão
+medida poderia ser atribuída ao aviso e não ao termo com gatilhos — perdendo a
+proposição 3.
+
+---
+
+## Trilha V — validação e congelamento
+
+### V1 · Paridade entre as stacks (junho)
+Duzentos casos sintéticos no Next e no WordPress, exigindo resultado idêntico
+campo por campo. Se divergir, o motor foi tocado por engano em algum lugar.
+
+### V2 · Ajustes da etapa 2 (julho)
+O que os oito a doze contadores apontarem. É a última janela em que mudar o
+instrumento é barato.
+
+### V3 · Congelamento (fim de julho)
+Hash registrado. Daqui em diante, só correção de defeito, cada uma no carimbo.
+
+---
+
+## As três coisas que podem derrubar o plano
+
+**A M3 é a rodada de risco.** É a única que muda o que o instrumento responde.
+Se ela escorregar, escorrega tudo — as telas renderizam a saída dela. Por isso
+está em janeiro, com cinco meses de folga até o congelamento, e não em maio.
+
+**A etapa 2 pode pedir mudança estrutural.** Oito a doze contadores comentando
+em voz alta podem concluir que uma etapa não cabe na rotina. O projeto já prevê:
+*"uma etapa aplicada em menos da metade dos casos é revista ou retirada da
+versão final"*. Julho é a janela para isso, e é apertada — mais uma razão para
+o instrumento estar pronto em maio, não em junho.
+
+**Porte e regra fiscal no mesmo artefato.** A trilha M acontece inteira em
+TypeScript, no repositório atual, com a suíte. A trilha W não toca uma regra de
+cálculo. Misturar as duas é como se produz um erro de cálculo que ninguém
+localiza — e se ele aparecer em agosto, no meio do campo, contamina os casos já
+coletados.

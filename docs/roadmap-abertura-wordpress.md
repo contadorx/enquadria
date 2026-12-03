@@ -202,6 +202,13 @@ Sem `codigo` reversível, sem IP, sem texto livre que possa identificar.
 
 ---
 
+> **⚠ O sequenciamento abaixo foi corrigido em 03/12/2026.** As fases punham as
+> telas em junho e julho, e o motor em abril e maio. As duas coisas estão
+> erradas: a etapa 2 do projeto avalia o instrumento em junho, então ele precisa
+> estar pronto em maio; e as telas renderizam a saída do motor, então o motor
+> vem antes, não depois. A arquitetura deste documento continua valendo — o
+> calendário não. Ver `plano-de-construcao-2027.md`.
+
 ## As fases, encaixadas no cronograma do projeto
 
 O cronograma da seção 7 é a restrição, não uma sugestão. As fases abaixo caem
