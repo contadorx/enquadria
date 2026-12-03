@@ -55,15 +55,21 @@ ok(criticarProposta(base({ empresa: { ...EMPRESA, cnpj: " " } })).erros.length =
 
 /* ─────────────────────── 2 · a validade ─────────────────────────────────── */
 {
-  const v = validadeDaProposta("2026-09-25", 15);
-  ok(v.data === JANELA.fecha, "dentro da janela, a validade para em 30/09", v);
+  /* ATUALIZADO em 03/12/2026: JANELA.fecha passou de 30/09 para 30/10 pela
+     Res. CGSN 194/2026. A LÓGICA de `validadeDaProposta` nunca precisou de
+     conserto — ela já lia `JANELA.fecha` em vez de digitar a data, e por isso
+     se corrigiu sozinha quando a constante mudou. Só as DATAS DO TESTE
+     estavam velhas. É o contraste com `lib/passos.ts`, que digitava, e teve de
+     ser reescrito. */
+  const v = validadeDaProposta("2026-10-25", 15);
+  ok(v.data === JANELA.fecha, "dentro da janela, a validade para no fechamento da janela", v);
   ok(v.limitada === true, "e a proposta sabe que foi limitada (o texto muda)");
   const n = validadeDaProposta("2026-08-10", 15);
   ok(n.data === "2026-08-25", "longe do prazo, vale o costume de 15 dias", n);
   ok(n.limitada === false, "e não marca limitação");
-  const depois = validadeDaProposta("2026-10-05", 15);
-  ok(depois.data === "2026-10-20", "passada a janela, a validade volta ao normal", depois);
-  ok(validadeDaProposta("2026-09-30", 15).data === JANELA.fecha, "no último dia, vence no mesmo dia");
+  const depois = validadeDaProposta("2026-11-05", 15);
+  ok(depois.data === "2026-11-20", "passada a janela, a validade volta ao normal", depois);
+  ok(validadeDaProposta("2026-10-30", 15).data === JANELA.fecha, "no último dia, vence no mesmo dia");
 }
 ok(dataBR("2026-09-30") === "30/09/2026", "data sai como o brasileiro lê");
 ok(dataBR("") === "—", "data vazia não vira 'Invalid Date' no papel");
@@ -128,9 +134,11 @@ ok(dataBR("") === "—", "data vazia não vira 'Invalid Date' no papel");
 
   // contexto muda depois da janela: quem lê em novembro não pode ler sobre setembro
   const depois = montarProposta(base({ hoje: "2026-11-10", saida: "S1", rbt12: 500_000 }));
-  ok(!depois.contexto.join(" ").includes("30 de setembro"), "passada a janela, o contexto fala da transição");
+  ok(!depois.contexto.join(" ").includes("30 de outubro"), "passada a janela, o contexto fala da transição");
   ok(depois.contexto.join(" ").includes("2033"), "e cita o horizonte da transição", depois.contexto[0].slice(0, 40));
-  ok(montarProposta(base()).contexto.join(" ").includes("30 de setembro"), "dentro da janela, o prazo aparece");
+  ok(montarProposta(base()).contexto.join(" ").includes("30 de outubro"), "dentro da janela, o prazo aparece");
+  ok(montarProposta(base()).contexto.join(" ").includes("194/2026"),
+     "...e cita a resolução que prorrogou o prazo, não só a que o abriu");
 
   // empresa sem análise ainda produz proposta (é o caso mais comum: propor ANTES)
   const semAnalise = montarProposta(base());

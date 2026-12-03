@@ -296,7 +296,7 @@ function contextoDaJanela(hoje: string): string[] {
   const dentro = hoje <= JANELA.fecha;
   if (dentro) {
     return [
-      "A Resolução CGSN nº 186/2026 abriu, de 1º a 30 de setembro de 2026, a possibilidade de as empresas optantes pelo Simples Nacional apurarem o IBS e a CBS pelo regime regular, por fora do recolhimento unificado, com efeito a partir de 1º de janeiro de 2027.",
+      "A Resolução CGSN nº 186/2026 abriu a possibilidade de as empresas optantes pelo Simples Nacional apurarem o IBS e a CBS pelo regime regular, por fora do recolhimento unificado, com efeito a partir de 1º de janeiro de 2027. A Resolução CGSN nº 194/2026 prorrogou o prazo da regra geral para 30 de outubro de 2026 e abriu exceção para empresas inscritas no CNPJ a partir de 31 de outubro de 2026, que decidem até 31 de dezembro.",
       "A escolha é por empresa e tem prazo: quem não avaliar dentro da janela permanece na situação atual durante todo o período seguinte. Avaliar não obriga a mudar — obriga a saber.",
     ];
   }

@@ -1,38 +1,75 @@
 /**
- * A JANELA, num lugar só — e agora o CALENDÁRIO INTEIRO, não só setembro.
+ * O CALENDÁRIO DA OPÇÃO — fonte única das datas, e agora com SOBREPOSIÇÃO.
  *
- * As datas viviam duplicadas no layout e na tela da janela — duas cópias da
- * mesma verdade que iriam divergir no primeiro ajuste. A Resolução CGSN
- * nº 186/2026 abriu de 1º a 30 de setembro de 2026, com efeito em jan–jun/2027
- * e cancelamento até o último dia de novembro de 2026.
+ * ATUALIZADO EM 03/12/2026 pela Resolução CGSN nº 194/2026 (assinada em 25/09,
+ * publicada no DOU de 28/09/2026), que alterou a 186/2026. O que mudou não foi
+ * só uma data: mudou a FORMA do calendário.
  *
- * POR QUE O ARQUIVO CRESCEU. O produto sabia contar até 30/09 e depois dizia
- * "janela encerrada" para sempre. Isso é o contador lendo, no dia 1º de
- * outubro, que a ferramenta que ele acabou de assinar terminou o serviço —
- * quando na verdade começa ali a parte que quase ninguém trabalha:
+ * ANTES, e era isso que este arquivo modelava: cinco fases em fila indiana.
+ * A janela fechava em 30/09, a alíquota saía até 31/10, o cancelamento ia até
+ * 30/11. Uma de cada vez, e `faseDaJanela` devolvia a primeira que casasse.
  *
- *   · até 31/10 a alíquota de referência é FIXADA. Todo laudo emitido em
- *     setembro saiu com estimativa; com o número real, cada um vira uma
- *     revisão cobrável;
- *   · até 30/11 dá para CANCELAR a opção. Quem optou e viu a conta virar tem
- *     saída — e quem não olhar perde o prazo;
- *   · a opção é semestral, então a mesma carteira volta à mesa em 2027.
+ * AGORA TRÊS PRAZOS CORREM JUNTOS:
+ *
+ *     opção, regra geral ...... 01/09 a 30/10/2026   (já encerrada)
+ *     alíquota de referência ... até 15/12/2026       (Senado, art. 347)
+ *     cancelamento ............. 03/11 a 20/12/2026   (irretratável)
+ *     ABERTURA ................. 31/10 a 31/12/2026   ← a que importa aqui
+ *
+ * A ÚLTIMA É A QUE SUSTENTA ESTA VERSÃO DO PRODUTO. A resolução diz que as
+ * regras gerais de prazo NÃO se aplicam a quem obteve CNPJ entre 31/10 e
+ * 31/12/2026. Ou seja: para empresa que está abrindo agora, a decisão continua
+ * viva depois de a janela geral ter fechado — e é a única hipótese em que
+ * continua. É exatamente o objeto desta versão, e por isso ganhou fase própria
+ * em vez de ser encaixada na régua antiga.
+ *
+ * COMO A SOBREPOSIÇÃO É RESOLVIDA: `faseDaJanela` continua devolvendo UMA fase,
+ * porque o selo do cockpit é um só. A ordem de prioridade está em `faseDaJanela`
+ * e é explícita — abertura primeiro, porque é o prazo que ainda admite decisão
+ * nova; os outros dois descrevem o que fazer com decisão já tomada.
+ *
+ * AS DATAS SÃO DE FONTE SECUNDÁRIA. Conferi em portais e escritórios, não no
+ * texto do DOU: o PDF que achei vinha com trechos cortados. Os §§ 1º e 2º da
+ * 194/2026 são o que fixa a regra da abertura — confira no texto oficial antes
+ * de citar a data em documento que saia daqui.
  *
  * Um produto de janela morre em outubro. Um produto de CALENDÁRIO atravessa.
  */
 
 export const JANELA = {
   abre: "2026-09-01",
-  fecha: "2026-09-30",
+  /** Res. CGSN 194/2026: era 30/09, prorrogado para 30/10 */
+  fecha: "2026-10-30",
   efeito: "janeiro a junho de 2027",
-  cancelavel_ate: "2026-11-30",
+  /** Res. CGSN 194/2026: era "até 30/11"; virou 03/11 a 20/12, irretratável */
+  cancelavel_ate: "2026-12-20",
 };
 
 export const MARCOS = {
   abre: JANELA.abre,
   fecha: JANELA.fecha,
-  /** prazo da Resolução do Senado para fixar a alíquota de referência */
-  aliquota_ate: "2026-10-31",
+
+  /**
+   * A JANELA DA ABERTURA — o centro desta versão.
+   *
+   * Res. CGSN 194/2026, §§ 1º e 2º: as regras gerais de prazo não alcançam
+   * quem obteve CNPJ neste intervalo. Para o Simples em si a exceção começa em
+   * 16/10; para a opção pelo regime regular de IBS/CBS, em 31/10.
+   */
+  abertura_de: "2026-10-31",
+  abertura_ate: "2026-12-31",
+
+  /**
+   * Prazo do Senado para fixar a alíquota de referência por resolução
+   * (art. 347). O TCU já entregou o cálculo — Acórdão 2933/2026, de 28/10/2026,
+   * 11,3468% arredondado para 11,3%. As fontes divergem entre 15/12 e 22/12
+   * para o prazo final; fico com a mais curta, porque errar para menos faz o
+   * produto avisar antes, e errar para mais faz ele avisar tarde.
+   */
+  aliquota_ate: "2026-12-15",
+
+  /** Res. CGSN 194/2026: o cancelamento abre em 03/11 e é irretratável */
+  cancelavel_de: "2026-11-03",
   cancelavel_ate: JANELA.cancelavel_ate,
   efeito_inicio: "2027-01-01",
   efeito_fim: "2027-06-30",
@@ -47,6 +84,19 @@ export const MARCOS = {
   proxima_prevista: "2027-03-01",
   proxima_confirmada: false,
 };
+
+/**
+ * A OPÇÃO NA ABERTURA PODE VALER DESDE O INÍCIO DA ATIVIDADE, e isso não é
+ * detalhe de prazo: é o que diferencia o estudo de abertura do estudo de
+ * carteira. A empresa de carteira escolhe para um semestre que começa em
+ * janeiro; a que está abrindo escolhe para valer desde o primeiro dia dela.
+ *
+ * Fica como constante, e não como texto solto na tela, porque o laudo e o termo
+ * precisam dizer a mesma coisa que a interface.
+ */
+export const EFEITO_NA_ABERTURA =
+  "Na abertura, a opção pode produzir efeito desde o início da atividade — e não " +
+  "a partir de janeiro, como na janela da carteira.";
 
 export interface EstadoJanela {
   /** dias que faltam para 30/09; 0 depois do fechamento */
@@ -80,9 +130,10 @@ export function estadoDaJanela(agora = Date.now()): EstadoJanela {
 
 export type Fase =
   | "antes"        // ainda não abriu
-  | "aberta"       // 01/09 a 30/09 — a decisão
-  | "aliquota"     // 01/10 a 31/10 — a alíquota está sendo fixada
-  | "cancelamento" // 01/11 a 30/11 — última chance de desfazer
+  | "aberta"       // 01/09 a 30/10 — a decisão da carteira
+  | "abertura"     // 31/10 a 31/12 — quem abriu CNPJ agora ainda decide
+  | "aliquota"     // até 15/12 — a alíquota está sendo fixada
+  | "cancelamento" // 03/11 a 20/12 — última chance de desfazer
   | "efeito"       // 01/12 até a próxima janela — o regime rodando
   | "proxima";     // a partir da próxima janela prevista
 
@@ -119,11 +170,13 @@ export function chamadaDaCarteira(fase: Fase, decidem: number, importadas: numbe
     case "antes":
       return `${decidem} de ${importadas} clientes precisam decidir na janela de setembro.`;
     case "aberta":
-      return `${decidem} de ${importadas} clientes precisam decidir até 30 de setembro.`;
+      return `${decidem} de ${importadas} clientes precisam decidir até 30 de outubro.`;
+    case "abertura":
+      return `${decidem} de ${importadas} clientes sem decisão. A janela geral fechou — quem abriu CNPJ a partir de 31/10 ainda decide, até 31/12.`;
     case "aliquota":
-      return `${decidem} de ${importadas} clientes seguem sem decisão registrada — e a alíquota de referência sai até 31/10.`;
+      return `${decidem} de ${importadas} clientes seguem sem decisão registrada — e a alíquota de referência sai até 15/12.`;
     case "cancelamento":
-      return `${decidem} de ${importadas} clientes sem decisão registrada. A opção ainda pode ser cancelada até 30/11.`;
+      return `${decidem} de ${importadas} clientes sem decisão registrada. A opção ainda pode ser cancelada até 20/12.`;
     case "efeito":
       return `${decidem} de ${importadas} clientes entram na próxima janela sem decisão da anterior.`;
     default:
@@ -165,9 +218,29 @@ export function faseDaJanela(agora = Date.now()): FaseAtual {
       fase: "aberta",
       selo: d > 1 ? `faltam ${d} dias` : "último dia",
       chamada:
-        "A janela está aberta. Depois de 30/09 a decisão fica travada pelo semestre inteiro.",
+        "A janela está aberta. Depois de 30/10 a decisão fica travada pelo semestre inteiro.",
       dias: d,
       marco: MARCOS.fecha,
+      previsto: false,
+    };
+  }
+
+  /* ─────────────────────────────────────────── a abertura vem primeiro ──
+   * Dos três prazos que correm juntos agora, este é o único que ainda admite
+   * DECISÃO NOVA — os outros dois descrevem o que fazer com decisão já tomada.
+   * Um selo só cabe na tela, e quem tem prazo para decidir vê o dele. */
+  if (agora >= new Date(MARCOS.abertura_de + "T00:00:00Z").getTime()
+      && agora <= fimDoDia(MARCOS.abertura_ate)) {
+    const d = faltam(MARCOS.abertura_ate, agora);
+    return {
+      fase: "abertura",
+      selo: d > 1 ? `abertura: faltam ${d} dias` : "abertura: último dia",
+      chamada:
+        "A janela geral fechou em 30/10. Quem obteve CNPJ a partir de 31/10 não está " +
+        "sujeito a esse prazo e decide até 31/12 — e, na abertura, a opção pode valer " +
+        "desde o início da atividade.",
+      dias: d,
+      marco: MARCOS.abertura_ate,
       previsto: false,
     };
   }
@@ -180,8 +253,9 @@ export function faseDaJanela(agora = Date.now()): FaseAtual {
           ? `alíquota em ${faltam(MARCOS.aliquota_ate, agora)} dias`
           : "alíquota sai hoje",
       chamada:
-        "A janela fechou, mas a alíquota de referência só é fixada até 31/10. Todo laudo de " +
-        "setembro saiu com estimativa — quando o número sair, cada um vira uma revisão cobrável.",
+        "A janela fechou, mas a alíquota de referência só é fixada até 15/12. O TCU já " +
+        "entregou o cálculo (11,3%); falta a resolução do Senado. Todo estudo emitido " +
+        "antes disso parte de estimativa, e diz isso.",
       dias: faltam(MARCOS.aliquota_ate, agora),
       marco: MARCOS.aliquota_ate,
       previsto: false,
@@ -196,8 +270,8 @@ export function faseDaJanela(agora = Date.now()): FaseAtual {
           ? `cancelar: faltam ${faltam(MARCOS.cancelavel_ate, agora)} dias`
           : "último dia para cancelar",
       chamada:
-        "Segunda onda: com a alíquota fixada, dá para refazer a conta de quem optou — e cancelar " +
-        "a opção até 30/11 para quem a conta não fechou.",
+        "Com a alíquota fixada, dá para refazer a conta de quem optou — e cancelar a opção " +
+        "até 20/12 para quem a conta não fechou. O cancelamento é irretratável.",
       dias: faltam(MARCOS.cancelavel_ate, agora),
       marco: MARCOS.cancelavel_ate,
       previsto: false,

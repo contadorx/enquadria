@@ -2478,16 +2478,26 @@ secao("Depois da janela — a frase, o carimbo e a segunda rodada");
   const params = await import(path.join(TMP, "parametros-analise.js"));
 
   /* a frase principal da tela segue a fase — antes dizia "até 30 de setembro"
-     em março de 2027, ao lado de um selo que já sabia que a fase era outra */
+     em março de 2027, ao lado de um selo que já sabia que a fase era outra.
+     ATUALIZADO em 03/12/2026: a Res. CGSN 194/2026 moveu os três prazos e
+     criou a janela da abertura. Estas asserções cravavam as datas revogadas e
+     acusaram na primeira rodada depois da norma — é o que elas existem para
+     fazer. Agora cravam as novas, e uma delas proíbe as velhas de voltarem. */
   const frase = (f) => janela.chamadaDaCarteira(f, 12, 40);
-  ok("na janela aberta, a frase cita 30 de setembro",
-     /30 de setembro/.test(frase("aberta")), frase("aberta"));
-  ok("na fase da alíquota, ela para de citar setembro e cita 31/10",
-     !/30 de setembro/.test(frase("aliquota")) && /31\/10/.test(frase("aliquota")), frase("aliquota"));
-  ok("na fase de cancelamento, cita o prazo de 30/11",
-     /30\/11/.test(frase("cancelamento")), frase("cancelamento"));
+  ok("na janela aberta, a frase cita 30 de outubro",
+     /30 de outubro/.test(frase("aberta")), frase("aberta"));
+  ok("na fase da abertura, diz que a geral fechou e que quem abriu CNPJ decide até 31/12",
+     /31\/10/.test(frase("abertura")) && /31\/12/.test(frase("abertura")), frase("abertura"));
+  ok("na fase da alíquota, para de citar setembro e cita 15/12",
+     !/setembro/.test(frase("aliquota")) && /15\/12/.test(frase("aliquota")), frase("aliquota"));
+  ok("na fase de cancelamento, cita o prazo de 20/12",
+     /20\/12/.test(frase("cancelamento")), frase("cancelamento"));
   ok("em 'proxima', fala da nova janela e não do prazo vencido",
      /nova janela/.test(frase("proxima")) && !/30 de setembro/.test(frase("proxima")), frase("proxima"));
+  /* NENHUMA fase pode repetir data revogada: é o defeito que a norma criou */
+  ok("nenhuma fase repete 30/09 ou 30/11, revogadas pela 194/2026",
+     !["antes","aberta","abertura","aliquota","cancelamento","efeito","proxima"]
+       .some((f) => /30 de setembro|30\/09|30\/11/.test(frase(f))));
   ok("sem trabalho na fila, a frase é só a contagem da carteira",
      janela.chamadaDaCarteira("aberta", 0, 40) === "40 clientes na carteira.");
 

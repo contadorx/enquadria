@@ -35,6 +35,22 @@
 
 import { faseDaJanela, MARCOS, type Fase } from "./janela";
 
+/**
+ * UMA DATA DO CALENDÁRIO EM PORTUGUÊS, derivada do MARCOS.
+ *
+ * ACRESCENTADO EM 03/12/2026, e a razão é um erro meu de agosto. O conserto
+ * daquela vez tirou a FASE do texto fixo e passou a consultar `faseDaJanela` —
+ * mas deixou as DATAS escritas à mão dentro de cada fase. Quando a Resolução
+ * CGSN 194/2026 moveu os três prazos, o assistente voltou a dizer "30 de
+ * setembro" com a mesma confiança de antes. Meia correção envelhece igual.
+ *
+ * Agora nenhuma data desta tela é digitada: todas saem de lib/janela.ts.
+ */
+const dataLonga = (iso: string) =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString("pt-BR", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  });
+
 export interface Situacao {
   temEscritorio: boolean;
   empresas: number;
@@ -147,7 +163,7 @@ const PASSOS: Record<ChavePasso, Passo> = {
     chave: "assinatura",
     titulo: "Cobre as assinaturas pendentes",
     porque:
-      "Termo enviado e não assinado é trabalho feito que não fecha. E o prazo é 30 de setembro: quem não assinar até lá fica no DAS por omissão.",
+      `Termo enviado e não assinado é trabalho feito que não fecha. E o prazo da regra geral é ${dataLonga(MARCOS.fecha)}: quem não assinar até lá fica no DAS por omissão.`,
     comoFazer: [
       "No cockpit, filtre pela etapa Aguardando assinatura.",
       "Reenvie o termo com um clique — o link continua o mesmo.",
@@ -419,7 +435,7 @@ const GATILHOS: Gatilho[] = [
   },
   {
     chave: "prazo",
-    grupos: [["prazo"], ["30 de setembro"], ["data limite"], ["ate quando posso"]],
+    grupos: [["prazo"], ["30 de outubro"], ["31 de dezembro"], ["data limite"], ["ate quando posso"], ["abertura"]],
     /**
      * "QUAL É O PRAZO?" RESPONDIA SEMPRE SETEMBRO — conserto de 08/08/2026.
      *
@@ -442,33 +458,39 @@ const GATILHOS: Gatilho[] = [
         case "antes":
         case "aberta":
           return (
-            "O prazo para optar por apurar IBS e CBS pelo regime regular é 30 de setembro de 2026, com efeito de janeiro a junho de 2027.\n\n" +
+            `O prazo da regra geral para optar por apurar IBS e CBS pelo regime regular é ${dataLonga(MARCOS.fecha)}, com efeito de janeiro a junho de 2027 (Resolução CGSN nº 194/2026, que prorrogou o prazo da 186/2026).\n\n` +
             "Quem não decidir fica no DAS por omissão — a escolha não feita também é uma escolha. " +
             fila
           );
+        case "abertura":
+          return (
+            `A janela da regra geral fechou em ${dataLonga(MARCOS.fecha)}. Mas há uma exceção que ainda está aberta, e é a que importa agora:\n\n` +
+            `Empresa que obteve CNPJ a partir de ${dataLonga(MARCOS.abertura_de)} NÃO está sujeita àquele prazo: decide até ${dataLonga(MARCOS.abertura_ate)}. E, na abertura, a opção pode produzir efeito desde o início da atividade — não a partir de janeiro.\n\n` +
+            `Correm em paralelo dois prazos para quem já decidiu: a alíquota de referência, que o Senado fixa até ${dataLonga(MARCOS.aliquota_ate)}, e o cancelamento da opção, até ${dataLonga(MARCOS.cancelavel_ate)} — irretratável.`
+          );
         case "aliquota":
           return (
-            "A janela de opção fechou em 30 de setembro de 2026. Os prazos que ainda correm são outros:\n\n" +
-            "1. A alíquota de referência de IBS e CBS é fixada por Resolução do Senado até 31 de outubro de 2026. Os laudos de setembro saíram com estimativa; com o número publicado, cada um pode ser refeito.\n" +
-            "2. Quem optou pode cancelar a opção até 30 de novembro de 2026.\n\n" +
+            `A janela da regra geral fechou em ${dataLonga(MARCOS.fecha)}. Os prazos que ainda correm são outros:\n\n` +
+            `1. A alíquota de referência de IBS e CBS é fixada por Resolução do Senado até ${dataLonga(MARCOS.aliquota_ate)}. O TCU já entregou o cálculo — 11,3% —, mas a resolução é que fixa. Os estudos emitidos antes partiram de estimativa, e dizem isso.\n` +
+            `2. Quem optou pode cancelar a opção até ${dataLonga(MARCOS.cancelavel_ate)}, em caráter irretratável.\n\n` +
             "Quem não decidiu segue no DAS pelo primeiro semestre de 2027."
           );
         case "cancelamento":
           return (
-            "A janela de opção fechou em 30 de setembro de 2026. O prazo que ainda corre é o do cancelamento: quem optou tem até 30 de novembro de 2026 para desfazer a opção.\n\n" +
+            `A janela da regra geral fechou em ${dataLonga(MARCOS.fecha)}. O prazo que ainda corre é o do cancelamento: quem optou tem até ${dataLonga(MARCOS.cancelavel_ate)} para desfazer a opção, e o cancelamento é irretratável.\n\n` +
             "Depois dessa data a escolha vale pelo semestre inteiro — de janeiro a junho de 2027 — e a próxima decisão só na janela seguinte."
           );
         case "efeito":
           return (
-            "A janela de setembro de 2026 fechou e o regime escolhido vale de janeiro a junho de 2027. Não há prazo de opção em curso agora.\n\n" +
+            `A janela de 2026 fechou e o regime escolhido vale de janeiro a junho de 2027. Não há prazo de opção em curso agora.\n\n` +
             `A opção é semestral, então a mesma carteira volta à mesa: a próxima janela é prevista para ${mesDaProxima()}, e a data ainda depende de publicação. ` +
             fila
           );
         default:
           return (
-            "A janela de setembro de 2026 e o prazo de cancelamento já passaram — aquele semestre está decidido.\n\n" +
+            "A janela de 2026 e o prazo de cancelamento já passaram — aquele semestre está decidido.\n\n" +
             "A opção é semestral, então existe uma janela nova; a data oficial depende de publicação e aparece aqui e na aba Reforma quando sair.\n\n" +
-            "O que dá para adiantar não depende dela: rever a carteira triada, comparar o que a apuração do semestre mostrou com o cenário que foi estimado e deixar a fila pronta. " +
+            "O que dá para adiantar não depende dela: rever as premissas declaradas, comparar o que a apuração do semestre mostrou com o cenário estimado e deixar a fila pronta. " +
             fila
           );
       }

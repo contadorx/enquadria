@@ -28,7 +28,7 @@ ok    suíte faturas (35 asserções)
 ok    suíte filtro-faturas (41 asserções)
 ok    suíte funil (21 asserções)
 ok    suíte gateway-limpeza (29 asserções)
-ok    suíte janela (20 asserções)
+ok    suíte janela (31 asserções)
 ok    suíte laudo-fundamentacao (41 asserções)
 ok    suíte motor (80 asserções)
 ok    suíte muro (12 asserções)
@@ -37,10 +37,10 @@ ok    suíte normas (30 asserções)
 ok    suíte novidade (27 asserções)
 ok    suíte nps (40 asserções)
 ok    suíte origem-premissa (28 asserções)
-ok    suíte passos (71 asserções)
+ok    suíte passos (83 asserções)
 ok    suíte pressao (47 asserções)
 ok    suíte projecao (54 asserções)
-ok    suíte proposta (50 asserções)
+ok    suíte proposta (51 asserções)
 ok    suíte radar (45 asserções)
 ok    suíte radar-aviso (39 asserções)
 ok    suíte recalculo (31 asserções)
@@ -463,10 +463,12 @@ ok    análise de um anexo só mantém o passo 1 de sempre
 FALHA playwright disponível → "instale para rodar as checagens de navegador"
 
 ── Depois da janela — a frase, o carimbo e a segunda rodada ────
-ok    na janela aberta, a frase cita 30 de setembro
-ok    na fase da alíquota, ela para de citar setembro e cita 31/10
-ok    na fase de cancelamento, cita o prazo de 30/11
+ok    na janela aberta, a frase cita 30 de outubro
+ok    na fase da abertura, diz que a geral fechou e que quem abriu CNPJ decide até 31/12
+ok    na fase da alíquota, para de citar setembro e cita 15/12
+ok    na fase de cancelamento, cita o prazo de 20/12
 ok    em 'proxima', fala da nova janela e não do prazo vencido
+ok    nenhuma fase repete 30/09 ou 30/11, revogadas pela 194/2026
 ok    sem trabalho na fila, a frase é só a contagem da carteira
 ok    sem origem, o carimbo é o de hoje: estimativa, não fixada
 ok    com a norma publicada, o carimbo cita a norma e marca fixada
@@ -550,4 +552,4 @@ ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 ── Resultado ───────────────────────────────────────────────────
 
-2 FALHA(S) em 485 verificações
+2 FALHA(S) em 487 verificações

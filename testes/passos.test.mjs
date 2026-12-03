@@ -180,28 +180,44 @@ const sit = (o = {}) => ({
 
   const antes = em("2026-08-08T12:00:00Z");
   const aberta = em("2026-09-15T12:00:00Z");
-  const aliquota = em("2026-10-15T12:00:00Z");
+  const abertura = em("2026-12-03T12:00:00Z");
+  const aliquota = em("2026-10-15T12:00:00Z");   // nota: 15/10 agora é "aberta"
   const cancelamento = em("2026-11-15T12:00:00Z");
   const efeito = em("2027-01-15T12:00:00Z");
   const proxima = em("2027-06-15T12:00:00Z");
 
-  ok(/30 de setembro de 2026/.test(antes) && /omiss[ãa]o/.test(antes),
-     "antes da janela, o prazo continua sendo 30/09 e o custo de não decidir aparece");
+  /* ATUALIZADO em 03/12/2026. Estas asserções cravavam 30/09, 31/10 e 30/11 e
+     acusaram na primeira rodada depois da Res. CGSN 194/2026. O conserto de
+     agosto tirou a FASE do texto fixo mas deixou as DATAS escritas à mão
+     dentro de cada fase — meia correção envelhece igual. Agora `lib/passos.ts`
+     deriva toda data de `lib/janela.ts`, e é isso que estes testes cravam. */
+
+  ok(/30 de outubro de 2026/.test(antes) && /omiss[ãa]o/.test(antes),
+     "antes da janela, o prazo é o da regra geral — 30/10 — e o custo de não decidir aparece", antes);
   ok(aberta === antes, "com a janela aberta, a resposta é a mesma — é o mesmo prazo");
+  ok(/194\/2026/.test(antes), "...e cita a resolução que prorrogou, não só a que abriu");
 
-  ok(/31 de outubro de 2026/.test(aliquota) && /30 de novembro de 2026/.test(aliquota),
-     "em outubro, o prazo que corre é o da alíquota de referência e o do cancelamento", aliquota);
-  ok(/fechou/.test(aliquota), "…e ela começa dizendo que a janela fechou, em vez de pedir uma decisão vencida");
+  /* 15/10 passou a ser DENTRO da janela: era o defeito da data velha */
+  ok(aliquota === antes, "15/10 ainda está na regra geral, não na fase da alíquota", aliquota);
 
-  ok(/30 de novembro de 2026/.test(cancelamento) && !/31 de outubro/.test(cancelamento),
-     "em novembro sobra o cancelamento — o prazo da alíquota já passou", cancelamento);
+  /* A FASE NOVA, e é o centro desta versão do produto */
+  ok(/31 de outubro de 2026/.test(abertura) && /31 de dezembro de 2026/.test(abertura),
+     "na abertura, a resposta diz de quando e até quando vale a exceção", abertura);
+  ok(/in[íi]cio da atividade/.test(abertura),
+     "...e que o efeito pode ser desde o início da atividade", abertura);
+  ok(/fechou/.test(abertura), "...começando por dizer que a janela geral fechou");
+  ok(/15 de dezembro de 2026/.test(abertura) && /20 de dezembro de 2026/.test(abertura),
+     "...e cita os dois prazos que correm em paralelo", abertura);
+
+  ok(/20 de dezembro de 2026/.test(cancelamento) && /irretrat/.test(cancelamento),
+     "no cancelamento, o prazo é 20/12 e o teste exige a palavra 'irretratável'", cancelamento);
 
   ok(/janeiro a junho de 2027/.test(efeito) && /mar[çc]o de 2027/.test(efeito),
      "com o regime rodando, a resposta aponta a próxima janela prevista", efeito);
   ok(/depende de publicação|ainda depende/.test(efeito),
      "…e diz que a data é previsão, não norma publicada");
 
-  ok(/depende de publicação/.test(proxima) && !/30 de setembro de 2026/.test(proxima),
+  ok(/depende de publicação/.test(proxima) && !/30 de outubro de 2026/.test(proxima),
      "passada a data prevista, o assistente não repete o prazo de setembro", proxima);
 
   /* a chave não muda com a fase: quem chama continua tratando como resposta de uso */
@@ -211,7 +227,13 @@ const sit = (o = {}) => ({
   }
 
   /* nenhuma fase pode prometer resultado nem tratar a alíquota como já fixada */
-  for (const t of [antes, aberta, aliquota, cancelamento, efeito, proxima]) {
+  /* nenhuma resposta pode repetir data revogada pela 194/2026 */
+  for (const [nome, txt] of Object.entries({ antes, aberta, abertura, aliquota, cancelamento, efeito, proxima })) {
+    ok(!/30 de setembro de 2026|30 de novembro de 2026|31 de outubro de 2026 para optar/.test(txt),
+       `a resposta da fase "${nome}" não repete data revogada`, txt);
+  }
+
+  for (const t of [antes, aberta, abertura, aliquota, cancelamento, efeito, proxima]) {
     ok(!/economia|economizar|garantid|blindagem/i.test(t),
        "nenhuma versão da resposta promete resultado", t.slice(0, 80));
   }
