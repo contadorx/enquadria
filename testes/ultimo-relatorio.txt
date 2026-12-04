@@ -563,6 +563,13 @@ ok    a varredura cobriu 260 arquivos de lib/, components/ e app/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
 
+── Comparador × motor na abertura: a fronteira do S5 é derivada 
+ok    a fronteira do S5 (cred ≥ 1 − dDAS ÷ a) fecha em 432 casos
+ok    a varredura alcança o S5 — grade que não o alcança produz a conclusão errada
+ok    ...e também os outros casos, senão a trava seria vazia
+ok    num caso de optar, o comparador ainda indica o Simples unificado
+ok    ...e o motor manda optar — é a divergência que o produto existe para ver
+
 ── A conta em seis passos, na abertura (T2) ────────────────────
 ok    a memória da abertura sai com os passos do laudo
 ok    ...cada passo com fórmula, substituição e resultado
@@ -618,4 +625,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 526 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 531 verificações automáticas · 2 pendência(s) de ambiente

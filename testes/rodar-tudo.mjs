@@ -3702,6 +3702,103 @@ secao("Datas do site público (o HTML que os testes não alcançavam)");
  * certo no lugar errado é a mesma classe de defeito do -Infinity da M3 — uma
  * afirmação correta onde ela engana.
  */
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * O COMPARADOR E O MOTOR RESPONDEM PERGUNTAS DIFERENTES — e a trava é a
+ * FRONTEIRA DERIVADA, não a contagem da grade.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * `lib/abertura.ts` decide não substituir `recomendado` (família de regime) por
+ * `decisao` (híbrido dentro do Simples) — e eu quase tratei uma como versão
+ * melhor da outra. A justificativa estava escrita como "medido em cinco casos".
+ * Cinco casos não sustentam decisão de arquitetura; a medição de 7.560 está
+ * agora no comentário, com a divergência de 7,05%.
+ *
+ * O QUE SE TRAVA AQUI NÃO É AQUELA CONTAGEM. Número de grade muda quando a
+ * grade muda, e uma trava assim ou vira ruído ou vira cimento. O que se trava é
+ * a FRONTEIRA do S5, que é derivável:
+ *
+ *     S5  ⟺  cl ≤ 0  ⟺  a × (1 − cred) ≤ dDAS  ⟺  cred ≥ 1 − dDAS ÷ a
+ *
+ * Na primeira medição o S5 não apareceu nenhuma vez, e a conclusão fácil era
+ * "o S5 não acontece na abertura". Era limite da grade: `cred` ia até 0,4 e a
+ * fronteira está em 0,709 para o dDAS típico. Varrendo até 0,9 ele aparece a
+ * partir de 0,7, onde a fórmula manda. A trava garante que motor e fórmula não
+ * descolem — e que uma grade pobre não produza outra vez a conclusão errada.
+ */
+secao("Comparador × motor na abertura: a fronteira do S5 é derivada");
+{
+  const ab = await import(path.join(TMP, "abertura.js"));
+  const cp = await import(path.join(TMP, "comparativo.js"));
+  const mt = await import(path.join(TMP, "motor.js"));
+  const a = mt.PARAMETROS_2027.aliquota;
+
+  let casos = 0, fora = [], viuS5 = 0, viuOutras = 0;
+  for (const setor of ["servicos", "comercio", "industria", "construcao"])
+    for (const receita_mensal of [15000, 60000, 250000])
+      for (const venda_pj of [0.5, 1])
+        for (const clientes_credito of [0.5, 1])
+          for (const compras_credito of [0, 0.2, 0.4, 0.6, 0.65, 0.7, 0.75, 0.8, 0.9]) {
+            const est = ab.estudarAbertura(
+              { ...ab.ENTRADA_PADRAO, setor, receita_mensal, venda_pj, clientes_credito, compras_credito },
+              cp.PREMISSAS_PADRAO
+            );
+            const d = est.decisao;
+            if (!d) continue;
+            casos++;
+            /* a fronteira, com a margem de um décimo de ponto percentual para
+               não acusar o caso que cai exatamente nela */
+            const limite = 1 - d.das / a;
+            const deveriaPoder = compras_credito >= limite - 0.001;
+            if (d.saida === "S5") {
+              viuS5++;
+              if (!deveriaPoder) fora.push({ setor, compras_credito, das: d.das, limite, saida: d.saida });
+            } else {
+              viuOutras++;
+              /**
+               * O ESCAPE ERA GENEROSO DEMAIS — conserto encontrado por
+               * sabotagem, 04/12/2026.
+               *
+               * A primeira versão aceitava qualquer saída acima da fronteira
+               * desde que `cl ≤ 0`. Sabotei a árvore trocando `cl <= EPS` por
+               * `cl <= EPS - 0.01`: os casos com −0,01 < cl ≤ 0 passaram a sair
+               * como S4, e a minha trava CALOU — porque `cl ≤ 0` continuava
+               * valendo. Três suítes antigas acusaram; a minha, que existe
+               * justamente para guardar esta fronteira, não.
+               *
+               * A regra exata é a ORDEM DA ÁRVORE: o único teste antes do S5 é
+               * `rq < rqMin → S1`. Logo
+               *
+               *     rq ≥ rqMin  e  cl ≤ 0   ⟹   S5, sem exceção.
+               *
+               * Sem a condição do rq a trava acusaria o S1 legítimo de receita
+               * qualificada abaixo do piso.
+               */
+              if (d.resultado.rq >= (mt.PARAMETROS_2027.rqMin ?? 0.3) && d.resultado.cl <= 0) {
+                fora.push({ motivo: "cl ≤ 0 com rq acima do piso e saída ≠ S5",
+                            setor, compras_credito, cl: d.resultado.cl, rq: d.resultado.rq, saida: d.saida });
+              } else if (compras_credito >= limite + 0.001 && d.resultado.cl > 0) {
+                fora.push({ motivo: "acima da fronteira e cl > 0",
+                            setor, compras_credito, cl: d.resultado.cl, limite, saida: d.saida });
+              }
+            }
+          }
+
+  ok(`a fronteira do S5 (cred ≥ 1 − dDAS ÷ a) fecha em ${casos} casos`, fora.length === 0, fora.slice(0, 4));
+  ok("a varredura alcança o S5 — grade que não o alcança produz a conclusão errada", viuS5 > 0, viuS5);
+  ok("...e também os outros casos, senão a trava seria vazia", viuOutras > 0, viuOutras);
+
+  /* e as duas respostas continuam sendo DUAS: o comparador não decide o híbrido */
+  const est = ab.estudarAbertura(
+    { ...ab.ENTRADA_PADRAO, setor: "comercio", receita_mensal: 60000, venda_pj: 1, clientes_credito: 1, compras_credito: 0.8 },
+    cp.PREMISSAS_PADRAO
+  );
+  ok("num caso de optar, o comparador ainda indica o Simples unificado",
+     /Simples/i.test(est.recomendado?.nome ?? ""), est.recomendado?.nome);
+  ok("...e o motor manda optar — é a divergência que o produto existe para ver",
+     est.decisao?.saida === "S4" || est.decisao?.saida === "S5", est.decisao?.saida);
+}
+
 secao("A conta em seis passos, na abertura (T2)");
 {
   const ab = await import(path.join(TMP, "abertura.js"));

@@ -447,10 +447,42 @@ export interface EstudoAbertura {
    *                     DAS. Isso depende de quem compra, e de quanto desses
    *                     compradores aproveita o crédito.
    *
-   * Medido em 04/12/2026, em cinco casos: o comparador respondeu "Simples
-   * unificado" nos CINCO. Não porque esteja errado — está certo na pergunta
-   * dele: o híbrido custa mais para quem vende, sempre. É que a pergunta da
-   * pesquisa é outra, e ele não consegue formulá-la.
+   * MEDIDO NO ESPAÇO INTEIRO em 04/12/2026 — 7.560 casos (4 setores × 7
+   * faturamentos × 5 frações de PJ × 6 respostas do qual × 3 folhas × 3
+   * frações de compra com crédito). A afirmação anterior deste comentário era
+   * "medido em cinco casos", e cinco casos não sustentam uma decisão de
+   * arquitetura; estes são os números:
+   *
+   *   O COMPARADOR responde "Simples Nacional (unificado)" em 98,81% dos casos
+   *   (os outros 1,19% são Lucro Real, em faturamento alto). Ele não está
+   *   errado: está certo na pergunta DELE — o híbrido custa mais para quem
+   *   vende, quase sempre. É que a pergunta da pesquisa é outra.
+   *
+   *   O MOTOR, nos 6.300 com a pergunta do qual respondida: S1 79,81%,
+   *   S3 12,84%, S4 7,35%.
+   *
+   *   A DIVERGÊNCIA QUE IMPORTA: em 7,05% dos casos respondidos o comparador
+   *   diz "fique no unificado" e o motor manda OPTAR. Um em cada quatorze. Se
+   *   o produto tivesse tratado o comparador como "a versão melhor" da
+   *   decisão — e eu quase tratei —, esses casos sairiam com a recomendação
+   *   invertida, e são justamente os de margem apertada.
+   *
+   *   E O S3 NÃO TEM EQUIVALENTE: 12,84% dos casos são aqueles em que o motor
+   *   se RECUSA a decidir e manda levar os dois cenários à mesa. O comparador
+   *   nunca diz isso; ele sempre tem um vencedor, mesmo quando a diferença é
+   *   menor que o erro das premissas.
+   *
+   * S5 NÃO APARECEU NA PRIMEIRA MEDIÇÃO, e isso era limite da grade, não fato
+   * do produto — conferi antes de escrever. `compras_credito` ia até 0,4 e o S5
+   * exige `cl ≤ 0`, ou seja `a × (1 − cred) ≤ dDAS`, ou seja
+   *
+   *     cred ≥ 1 − dDAS ÷ a
+   *
+   * que a 11,3% dá 0,709 para o dDAS típico de 3,29% e 0,614 para o dDAS máximo
+   * de 4,36%. Varrendo `cred` até 0,9 o S5 aparece a partir de 0,7, como a
+   * fórmula manda. A forma fechada está travada na suíte: trava de fronteira
+   * derivada vale mais que a contagem de uma grade, que muda quando a grade
+   * muda.
    *
    * No mesmo conjunto, `decidir()` deu S1 em quatro e S3 no quinto. A
    * divergência que importa não é S1 contra "unificado" — essas CONCORDAM em
