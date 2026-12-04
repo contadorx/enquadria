@@ -57,7 +57,7 @@ export const CURSO = {
   subtitulo:
     "Como saber quais clientes da sua carteira precisam optar pelo IBS/CBS fora do DAS — e como cobrar por isso.",
   promessa:
-    "Em pouco mais de uma hora você sai sabendo quais dos seus clientes precisam decidir até 30 de setembro, como calcular a decisão de cada um e quanto cobrar pelo trabalho. Nove aulas curtas, com a planilha e os modelos que você usa no dia seguinte.",
+    "Em pouco mais de uma hora você sai sabendo quais dos seus clientes precisam decidir, quais ainda podem, e quais ficam de fora, como calcular a decisão de cada um e quanto cobrar pelo trabalho. Nove aulas curtas, com a planilha e os modelos que você usa no dia seguinte.",
   selo: "Curso gratuito · sem cadastro para assistir",
   autor: "Leandro Oliveira",
 };
@@ -79,7 +79,7 @@ export const MODULOS: Modulo[] = [
         resumo:
           "O que a Resolução CGSN nº 186/2026 abriu, para quem vale, o que muda em janeiro de 2027 e por que isto não é planejamento de 2033.",
         topicos: [
-          "A janela: 1º a 30 de setembro de 2026, efeito de janeiro a junho de 2027",
+          "A janela: fechada em 30/10/2026 pela Res. 194/2026 · aberta até 31/12 para quem obteve CNPJ a partir de 31/10, com efeito possível desde o início da atividade",
           "A cadeia legal em uma tela, do texto constitucional à Resolução",
           "O erro de leitura mais comum: achar que o Simples ficou fora da reforma",
           "Por que a opção é semestral — e por que isso muda o seu negócio, não só o do cliente",
@@ -173,7 +173,7 @@ export const MODULOS: Modulo[] = [
         // cole aqui o link do YouTube desta aula (o do botão compartilhar serve)
         video: null,
         resumo:
-          "A alíquota de referência só é fixada até 31/10/2026 — depois de a janela fechar. Como decidir com esse buraco.",
+          "A alíquota de referência só é fixada até 15/12/2026 — depois de a janela geral fechar. Como decidir com esse buraco.",
         topicos: [
           "Por que a decisão é tomada antes de a alíquota existir",
           "Dois cenários no mesmo papel, e como apresentá-los sem assustar",
@@ -300,7 +300,7 @@ export const MATERIAIS: Material[] = [
     id: "calendario",
     nome: "Calendário dos 30 dias",
     descricao:
-      "Semana a semana, o que fazer até 30 de setembro — e o que fica para outubro e novembro.",
+      "Semana a semana, o que fazer dentro da janela — e o que fica para a janela seguinte.",
     arquivo: "/curso/Enquadria_Calendario_30_Dias.docx?v=11-08-2026",
     formato: "DOCX",
     aula: 9,
@@ -329,7 +329,7 @@ export const AULAS_NO_AR = TODAS_AULAS.filter((a) => !!a.video).length;
 
 /** o aviso que acompanha qualquer número dito no curso */
 export const RESSALVA =
-  "A alíquota de referência de IBS/CBS só é fixada por Resolução do Senado até 31/10/2026 — depois do fechamento da janela. Todo número do curso é estimativa de cenário, e a responsabilidade técnica é do contador que assina.";
+  "A alíquota de referência de IBS/CBS só é fixada por Resolução do Senado até 15/12/2026 — depois do fechamento da janela. Todo número do curso é estimativa de cenário, e a responsabilidade técnica é do contador que assina.";
 
 /* ══════════════════════════════════════════════════════════════════════════
  * O VÍDEO VEM DO BANCO — o código é só o texto da aula.

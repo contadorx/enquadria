@@ -210,7 +210,7 @@ const REGRAS: Regra[] = [
       "novembro", "30/11",
     ],
     resposta:
-      "Só cancela quem optou: a opção exercida em setembro pode ser cancelada até 30 de novembro de 2026 — e o cancelamento é irretratável. Não existe adesão tardia: quem deixou setembro passar permanece como está até a janela seguinte.\n\nA sequência que faz sentido: a alíquota de referência é fixada até 31/10; com o número real, a conta de quem optou pode ser refeita — e, se não sustentar, cancelada dentro do prazo. O sistema avisa quem tem laudo emitido quando essa fase começa.",
+      "Só cancela quem optou: a opção pode ser cancelada de 03/11 a 20/12/2026, de forma irretratável — e o cancel26 — e o cancelamento é irretratável. Não existe adesão tardia: quem deixou setembro passar permanece como está até a janela seguinte.\n\nA sequência que faz sentido: a alíquota de referência é fixada até 31/10; com o número real, a conta de quem optou pode ser refeita — e, se não sustentar, cancelada dentro do prazo. O sistema avisa quem tem laudo emitido quando essa fase começa.",
     cta: DESTINOS.guia,
   },
   {
@@ -222,9 +222,11 @@ const REGRAS: Regra[] = [
   },
   {
     chave: "prazo",
+    /* "30 de setembro" e "30/09" ficam como GATILHO de busca, não como resposta:
+       é o que muita gente ainda vai digitar, e a resposta é que corrige a data. */
     algum: ["prazo", "ate quando", "quando termina", "30 de setembro", "30/09", "setembro", "data limite"],
     resposta:
-      "A opção fica aberta de 1º a 30 de setembro de 2026, com efeito a partir de 1º de janeiro de 2027. É escolha por empresa: quem não avaliar dentro da janela leva a situação atual para o período inteiro.\n\nE ela volta: a opção vale por semestre, então a decisão reaparece a cada período — não é um projeto que acaba em outubro.",
+      "A janela geral foi de 1º/09 a 30/10/2026 (prorrogada pela Res. CGSN 194/2026) e já fechou. Segue aberta até 31/12/2026 para quem obteve CNPJ a partir de 31/10, e nesse caso o efeito pode valer desde o início da atividade. A próxima janela não tem data publicada. Efeito a partir de 1º de janeiro de 2027. É escolha por empresa: quem não avaliar dentro da janela leva a situação atual para o período inteiro.\n\nE ela volta: a opção vale por semestre, então a decisão reaparece a cada período — não é um projeto que acaba em outubro.",
     cta: DESTINOS.guia,
   },
 

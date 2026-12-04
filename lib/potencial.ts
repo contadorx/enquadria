@@ -146,5 +146,5 @@ export function fraseDoMapa(p: Potencial): string {
   if (p.analises === 0)
     return `Nenhuma empresa desta carteira exige análise completa nesta janela. Os ${p.curtos} laudos curtos ainda documentam a permanência.`;
   const horas = Math.round(p.total * 0.25);
-  return `A triagem eliminou ${Math.round(p.pct_eliminado * 100)}% da carteira e apontou ${p.analises} empresas que precisam decidir até 30 de setembro. O levantamento manual levaria cerca de ${horas} horas.`;
+  return `A triagem eliminou ${Math.round(p.pct_eliminado * 100)}% da carteira e apontou ${p.analises} empresas que precisam decidir. O levantamento manual levaria cerca de ${horas} horas.`;
 }

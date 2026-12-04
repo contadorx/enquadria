@@ -80,7 +80,7 @@ export function htmlConviteAssinatura(params: {
       <strong style="font-size:18px;color:#0B1220">${params.escritorio}</strong>
     </div>
     <p style="font-size:15px">Sobre a <strong>${params.empresa}</strong>:</p>
-    <p>A reforma tributária abriu uma janela que se encerra em <strong>30 de setembro</strong>.
+    <p>A reforma tributária abriu uma janela que se encerrou em <strong>30 de outubro</strong>; para quem obteve CNPJ a partir de 31/10, ela segue aberta até <strong>31 de dezembro</strong>.
     Analisamos a situação da sua empresa e a recomendação é <strong>${decisao}</strong>.</p>
     <p>Para formalizar, precisamos da sua ciência. Leva menos de um minuto:</p>
     <p style="text-align:center;margin:26px 0">

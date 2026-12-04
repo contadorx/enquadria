@@ -1249,6 +1249,6 @@ export const BASE_LEGAL: { norma: string; papel: string }[] = [
   {
     norma: "Resolução CGSN nº 186/2026",
     papel:
-      "abriu a janela de 1º a 30 de setembro de 2026 para a opção por apurar IBS e CBS fora do DAS, com efeito de janeiro a junho de 2027 e cancelamento até o último dia de novembro de 2026. Com a revogação do art. 87-B, a Resolução apoia-se no art. 41, §§ 3º e 4º, da Lei Complementar nº 123/2006.",
+      "abriu a janela para a opção por apurar IBS e CBS fora do DAS, prorrogada até 30/10/2026 pela Resolução CGSN 194/2026, com efeito de janeiro a junho de 2027 e cancelamento até o último dia de novembro de 2026. Com a revogação do art. 87-B, a Resolução apoia-se no art. 41, §§ 3º e 4º, da Lei Complementar nº 123/2006.",
   },
 ];

@@ -362,7 +362,7 @@ export function montarProposta(e: EntradaProposta): Proposta {
     investimento: { projeto, revisao, linhas },
     prazos: [
       e.hoje <= JANELA.fecha
-        ? "Entrega do laudo e do termo em até 5 dias úteis da contratação, respeitado o prazo legal de 30 de setembro de 2026."
+        ? "Entrega do laudo e do termo em até 5 dias úteis da contratação, respeitado o prazo legal da janela em curso."
         : "Entrega do laudo e do termo em até 5 dias úteis da contratação.",
       "A empresa fornece os dados de faturamento e o perfil de clientes; o levantamento cadastral é feito por este escritório.",
     ],

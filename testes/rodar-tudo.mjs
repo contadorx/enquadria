@@ -3505,6 +3505,67 @@ secao("Datas do site público (o HTML que os testes não alcançavam)");
   ok("nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026",
      sujas.length === 0, sujas);
 
+  /**
+   * ═══════════════════════════════════════════════════════════════════════
+   * E OS MÓDULOS TAMBÉM — extensão de 04/12/2026, e ela achou o pior caso.
+   *
+   * A versão de hoje desta trava varria só as páginas públicas, porque foi lá
+   * que o defeito apareceu. `lib/` ficou de fora, e dentro de `lib/` estavam:
+   *
+   *   lib/termo.ts    "CANCELADA ... até 30 de novembro de 2026" e
+   *                   "a alíquota só é fixada até 31/10/2026"
+   *                   — num documento que o cliente ASSINA
+   *   lib/laudo.ts    "a janela de 1º a 30 de setembro de 2026"
+   *   lib/emails-cliente.ts, lib/brevo.ts   três e-mails com o prazo velho
+   *   lib/curso.ts    cinco lugares
+   *
+   * Dezoito ocorrências em nove arquivos, em texto que chega ao usuário. Pior
+   * que no site: o site se corrige num deploy, o termo assinado não.
+   *
+   * E DUAS TRAVAS ANTIGAS CRAVAVAM AS DATAS REVOGADAS — `/31\/10\/2026/` no
+   * termo e `/30 de setembro/` no e-mail. Elas estavam certas quando foram
+   * escritas; o que faltava era alguém reapontá-las quando a norma mudou. É a
+   * terceira vez nesta semana que uma trava guarda a decisão de ontem.
+   *
+   * A varredura ignora comentário (`semComentarios`), porque o histórico DEVE
+   * continuar citando as datas antigas: é assim que se sabe o que mudou.
+   * ═══════════════════════════════════════════════════════════════════════
+   */
+  {
+    const REVOGADAS = [
+      { re: /31\/10\/2026/g, era: "prazo da alíquota", agora: diaMes(jn.MARCOS.aliquota_ate) },
+      { re: /30\/11\/2026|30 de novembro de 2026/g, era: "prazo do cancelamento", agora: diaMes(jn.MARCOS.cancelavel_ate) },
+      { re: /30\/09\/2026|30 de setembro/g, era: "fechamento da janela geral", agora: diaMes(jn.JANELA.fecha) },
+    ];
+    const sujos = [];
+    const dirLib = path.join(RAIZ, "lib");
+    for (const arq of fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts"))) {
+      /* lib/janela.ts é A FONTE das datas e cita as revogadas de propósito,
+         no comentário que explica a prorrogação */
+      if (arq === "janela.ts") continue;
+      const src = semComentarios(fs.readFileSync(path.join(dirLib, arq), "utf8"));
+      src.split("\n").forEach((l, i) => {
+        /* o agente de venda guarda "30 de setembro" como GATILHO de busca: é o
+           que a pessoa digita, e a resposta é que corrige. Linha de `algum:` é
+           lista de termos de busca, não afirmação. */
+        if (/^\s*algum:\s*\[/.test(l)) return;
+        for (const r of REVOGADAS) {
+          r.re.lastIndex = 0;
+          if (r.re.test(l)) {
+            sujos.push(`lib/${arq}:${i + 1} — ${r.era}, hoje ${r.agora}: "${l.trim().slice(0, 90)}"`);
+            break;
+          }
+        }
+      });
+    }
+    ok("nenhum módulo de lib/ afirma data revogada em texto que chega ao usuário",
+       sujos.length === 0, sujos.slice(0, 8));
+
+    /* e a varredura tem de estar olhando algo */
+    ok(`a varredura cobriu ${fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts")).length} módulos de lib/`,
+       fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts")).length > 40);
+  }
+
   /* e a página que fala de prazo tem de falar do que está VIVO. Hoje é a
      abertura: quem obteve CNPJ a partir de 31/10 decide até 31/12. Sem esta
      metade, passar a varredura seria fácil — bastava apagar toda data. */

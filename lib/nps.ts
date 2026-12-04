@@ -48,7 +48,7 @@ export function desfecho(nota: number): Desfecho {
       pedeIndicacao: true,
       titulo: "Então indica um colega?",
       texto:
-        "Você acabou de dizer que indicaria. Contador confia em contador — e a janela de 30 de setembro vale para a carteira dele também. Quem você indicar ganha 30 dias para testar com a carteira inteira.",
+        "Você acabou de dizer que indicaria. Contador confia em contador — e a decisão de IBS/CBS vale vale para a carteira dele também. Quem você indicar ganha 30 dias para testar com a carteira inteira.",
     };
   }
 

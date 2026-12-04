@@ -224,7 +224,7 @@ export const CIENCIA_DOS_EFEITOS: string[] = [
     "e negocia depois negocia sem nada para trocar.",
   "A decisão afeta preço, crédito ao cliente e competitividade.",
   "A análise é estimativa de cenário; a alíquota de referência de IBS/CBS só é fixada por Resolução " +
-    "do Senado até 31/10/2026, depois do fim desta janela.",
+    "do Senado até 15/12/2026, depois do fim desta janela.",
   "Os cálculos são de responsabilidade técnica do profissional que assina o laudo. O resultado " +
     "comercial da negociação de preço é decisão e risco da empresa.",
   /* acrescentada em 05/08/2026, apontada por auditoria externa; PRECISADA em
@@ -238,10 +238,14 @@ export const CIENCIA_DOS_EFEITOS: string[] = [
      dois sentidos, enquanto a porta tem um só: sai quem optou, não entra quem
      não optou, e cancelamento não se desfaz. Num documento que o cliente
      ASSINA, a direção da porta não fica por conta da leitura. */
-  "A opção exercida em setembro pode ser CANCELADA, de forma irretratável, até 30 de novembro de " +
-    "2026. A porta é somente de saída: não há adesão nova em novembro, e cancelamento feito não se " +
-    "desfaz. Como a alíquota de referência de IBS/CBS só é fixada até 31/10/2026, esse é o período " +
-    "em que a conta pode ser refeita à luz do número definitivo antes de manter ou desfazer a opção.",
+  /* DATAS CORRIGIDAS EM 04/12/2026 pela Resolução CGSN 194/2026. Diziam "até 30
+     de novembro de 2026" para o cancelamento e "31/10/2026" para a alíquota —
+     as duas revogadas. Num documento que o cliente ASSINA, prazo errado é o
+     pior defeito possível: ele decide com base nele. */
+  "A opção pode ser CANCELADA, de forma irretratável, de 03/11 a 20/12/2026. A porta é somente de " +
+    "saída: não há adesão nova nesse período, e cancelamento feito não se desfaz. Como a alíquota " +
+    "de referência de IBS/CBS só é fixada até 15/12/2026, esse é o período em que a conta pode ser " +
+    "refeita à luz do número definitivo antes de manter ou desfazer a opção.",
 ];
 
 /**

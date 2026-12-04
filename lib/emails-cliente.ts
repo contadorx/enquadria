@@ -127,7 +127,7 @@ export function htmlLaudoCliente(params: {
     <p>O documento traz a memória de cálculo completa — fórmula, números e resultado, linha a
     linha — para que a conta possa ser conferida por qualquer profissional.</p>
     ${botao(params.link, "Abrir o laudo")}
-    <p style="font-size:13px;color:#64748B">A janela de opção se encerra em <strong>30 de setembro</strong>.
+    <p style="font-size:13px;color:#64748B">A janela geral de opção se encerrou em <strong>30 de outubro</strong>.
     Qualquer dúvida sobre o documento, é só responder a este e-mail.</p>`,
   });
 }
@@ -376,7 +376,7 @@ export function htmlPedidoColeta(params: {
     escritorio: params.escritorio,
     corpo: `
     <p>Sobre a <strong>${escapar(params.empresa)}</strong>:</p>
-    <p>Existe uma decisão de imposto com <strong>prazo em 30 de setembro</strong> que a
+    <p>Existe uma decisão de imposto com <strong>prazo que já venceu em 30 de outubro</strong> — e que segue aberta até 31/12 para quem acabou de abrir CNPJ — que a
     empresa precisa tomar. Para calcular qual caminho sai mais barato, preciso de alguns
     números que só vocês têm.</p>
     <p>Montei um formulário curto — <strong>uns três minutos</strong>, dá para responder
@@ -419,7 +419,7 @@ export function htmlConviteIndicacao(params: {
     Enquadria.</p>
     <p>É um sistema para contadores decidirem, com laudo e memória de cálculo, quais clientes do
     Simples Nacional devem recolher IBS/CBS por fora do DAS a partir de 2027. A escolha precisa
-    ser feita até <strong>30 de setembro</strong> e vale o ano inteiro.</p>
+    ser feita até <strong>31 de dezembro</strong>, no caso de quem obteve CNPJ a partir de 31/10, e vale o período inteiro.</p>
     ${botao(params.link, "Ver como funciona")}
     <p style="font-size:13px;color:#64748B">Se não fizer sentido para você, é só ignorar — não
     insistimos e este é o único e-mail que você recebe por esta indicação.</p>`,

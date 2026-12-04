@@ -113,7 +113,10 @@ ok(LAUDO.includes("Oliveira Contabilidade"), "laudo assina com o escritório");
 ok(LAUDO.includes("Distribuidora Aurora Autopeças Ltda"), "laudo nomeia a empresa");
 ok(LAUDO.includes("https://app.enquadria.com.br/laudo/abc-123"), "laudo leva o link público");
 ok(LAUDO.includes("0007"), "laudo cita o número com 4 dígitos");
-ok(/30 de setembro/.test(LAUDO), "laudo lembra o prazo da janela");
+/* o prazo da janela mudou (Res. 194/2026) e esta trava cravava "30 de
+   setembro". O que ela guarda é que o e-mail LEMBRE o prazo — não qual era. */
+ok(/30 de outubro|31 de dezembro|31\/12|30\/10/.test(LAUDO), "laudo lembra o prazo da janela");
+ok(!/30 de setembro/.test(LAUDO), "...e não o prazo revogado pela 194/2026");
 ok(/mem[óo]ria de c[áa]lculo/i.test(LAUDO), "laudo anuncia a memória de cálculo");
 
 ok(COMP.includes("Lucro Presumido"), "comparativo cita o regime de menor carga");
@@ -317,7 +320,9 @@ const CONVITE = htmlConviteIndicacao({
 ok(/Enquadria/.test(CONVITE), "o remetente no cabeçalho é o Enquadria");
 ok(/Oliveira Contabilidade/.test(CONVITE), "e o texto diz de quem veio a indicação");
 ok(/Marina/.test(CONVITE), "trata o indicado pelo nome");
-ok(/30 de setembro/.test(CONVITE), "dá o motivo com data — sem prazo não há urgência honesta");
+ok(/30 de outubro|31 de dezembro|31\/12|30\/10/.test(CONVITE),
+   "dá o motivo com data — sem prazo não há urgência honesta");
+ok(!/30 de setembro/.test(CONVITE), "...e a data é a vigente, não a revogada");
 ok(/único e-mail/i.test(CONVITE), "promete não insistir, e a rota cumpre com a trava de e-mail repetido");
 ok(!/desconto|comiss/i.test(CONVITE), "não transforma o contador em afiliado sem combinar");
 

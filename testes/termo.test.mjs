@@ -176,7 +176,11 @@ ok(validarDecisao({ tipo: "divergir", decisao: "permanecer",
   ok(/Negocie o reajuste ANTES de optar/.test(txt), "com a instrução, não só o diagnóstico");
   ok(/responsabilidade técnica do profissional/.test(txt) && /decisão e risco da empresa/.test(txt),
      "e a fronteira entre a conta e a negociação");
-  ok(/31\/10\/2026/.test(txt), "mais a data em que a alíquota é fixada — depois desta janela");
+  /* 15/12 e não 31/10: a Resolução CGSN 194/2026 revogou o prazo antigo, e esta
+     trava CRAVAVA o revogado — num documento que o cliente assina. Reapontada
+     em 04/12/2026. */
+  ok(/15\/12\/2026/.test(txt), "mais a data em que a alíquota é fixada — depois desta janela");
+  ok(!/31\/10\/2026/.test(txt), "...e a data revogada NÃO aparece no termo assinado");
   ok(CIENCIA_DOS_EFEITOS.length >= 6, "a lista não encolheu ao ser movida para o módulo", CIENCIA_DOS_EFEITOS.length);
 }
 
@@ -472,13 +476,20 @@ ok(/não que ele estava certo/.test(AVISO_NOME_CORROMPIDO),
   /* precisada em 07/08 (Resolução CGSN 186/2026): além da data, a cláusula
      precisa carregar a DIREÇÃO da porta — irretratável, só saída. Um termo que
      diz "pode ser revista" promete um caminho de volta que a norma não dá. */
-  ok(ATUAL.some((c) => /CANCELADA, de forma irretrat\u00e1vel, at\u00e9 30 de novembro de 2026/.test(c)),
-     "a do cancelamento até 30/11 entrou — e diz que é irretratável");
+  /* A JANELA DO CANCELAMENTO MUDOU, e esta trava cravava a antiga.
+     A 194/2026 trocou "até 30/11" por "03/11 a 20/12, irretratável". A direção
+     da porta continua sendo o que importa — e continua travada abaixo. */
+  ok(ATUAL.some((c) => /CANCELADA, de forma irretrat\u00e1vel, de 03\/11 a 20\/12\/2026/.test(c)),
+     "a do cancelamento entrou com a janela da 194/2026 — e diz que é irretratável");
+  ok(!ATUAL.some((c) => /30 de novembro de 2026/.test(c)),
+     "...e a data revogada saiu do documento assinado");
   ok(ATUAL.some((c) => /somente de sa\u00edda|n\u00e3o h\u00e1 ades\u00e3o nova/.test(c)),
      "a cláusula nega a adesão tardia — a porta tem um sentido só");
   ok(!ATUAL.some((c) => /pode ser revista/.test(c)),
      "a palavra de dois sentidos saiu do documento assinado");
-  ok(ATUAL.some((c) => /31\/10\/2026/.test(c)),
+  /* a data da alíquota também mudou: 15/12, dentro da janela do cancelamento
+     (03/11 a 20/12) — que é exatamente o que torna essa janela útil. */
+  ok(ATUAL.some((c) => /15\/12\/2026/.test(c)),
      "e ela explica POR QUE a data importa: a alíquota é fixada dentro dessa janela");
 
   /* os 6 termos com 7 cláusulas do banco: têm as duas essenciais */

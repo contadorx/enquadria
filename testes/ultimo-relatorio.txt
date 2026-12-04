@@ -20,7 +20,7 @@ ok    suíte documento (20 asserções)
 ok    suíte email-eventos (35 asserções)
 ok    suíte entrega (20 asserções)
 ok    suíte entrega-garantida (66 asserções)
-ok    suíte envio (87 asserções)
+ok    suíte envio (89 asserções)
 ok    suíte erros-auth (20 asserções)
 ok    suíte escritorio (12 asserções)
 ok    suíte etapa1 (33 asserções)
@@ -50,7 +50,7 @@ ok    suíte repasse (26 asserções)
 ok    suíte roteiro (42 asserções)
 ok    suíte slug (21 asserções)
 ok    suíte tabela-2027 (82 asserções)
-ok    suíte termo (128 asserções)
+ok    suíte termo (130 asserções)
 ok    suíte venda (80 asserções)
 
 ── O motor servido é o registrado (reprodutibilidade, seção 5) ─
@@ -557,6 +557,8 @@ ok    app/faq/page.tsx tem a string de HTML onde procurar
 ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
 ok    app/guia/page.tsx tem a string de HTML onde procurar
 ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
+ok    nenhum módulo de lib/ afirma data revogada em texto que chega ao usuário
+ok    a varredura cobriu 76 módulos de lib/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
 
@@ -581,4 +583,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 493 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 495 verificações automáticas · 2 pendência(s) de ambiente
