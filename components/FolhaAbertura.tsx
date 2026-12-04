@@ -8,6 +8,7 @@ import { rotuloDoCaso } from "@/lib/caso";
 import { ROTULO_SETOR } from "@/lib/comparativo";
 import {
   conclusaoDaAbertura,
+  memoriaDaAbertura,
   fracaoPJ,
   fraseDaVirada,
   FATOR_R_LIMITE,
@@ -66,6 +67,10 @@ export function FolhaAbertura({
   const e = estudo.entrada;
   const p = estudo.premissas;
   const dec = estudo.decisao;
+  /* a conta em seis passos (T2) — a MESMA função do laudo de carteira, para
+     não haver duas memórias divergindo. Vazia quando a premissa decisiva está
+     em branco: ver `memoriaDaAbertura`. */
+  const memoria = memoriaDaAbertura(e, p);
   /* A NUMERAÇÃO DAS SEÇÕES PASSOU A SER CALCULADA. Ela era `fr.aplicavel ? "5"
      : "4"` escrito na linha do título — com duas seções opcionais (fator R e
      agora a decisão) isso viraria quatro combinações à mão, e a primeira que
@@ -366,6 +371,55 @@ export function FolhaAbertura({
                     </tr>
                   </tbody>
                 </table>
+                {/*
+                  ═══════════════════════════════════════════════════════════
+                  A CONTA EM SEIS PASSOS — T2, 04/12/2026.
+                  ═══════════════════════════════════════════════════════════
+
+                  A tabela acima dá os RESULTADOS. É o que um relatório de
+                  sistema entrega, e é insuficiente pelo critério que
+                  `memoriaDeCalculo` declara em lib/laudo.ts: "um fiscal precisa
+                  conseguir refazer no papel". Com resultado e sem fórmula nem
+                  substituição não se refaz nada — confere-se ou não se confere.
+
+                  Aqui pesa mais que na carteira porque TODOS os números de
+                  entrada são projeção de quem está abrindo. A defesa contra
+                  "esse número saiu de onde?" é mostrar a conta com os valores
+                  dele dentro dela.
+
+                  A NOTA DO RBT12 NÃO É RODAPÉ DECORATIVO. A função é a da
+                  carteira — de propósito, para não haver duas memórias de
+                  cálculo divergindo — e ela rotula o divisor como "RBT12".
+                  Aqui aquele número é a receita ANUAL PROJETADA: não há doze
+                  meses de nada. A conta do Simples é a mesma; a origem do
+                  número não é, e o papel diz qual é.
+                  ═══════════════════════════════════════════════════════════ */}
+                {memoria.length > 0 && (
+                  <>
+                    <div className="sec" style={{ marginTop: 18 }}>
+                      {secDecisao}.1 A conta, passo a passo
+                    </div>
+                    <p className="org" style={{ marginBottom: 8 }}>
+                      Onde se lê <b>RBT12</b>, o valor é a <b>receita anual projetada</b> — o
+                      negócio não tem doze meses de faturamento para apurar. A fórmula do Simples é
+                      a mesma; a origem do número é projeção informada por quem está abrindo.
+                    </p>
+                    <table className="tb">
+                      <tbody>
+                        {memoria.map((p) => (
+                          <tr key={p.passo}>
+                            <td>
+                              <b>{p.passo}</b>
+                              <div className="org">{p.formula}</div>
+                              <div className="subst">{p.substituicao}</div>
+                            </td>
+                            <td className="r">{p.resultado}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
                 <p className="org" style={{ marginTop: 6 }}>
                   Esta conta responde se vale recolher IBS e CBS <b>por fora</b> do documento
                   único, e é diferente da comparação de regimes acima: lá o que pesa é quanto a
@@ -481,6 +535,7 @@ export function FolhaAbertura({
         .wm { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #94A3B8; text-align: right; letter-spacing: .08em; }
         h1 { font-size: 19px; color: #0F172A; letter-spacing: -.02em; margin: 0 0 4px; }
         .meta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #64748B; margin-bottom: 18px; }
+        .subst { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #475569; margin-top: 2px; }
         .sec { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: #0E7490; margin: 20px 0 7px; }
         ul { margin: 0 0 4px 18px; padding: 0; }
         li { margin-bottom: 5px; }

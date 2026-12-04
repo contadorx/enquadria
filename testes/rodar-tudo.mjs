@@ -3689,6 +3689,62 @@ secao("Datas do site público (o HTML que os testes não alcançavam)");
  *     apodrece — e aqui o custo é a proposição 3 da pesquisa não acontecer em
  *     campo porque ninguém achou o botão.
  */
+/**
+ * A CONTA EM SEIS PASSOS NA ABERTURA — T2, 04/12/2026.
+ *
+ * A trava guarda a decisão de NÃO escrever uma segunda memória de cálculo. A
+ * abertura usa `memoriaDeCalculo` do laudo de carteira; se alguém a reescrever
+ * aqui, as duas divergem na primeira correção de motor — num produto cuja
+ * seção 5 promete reprodutibilidade.
+ *
+ * E guarda a nota do RBT12: a função rotula o divisor como "RBT12" porque é a
+ * da carteira, e na abertura aquele número é a receita anual PROJETADA. Rótulo
+ * certo no lugar errado é a mesma classe de defeito do -Infinity da M3 — uma
+ * afirmação correta onde ela engana.
+ */
+secao("A conta em seis passos, na abertura (T2)");
+{
+  const ab = await import(path.join(TMP, "abertura.js"));
+  const cp = await import(path.join(TMP, "comparativo.js"));
+  const caso = { ...ab.ENTRADA_PADRAO, receita_mensal: 60000, venda_pj: 0.9, clientes_credito: 0.6, setor: "servicos" };
+  const passos = ab.memoriaDaAbertura(caso, cp.PREMISSAS_PADRAO);
+
+  ok("a memória da abertura sai com os passos do laudo", passos.length >= 6, passos.length);
+  ok("...cada passo com fórmula, substituição e resultado",
+     passos.every((p) => p.passo && p.formula && p.substituicao && p.resultado),
+     passos.find((p) => !(p.passo && p.formula && p.substituicao && p.resultado)));
+  ok("...e nenhum resultado quebrado",
+     !passos.some((p) => /Infinity|NaN|undefined/.test(`${p.substituicao}${p.resultado}`)),
+     passos.map((p) => p.resultado));
+
+  /* a alíquota da substituição é a VIVA, não a de ontem: 11,3% desde a M1 */
+  const mt = await import(path.join(TMP, "motor.js"));
+  const ch = passos.find((p) => /Carga h[íi]brida/.test(p.passo));
+  ok("a substituição usa a alíquota viva do motor",
+     ch != null && ch.substituicao.includes(mt.PARAMETROS_2027.aliquota.toFixed(4).replace(".", ",")),
+     ch?.substituicao);
+
+  /* premissa em branco: memória vazia, não memória com rq = 0 */
+  ok("sem a resposta do 'quantos aproveitam crédito', não sai memória nenhuma",
+     ab.memoriaDaAbertura({ ...caso, clientes_credito: 0 }, cp.PREMISSAS_PADRAO).length === 0);
+
+  /* e não existe segunda implementação */
+  const fonte = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/abertura.ts"), "utf8"));
+  ok("a abertura IMPORTA memoriaDeCalculo em vez de reescrever os passos",
+     /memoriaDeCalculo/.test(fonte) && /from "\.\/laudo"/.test(fonte));
+  ok("...e não define passo nenhum por conta própria",
+     !/passo: "1\.|passo: "2\.|passo: "3\./.test(fonte));
+
+  /* a nota do RBT12 está na folha, junto da tabela */
+  const folha = semComentarios(fs.readFileSync(path.join(RAIZ, "components/FolhaAbertura.tsx"), "utf8"));
+  ok("a folha imprime a conta passo a passo", /memoria\.map\(/.test(folha));
+  const iNota = folha.indexOf("receita anual projetada");
+  const iTab = folha.indexOf("memoria.map(");
+  ok("...e avisa que o RBT12 ali é receita anual projetada, ANTES da tabela",
+     iNota > 0 && iNota < iTab, { iNota, iTab });
+  ok("...dizendo que não há doze meses para apurar", /doze meses/.test(folha));
+}
+
 secao("A folha do termo da abertura (T4)");
 {
   const folha = semComentarios(fs.readFileSync(path.join(RAIZ, "components/FolhaTermoAbertura.tsx"), "utf8"));

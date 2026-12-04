@@ -63,7 +63,7 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
 
 /* ══════════════════ 2. respondido: o termo sai, com fundamento ═══════════ */
 {
-  const est = estudo({ receita_mensal: 60000, venda_pj: 0.9, clientes_credito: 3, setor: "servicos" });
+  const est = estudo({ receita_mensal: 60000, venda_pj: 0.9, clientes_credito: 0.6, setor: "servicos" });
   ok(impedimentoDoTermo(est) === null, "com a pergunta respondida, não há impedimento",
      impedimentoDoTermo(est));
   const t = termoDaAbertura(est, "ABCD2345", "Padaria do Bairro");
@@ -80,7 +80,7 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
 {
   /* venda_pj = 0 com a pergunta RESPONDIDA: rq = 0, re = cl/0. É conclusão
      legítima — "não há ninguém do outro lado" — e o termo pode afirmá-la. */
-  const est = estudo({ venda_pj: 0, clientes_credito: 3 });
+  const est = estudo({ venda_pj: 0, clientes_credito: 0.6 });
   ok(est.decisao?.sem_repasse === true, "o caso é de rq = 0 com a pergunta respondida");
   ok(impedimentoDoTermo(est) === null, "...e isso NÃO impede o termo: é resposta, não lacuna");
   const t = termoDaAbertura(est, "ABCD2345");
@@ -111,7 +111,7 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
 
 /* ══════════════════ 5. o prazo é o DA ABERTURA, não o da carteira ════════ */
 {
-  const t = termoDaAbertura(estudo({ clientes_credito: 3 }), "ABCD2345");
+  const t = termoDaAbertura(estudo({ clientes_credito: 0.6 }), "ABCD2345");
   ok(t.prazo !== PRAZO_LEGAL, "o prazo impresso não é o da janela geral", t.prazo);
   ok(t.prazo.includes("31/10/2026") && t.prazo.includes("31/12/2026"),
      "...é 31/10 a 31/12/2026", t.prazo);
@@ -150,9 +150,9 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
   const digitos = (s) => (s.match(/\d[\d.]*/g) ?? []).filter((x) => x.length > 1);
   let eixosComVirada = 0;
   for (const caso of [
-    { receita_mensal: 60000, venda_pj: 0.9, clientes_credito: 3, setor: "servicos" },
-    { receita_mensal: 20000, venda_pj: 0.5, clientes_credito: 2, setor: "comercio" },
-    { receita_mensal: 150000, venda_pj: 0.75, clientes_credito: 4, setor: "servicos" },
+    { receita_mensal: 60000, venda_pj: 0.9, clientes_credito: 0.6, setor: "servicos" },
+    { receita_mensal: 20000, venda_pj: 0.5, clientes_credito: 0.4, setor: "comercio" },
+    { receita_mensal: 150000, venda_pj: 0.75, clientes_credito: 0.8, setor: "servicos" },
   ]) {
     for (const ex of pontosDeVirada(com(caso), PREMISSAS_PADRAO)) {
       const doTermo = gatilhoDoTermo(ex);
@@ -201,7 +201,7 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
   for (const setor of ["servicos", "comercio", "industria", "construcao"]) {
     for (const receita of [1000, 15000, 60000, 300000]) {
       for (const pj of [0, 0.3, 0.75, 1]) {
-        for (const cc of [0, 1, 3, 5]) {
+        for (const cc of [0, 0.25, 0.6, 1]) {
           const t = termoDaAbertura(
             estudo({ setor, receita_mensal: receita, venda_pj: pj, clientes_credito: cc }),
             "ABCD2345"

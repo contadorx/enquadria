@@ -11,6 +11,15 @@ import {
   type ResultadoRegime,
   type Setor,
 } from "./comparativo";
+/**
+ * A MEMÓRIA DE CÁLCULO DA ABERTURA É A MESMA DA CARTEIRA — T2, 04/12/2026.
+ *
+ * `lib/laudo.ts` não importa nada daqui, então a direção abertura → laudo não
+ * fecha ciclo. Importar é o ponto: a alternativa seria escrever os seis passos
+ * de novo, e aí teríamos duas memórias de cálculo divergindo na primeira
+ * correção de motor — num produto cuja seção 5 promete reprodutibilidade.
+ */
+import { memoriaDeCalculo, type PassoCalculo } from "./laudo";
 import {
   decidir,
   dDASefetivo,
@@ -529,6 +538,63 @@ export function decisaoDaAbertura(
     sem_resposta_qual: !(e.clientes_credito > 0),
     sem_repasse: !isFinite(resultado.re) || !isFinite(resultado.folga),
   };
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * A CONTA EM SEIS PASSOS, para a abertura — T2.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * O QUE FALTAVA. O estudo impresso já trazia uma TABELA DE RESULTADOS: rq, cl,
+ * re, re líquido, fc, folga, cada um com o seu número. É o que um relatório de
+ * sistema entrega — e é insuficiente pelo critério que `memoriaDeCalculo`
+ * declara em lib/laudo.ts: "um fiscal precisa conseguir refazer no papel".
+ * Com resultado e sem fórmula nem substituição, não se refaz nada: confere-se
+ * ou não se confere.
+ *
+ * Na abertura isso pesa mais que na carteira, por uma razão que não é de
+ * auditoria: aqui TODOS os números de entrada são projeção de quem está
+ * abrindo. A única defesa contra "esse número saiu de onde?" é mostrar a conta
+ * com os valores dele dentro dela.
+ *
+ * NÃO HÁ SEGUNDA IMPLEMENTAÇÃO. Esta função monta o formato que
+ * `memoriaDeCalculo` lê e chama a função da carteira. O `parametros.ddas` é o
+ * retorno de `dDASefetivo` — que já carrega nominal, deduzir, rbt12, sharePC e
+ * fonte justamente para a memória poder imprimir a substituição.
+ *
+ * A RECEITA É A PROJETADA ANUAL, e entra no lugar da RBT12. Não é a mesma
+ * coisa e o documento diz isso: RBT12 é receita dos últimos doze meses, que
+ * aqui não existe. A conta do Simples é a mesma; a origem do número, não.
+ */
+export function memoriaDaAbertura(
+  e: EntradaAbertura,
+  premissas: Premissas = PREMISSAS_PADRAO
+): PassoCalculo[] {
+  const dec = decisaoDaAbertura(e, premissas);
+  if (dec.sem_resposta_qual) return [];
+  const ea = entradaAnual(e);
+  const dd = dDASefetivo(ea.anexo, ea.receita);
+  return memoriaDeCalculo({
+    saida: dec.saida,
+    rq: dec.resultado.rq,
+    ch: dec.resultado.ch,
+    cl: dec.resultado.cl,
+    re: dec.resultado.re,
+    fc: dec.resultado.fc,
+    /* `faturamento` do motor é texto (a faixa) e não entra num
+       Record<string, number>; a memória não o lê, e inventar um número no lugar
+       seria pior que omiti-lo */
+    respostas: {
+      b2b: dec.respostas.b2b, qual: dec.respostas.qual, cred: dec.respostas.cred,
+      folha: dec.respostas.folha, preco: dec.respostas.preco, conc: dec.respostas.conc,
+      exig: dec.respostas.exig,
+    },
+    parametros: {
+      ddas: dd,
+      das: dec.das,
+      aliquota: PARAMETROS_2027.aliquota,
+    },
+  });
 }
 
 export function estudarAbertura(

@@ -134,13 +134,14 @@ export interface AnaliseGravada {
  * O custo se espalha por toda a receita, então é o próprio `cl` — sempre menor
  * que `re`, porque `rq < 1`.
  */
-export function reLiquidoDe(a: AnaliseGravada): number | null {
+/* o parâmetro é o que a função lê — ver a nota de `BaseDaMemoria` */
+export function reLiquidoDe(a: Pick<AnaliseGravada, "re" | "parametros">): number | null {
   const aliq = a.parametros?.aliquota;
   if (a.re == null || aliq == null) return null;
   return Number(a.re) * (1 - Number(aliq));
 }
 
-export function reUnicoDe(a: AnaliseGravada): number | null {
+export function reUnicoDe(a: Pick<AnaliseGravada, "cl">): number | null {
   return a.cl == null ? null : Number(a.cl);
 }
 
@@ -790,7 +791,23 @@ export interface PassoCalculo {
  * cada linha traz fórmula, substituição numérica e resultado — e não apenas o
  * resultado, que é o que um relatório de sistema entrega.
  */
-export function memoriaDeCalculo(a: AnaliseGravada): PassoCalculo[] {
+/**
+ * O PARÂMETRO É O QUE A FUNÇÃO LÊ, não a linha inteira do banco — 04/12/2026.
+ *
+ * Era `AnaliseGravada`, que exige `id`, `prioridade` e `calculado_em` — três
+ * campos que esta função não toca. O estudo de ABERTURA precisa da mesma
+ * memória de cálculo (T2) e não tem nenhum dos três: a empresa não existe
+ * ainda, não há análise gravada, não há prioridade de carteira.
+ *
+ * A alternativa era um cast por `unknown` do lado da abertura, com três campos
+ * inventados para satisfazer o compilador. Campo inventado passa a parecer
+ * dado: `calculado_em` com data falsa num objeto que alimenta documento é
+ * exatamente o tipo de mentira que ninguém revisa depois. Declarar o que a
+ * função usa é mais honesto e mais curto.
+ */
+export type BaseDaMemoria = Pick<AnaliseGravada, "saida" | "rq" | "ch" | "cl" | "re" | "fc" | "respostas" | "parametros">;
+
+export function memoriaDeCalculo(a: BaseDaMemoria): PassoCalculo[] {
   const p = a.parametros ?? {};
   const d = p.ddas;
   const r = a.respostas ?? {};
