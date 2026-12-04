@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-server";
 import { derivaDe, resumirDeriva, leituraDaDeriva, type AnaliseCrua } from "@/lib/deriva";
-import { pct } from "@/lib/motor";
+import { pct, PARAMETROS_2027 } from "@/lib/motor";
 
 /**
  * OS REGISTROS — o que existe dentro das contas, e o que o motor fez com isso.
@@ -308,8 +308,8 @@ export default async function Registros() {
         Abrir a conta é <b>leitura</b>, não impersonação: o sistema não assume a identidade do
         usuário e não escreve nada em nome dele. Cada abertura fica registrada com data, e-mail e
         escritório em <span className="font-mono">acessos_plataforma</span> — para que “eu só olhei”
-        seja verificável, inclusive contra mim. A base de cálculo do repasse aparece com {pct(0.088)}{" "}
-        ou o que estiver congelado em cada análise.
+        seja verificável, inclusive contra mim. A base de cálculo do repasse aparece com{" "}
+        {pct(PARAMETROS_2027.aliquota)} ou o que estiver congelado em cada análise.
       </p>
     </div>
   );

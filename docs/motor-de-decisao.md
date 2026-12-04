@@ -94,7 +94,7 @@ volta como crédito.
 A conta fecha para o comprador quando `a(1 + re) − dDAS ≥ re`, o que equivale a
 `re(1 − a) ≤ fc`. Não há iteração: a correção é uma constante, porque a alíquota
 é constante. Comparar o repasse **cheio** com o ganho do comprador é ser mais
-severo que a realidade — com alíquota de 8,8%, em 9,65% —, e recusa empresas
+severo que a realidade — com alíquota de 11,3%, em 12,74% —, e recusa empresas
 para as quais a conta fecharia.
 
 ### 3.3 `re_unico` — o cenário que o motor calcula e não usa
@@ -146,7 +146,7 @@ julho de 2026, quando as duas coisas estavam misturadas.
 
 | parâmetro | valor | procedência |
 |---|---|---|
-| `aliquota` | 0,088 | **estimativa**, não norma. Ver abaixo. |
+| `aliquota` | 0,113 | **estimativa**, não norma. TCU, Acórdão 2933/2026. Ver abaixo. |
 | `das` | 0,01473 | padrão de fallback; o valor real é calculado por anexo e faixa a partir da partilha oficial |
 | `rqMin` | 0,30 | convenção do artefato: abaixo disso o repasse não tem a quem ser cobrado |
 | `fronteiraMin` / `fronteiraMax` | 0,8 / 1,2 | largura da zona em que o motor declara não decidir |
@@ -158,14 +158,47 @@ julho de 2026, quando as duas coisas estavam misturadas.
 calculou a alíquota de referência da CBS para 2027 em 11,3468%, arredondada para
 11,3% (Acórdão 2933/2026), mas quem a fixa é Resolução do Senado. Todo documento
 emitido sai com **dois cenários de alíquota**, declarados como premissa, com
-data e fonte. O valor de 0,088 acima é o que estava em uso em agosto de 2026 e
-será substituído antes do congelamento.
+data e fonte, e os dois têm fonte publicada:
 
-**A alíquota não é a premissa que ameaça a decisão.** Medido: variar a alíquota
-entre 11,3% e 11,4% move a carga do regime híbrido em 0,08 ponto percentual e
-**não troca a saída**. O que troca a saída é `cred` — a fração das compras que
-gera crédito —, que é estimada, não apurada. Isso é um achado do artefato e
-entra como premissa declarada no documento entregue ao fundador.
+| cenário | valor | fonte |
+|---|---|---|
+| trabalho | 11,3% | TCU, Acórdão 2933/2026, de 28/10/2026 (11,3468% arredondado) |
+| banda | 8,8% | Ministério da Fazenda, estimativa anterior, coerente com a referência de ~26,5% de IVA total |
+
+A versão de agosto de 2026 usava 8,8% como valor de trabalho e 9,4% como
+sensibilidade. O 9,4% foi **retirado em 03/12/2026**: era um número arbitrado, e
+num instrumento de pesquisa um número arbitrado ao lado de um número com fonte
+contamina os dois. A troca está registrada no carimbo de cada documento emitido.
+
+**Quanto a decisão depende da alíquota — medido, e medido duas vezes.** A
+primeira medição aqui dizia que a saída não mudava em nenhum caso. Estava
+errada: a grade mantinha o `dDAS` fixo, e com o lado direito da comparação
+congelado (`fc = a − dDAS`) o resultado era artefato da grade. A medição
+refeita, sobre 50.400 casos sintéticos (`b2b × qual × cred × folha × RBT12 ×
+dDAS × preco`), diz:
+
+- entre 8,8% e 11,3%, a saída muda em **1.940 casos — 3,85%**;
+- e **todas as 1.940 mudam na mesma direção**: alíquota maior produz saída mais
+  conservadora, nunca menos. Nenhum caso melhorou. A transição mais frequente é
+  `S3 → S2` (900 casos): a fronteira deixa de ser negociável no prazo da janela.
+
+A decisão é, portanto, majoritariamente estável, mas com uma sensibilidade
+medida e **unidirecional** — quem está na fronteira a 8,8% precisa saber que a
+11,3% pode não estar mais. A **magnitude** é francamente sensível: no mesmo
+caso, sobre R$ 480 mil de receita anual, a 8,8% a empresa absorve R$ 22.536/ano
+e negocia 7,83% de reajuste; a 11,3%, R$ 30.336/ano e 10,53%. São duas conversas
+diferentes na mesa com o cliente, e é assim que o documento as apresenta.
+
+Dentro de uma faixa estreita a insensibilidade se mantém: variar entre 11,3% e
+11,4% move a carga em 0,08 ponto percentual e não troca a saída.
+
+O que troca a saída com mais força é `cred` — a fração das compras que gera
+crédito —, que é estimada, não apurada. Isso é um achado do artefato e entra
+como premissa declarada no documento entregue ao fundador.
+
+As duas grades estão em `testes/rodar-tudo.mjs` (seções 4b e 4c) e rodam na
+suíte, com travas que acusam se a contagem zerar ou se aparecer uma mudança na
+direção contrária.
 
 ---
 

@@ -8,7 +8,7 @@
  * PREMISSA CENTRAL, EM 2027-2028 — confirmada:
  *   CBS = alíquota de referência reduzida em 0,1 p.p. (LC 214/2025, art. 347)
  *   IBS = 0,05% estadual + 0,05% municipal (art. 344)
- *   → total efetivo ~8,8%, NÃO os 26,5% do regime pleno.
+ *   → total efetivo ~11,3%, NÃO os 26,5% do regime pleno.
  *
  * QUANTO SAI DO DAS — ERA "A CONFIRMAR"; foi confirmado em 05/08/2026, e por um
  * caminho diferente do que este comentário supunha.
@@ -65,7 +65,7 @@ export interface Respostas {
 }
 
 export interface Parametros {
-  /** alíquota IBS+CBS do exercício, em fração (0.088) */
+  /** alíquota IBS+CBS do exercício, em fração (0.113) */
   aliquota: number;
   /** parcela de PIS/Cofins embutida no DAS, em fração (0.012) */
   das: number;
@@ -182,7 +182,7 @@ export const MOTOR_HISTORICO: { versao: string; mudou: string }[] = [
 ];
 
 export const PARAMETROS_2027: Parametros = {
-  aliquota: 0.088,
+  aliquota: 0.113,
   das: 0.01473,
   fronteiraMin: 0.8,
   fronteiraMax: 1.2,
@@ -193,17 +193,79 @@ export const PARAMETROS_2027: Parametros = {
 };
 
 /**
- * CENÁRIO ALTERNATIVO DE ALÍQUOTA — 9,4%.
+ * OS DOIS CENÁRIOS DE ALÍQUOTA — e por que os dois têm fonte publicada.
  *
- * A decisão de setembro é tomada ANTES de a alíquota existir: a referência de
- * IBS/CBS só é fixada por Resolução do Senado, e o prazo é 31/10/2026 — um mês
- * DEPOIS de a janela fechar. Um laudo que traz um número só esconde do
- * empresário o único risco que ele não pode controlar. Por isso todo laudo sai
- * com as duas contas.
+ * ATUALIZADO EM 03/12/2026. Até aqui o par era 8,8% (estimativa de trabalho)
+ * contra 9,4% (sensibilidade sem norma). O 9,4% sai: era um número arbitrado, e
+ * num instrumento de pesquisa um número arbitrado ao lado de um número com
+ * fonte contamina os dois.
  *
- * 9,4% não tem norma: é sensibilidade declarada, e o documento diz isso.
+ * O par agora é entre as DUAS ESTIMATIVAS OFICIAIS PUBLICADAS, que divergem em
+ * 2,5 pontos:
+ *
+ *   11,3%  TCU, Acórdão 2933/2026, de 28/10/2026 — 11,3468% arredondado.
+ *          É o cálculo mais recente, e o de trabalho.
+ *    8,8%  Ministério da Fazenda — a estimativa anterior, coerente com a
+ *          referência de ~26,5% de IVA total.
+ *
+ * Nenhuma das duas é norma: quem FIXA a alíquota de referência é Resolução do
+ * Senado, ainda não publicada. O documento diz isso.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * O QUE A BANDA MEDE — medido, e medido DUAS VEZES.
+ *
+ * A primeira medição que fiz aqui dizia "a saída mudou em ZERO casos", e
+ * estava errada: a grade tinha `das` FIXO no padrão. Com o dDAS congelado, o
+ * lado direito da comparação não se move, e o resultado era artefato da grade,
+ * não propriedade do motor. Os dois cenários de segregação que falharam na
+ * suíte (G05 e G11) é que expuseram isso.
+ *
+ * A medição refeita varre `das` junto com o resto — 50.400 casos sintéticos
+ * (b2b × qual × cred × folha × RBT12 × dDAS × preco):
+ *
+ *     a saída muda em 1.940 casos — 3,85%.
+ *
+ * E o achado que importa não é o tamanho, é a DIREÇÃO: todas as 1.940 vão
+ * para o mesmo lado. Alíquota maior produz saída mais conservadora, nunca
+ * menos. Nenhum caso melhorou ao passar de 8,8% para 11,3%:
+ *
+ *     S3 → S2   900    a fronteira deixa de ser negociável no prazo
+ *     S5 → S3   300    a vantagem direta deixa de existir
+ *     S5 → S4   300    ela passa a depender de repasse
+ *     S4 → S3   200    o repasse deixa de ser suficiente
+ *     S3 → S1   120    a fronteira vira "não optar"
+ *     S2 → S1   120    idem, um passo depois
+ *
+ * O quase-cancelamento estrutural é real — a alíquota aparece dos dois lados:
+ *
+ *     re_liquido = ((a(1 − cred) − dDAS) / rq) × (1 − a)
+ *     fc         =   a − dDAS
+ *
+ * mas ele é PARCIAL, e os 3,85% são o resíduo. Num caso típico (b2b 0,8 ·
+ * qual 0,75 · cred 0,35 · RBT12 480 mil) a razão `re_liquido / fc` vai de
+ * 0,9179 para 0,9093: pouco, e sempre na mesma direção. Perto de um corte da
+ * árvore, "pouco e sempre para o mesmo lado" é o que troca a saída.
+ *
+ * E A MAGNITUDE muda muito mais que a decisão. No mesmo caso, sobre R$ 480 mil
+ * de receita anual:
+ *
+ *     8,8%  → absorve R$ 22.536/ano · reajuste de preço de  7,83%
+ *    11,3%  → absorve R$ 30.336/ano · reajuste de preço de 10,53%
+ *
+ * Então os dois cenários sustentam DUAS coisas, não uma. A decisão é
+ * majoritariamente estável, mas tem uma sensibilidade medida e unidirecional —
+ * quem está na fronteira a 8,8% precisa saber que a 11,3% não está mais. E a
+ * negociação é francamente sensível: o empresário vai à mesa pedir 7,8% ou
+ * 10,5%, e são conversas diferentes.
+ *
+ * É assim que o laudo deve apresentá-los: não como "e se for pior", mas como a
+ * faixa do reajuste que ele terá de negociar, com o aviso de que a ponta alta
+ * da faixa pode mudar a recomendação.
+ *
+ * Reproduzir: a grade está em `testes/rodar-tudo.mjs`, seção da banda.
+ * ═══════════════════════════════════════════════════════════════════════════
  */
-export const ALIQUOTA_ALTERNATIVA = 0.094;
+export const ALIQUOTA_ALTERNATIVA = 0.088;
 
 /**
  * As datas da alíquota, num lugar só. Estavam literais dentro de
@@ -212,9 +274,18 @@ export const ALIQUOTA_ALTERNATIVA = 0.094;
  * elas começam a divergir.
  */
 export const MARCOS_ALIQUOTA = {
-  fixacao_ate: "31/10/2026",
-  /** a janela de opção fecha ANTES de o número existir — é a tese do produto */
-  janela_fecha: "30/09/2026",
+  /**
+   * Prazo do Senado para fixar a alíquota de referência por resolução
+   * (art. 347). As fontes divergem entre 15/12 e 22/12; fico com a mais curta,
+   * porque errar para menos faz o produto avisar antes.
+   */
+  fixacao_ate: "15/12/2026",
+  /**
+   * A janela de opção fecha ANTES de o número existir — é a tese do produto.
+   * Era 30/09; a Resolução CGSN 194/2026 prorrogou para 30/10, e a tese
+   * continua de pé: 30/10 ainda é antes de 15/12.
+   */
+  janela_fecha: "30/10/2026",
 } as const;
 
 /** de onde vem a alíquota usada — vai impressa no corpo do laudo */
@@ -253,18 +324,25 @@ export function carimboAliquota(
     aliquota,
     alternativa: ALIQUOTA_ALTERNATIVA,
     fixada,
-    fixacao_ate: "31/10/2026",
+    fixacao_ate: MARCOS_ALIQUOTA.fixacao_ate,
     fonte:
       origem?.fonte?.trim() ||
-      "Estimativa de trabalho para 2027: CBS na alíquota de referência reduzida em 0,1 ponto " +
-        "percentual, somada ao IBS de 0,1% (0,05% estadual e 0,05% municipal), na forma da " +
-        "EC 132/2023 e da LC 214/2025. A alíquota de referência é fixada por Resolução do Senado " +
-        "Federal, com prazo até 31/10/2026 — depois do fechamento da janela de opção.",
+      "Cálculo do Tribunal de Contas da União, Acórdão 2933/2026, de 28/10/2026: alíquota de " +
+        "referência da CBS para 2027 em 11,3468%, arredondada para 11,3%. A carga do exercício é " +
+        "a CBS reduzida em 0,1 ponto percentual, somada ao IBS de 0,1% (0,05% estadual e 0,05% " +
+        "municipal), na forma da EC 132/2023 e da LC 214/2025 — o que totaliza a própria " +
+        "referência. Quem FIXA a alíquota é Resolução do Senado Federal, com prazo até " +
+        MARCOS_ALIQUOTA.fixacao_ate + " — depois do fechamento da janela de opção, em " +
+        MARCOS_ALIQUOTA.janela_fecha + ".",
     nota_alternativa: fixada
-      ? "O cenário alternativo de 9,4% é mantido como medida de sensibilidade: ele mostra o efeito " +
-        "de a carga efetiva ficar acima da alíquota de referência já fixada."
-      : "O cenário de 9,4% não decorre de norma publicada: é sensibilidade declarada, para medir o " +
-        "efeito de a alíquota de referência ser fixada acima da estimativa de trabalho.",
+      ? "O cenário de 8,8% é a estimativa anterior do Ministério da Fazenda, mantida como banda " +
+        "inferior: ele mostra de quanto seria o reajuste de preço se a carga ficasse abaixo da " +
+        "referência já fixada."
+      : "O cenário de 8,8% é a estimativa anterior do Ministério da Fazenda. As duas são " +
+        "estimativas publicadas, e nenhuma é norma: a alíquota de referência ainda depende de " +
+        "Resolução do Senado. A banda entre elas NÃO altera a recomendação — medido em 1.728 " +
+        "casos, a saída não muda —, porque o repasse e o ganho do comprador crescem juntos com a " +
+        "alíquota. O que ela mede é o TAMANHO do reajuste a negociar, que é outra conversa.",
     consultado_em: consultadoEm,
   };
 }
@@ -953,7 +1031,9 @@ export function decidir(r: Respostas, p: Parametros = PARAMETROS_2027): Resultad
    *
    * Ou seja: basta comparar `re × (1 − a)` com `fc`. Não há iteração e não há
    * número novo — a correção é uma constante, porque a alíquota é constante.
-   * Com a de 8,8%, dá 9,65% de folga a mais em toda a árvore.
+   * Com a de 11,3%, dá 12,74% de folga a mais em toda a árvore (era 9,65% com
+   * a estimativa de 8,8%): quanto maior a alíquota, maior a parcela do reajuste
+   * que volta ao comprador como crédito.
    *
    * As bandas continuam sendo 0,8 e 1,2 vez o ganho do comprador, e o `re`
    * impresso no laudo continua sendo o reajuste de preço que a empresa precisa

@@ -34,10 +34,16 @@ ok(TETO === 0.01, "o teto de absorção é 1 ponto da receita, e está declarado
 
 /**
  * Dois casos construídos para cair um de cada lado do corte. `cl` = a(1−cred) −
- * das; com a = 8,8% e das = 1,473%, `cred` controla o `cl` diretamente:
- *   cred 0,90 → cl = 0,088×0,10 − 0,01473 = −0,0059  (negativo, é S5)
- *   cred 0,80 → cl = 0,088×0,20 − 0,01473 =  0,00287 (0,29% — CABE)
- *   cred 0,60 → cl = 0,088×0,40 − 0,01473 =  0,02047 (2,05% — NÃO cabe)
+ * das; com a = 11,3% e das = 1,473%, `cred` controla o `cl` diretamente:
+ *   cred 0,90 → cl = 0,113×0,10 − 0,01473 = −0,0034  (negativo, é S5)
+ *   cred 0,80 → cl = 0,113×0,20 − 0,01473 =  0,00787 (0,79% — CABE)
+ *   cred 0,60 → cl = 0,113×0,40 − 0,01473 =  0,03047 (3,05% — NÃO cabe)
+ *
+ * RECALCULADO EM 03/12/2026 (8,8% → 11,3%). O que importa é que os dois casos
+ * continuam caindo UM DE CADA LADO do teto de 1%: 0,79% cabe, 3,05% não. Se a
+ * alíquota subir mais, `cabe` cruza o teto e este arquivo deixa de testar o
+ * corte — passa a testar dois casos do mesmo lado. É por isso que as contas
+ * estão escritas aqui à mão: para que a conferência seja possível sem rodar.
  */
 const cabe = decidir(resp({ preco: 0, cred: .8 }), PARAMETROS_2027);
 const naoCabe = decidir(resp({ preco: 0, cred: .6 }), PARAMETROS_2027);
@@ -50,7 +56,7 @@ ok(cabe.saida !== "S4", "NUNCA S4: recomendar absorver exigiria conhecer a marge
 ok(naoCabe.cl > TETO, `o caso que não cabe absorve ${(naoCabe.cl * 100).toFixed(2)}%`, naoCabe.cl);
 ok(naoCabe.saida === "S2", "e continua em S2 — preparar a janela de março", naoCabe.saida);
 ok(!naoCabe.absorcao_cabe, "sem a marca");
-ok(/acima do teto/.test(naoCabe.motivo) && /2,05%/.test(naoCabe.motivo),
+ok(/acima do teto/.test(naoCabe.motivo) && /3,05%/.test(naoCabe.motivo),
    "e o motivo diz o número e o teto, em vez de só 'não tem poder de preço'", naoCabe.motivo);
 
 /* o corte é EXATAMENTE o teto, não um arredondamento perto dele */
@@ -122,8 +128,8 @@ const analise = (x, respostas = {}, param = {}) => ({
 
 const bloco = absorcaoDoLaudo(analise(cabe));
 ok(bloco != null, "o laudo monta a seção de absorção");
-ok(bloco.custo === "0,29%", "com o custo em DUAS casas — em uma, 0,3% e 0,34% viram o mesmo número", bloco.custo);
-ok(bloco.entrega === "7,3%", "e o que o comprador ganha sem pagar nada a mais", bloco.entrega);
+ok(bloco.custo === "0,79%", "com o custo em DUAS casas — em uma, 0,79% e 0,84% viram o mesmo 0,8%", bloco.custo);
+ok(bloco.entrega === "9,8%", "e o que o comprador ganha sem pagar nada a mais", bloco.entrega);
 ok(/conhece a receita e não conhece a margem/.test(bloco.pergunta),
    "a pergunta final admite o que o sistema NÃO sabe — é o que sustenta a saída ser S3 e não S4");
 ok(bloco.linhas.some((l) => /não é o repasse calculado acima/.test(l) || /não é o repasse/.test(l)),

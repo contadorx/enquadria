@@ -2240,9 +2240,11 @@ const SEG = [
    * que mudou foi a regra do ISS, e não a tabela inteira desandando.
    */
   ["G05", [{ anexo: 3, share: .6 }, { anexo: 5, share: .4 }], 3, 2400000,
-   /* G05: re 5,089% caía na banda (0,8 × fc = 4,708%); o líquido 4,641% fica
-      abaixo, e a saída sobe de S3 para S4. */
-   { b2b: .75, qual: .85, cred: .3, folha: .30, preco: 2, conc: 1, exig: 0 }, 0.029156, "S4", "S3"],
+   /* G05 divergia a 8,8% ("S4" segregado contra "S3" pelo cadastro) pelo
+      mecanismo do repasse líquido. A 11,3% os dois caminhos dão S3: com a
+      alíquota maior, o repasse necessário sobe nos DOIS e os dois saem da
+      banda de fronteira pelo mesmo lado. Ver a nota de G12. */
+   { b2b: .75, qual: .85, cred: .3, folha: .30, preco: 2, conc: 1, exig: 0 }, 0.029156, "S3", "S3"],
   ["G06", [{ anexo: 4, share: .5 }, { anexo: 3, share: .5 }], 4, 3000000,
    { b2b: .9, qual: .9, cred: .45, folha: .34, preco: 2, conc: 1, exig: 0 }, 0.033793, "S4", "S4"],
   ["G07", [{ anexo: 1, share: .4 }, { anexo: 2, share: .3 }, { anexo: 5, share: .3 }], 1, 2000000,
@@ -2266,7 +2268,35 @@ const SEG = [
    * diferença joga o caso de "zona de fronteira" para "não optar".
    */
   ["G11", [{ anexo: 5, share: .5 }, { anexo: 1, share: .5 }], 1, 1200000,
-   { b2b: .5, qual: .6, cred: .45, folha: .15, preco: 2, conc: 1, exig: 0 }, 0.025104, "S3", "S1"],
+   { b2b: .5, qual: .6, cred: .45, folha: .15, preco: 2, conc: 1, exig: 0 }, 0.025104, "S1", "S1"],
+  /**
+   * G12 ENTROU EM 03/12/2026, e é a reancoragem da invariante.
+   *
+   * Com a alíquota de trabalho indo de 8,8% para os 11,3% do TCU, G05 e G11 —
+   * as duas que divergiam, G11 a âncora nomeada — pararam de divergir. Em
+   * ambos, os dois caminhos passaram a cair do mesmo lado da banda: a alíquota
+   * maior exige repasse maior nas duas pontas ao mesmo tempo. A suíte gritou,
+   * que é exatamente o que ela deve fazer quando NENHUM cenário demonstra mais
+   * a propriedade.
+   *
+   * A pergunta não era "que valor eu escrevo para passar", e sim: a propriedade
+   * ficou FALSA, ou estes cenários é que deixaram de mostrá-la?
+   *
+   * MEDIDO antes de reescrever, e a varredura ficou no arquivo (seção 4c,
+   * logo abaixo): dos 6.480 casos da grade, 713 divergem — 11,00%. A
+   * propriedade está viva e é frequente; o que morreu foi a capacidade
+   * daqueles dois casos de exibi-la.
+   *
+   * G12 saiu dessa varredura: 30% no Anexo II e 70% no Anexo V, a 1,8 mi de
+   * RBT12, dá 3,0386% segregado contra 1,3930% pelo anexo do cadastro — mais
+   * que o dobro. E a decisão vai de "não optar" (S1) para "zona de fronteira"
+   * (S3), que é a mesma lição de G11, com o número novo.
+   *
+   * Se um dia G12 também parar de divergir, a resposta certa continua sendo
+   * esta: medir se a propriedade existe, e só então reancorar.
+   */
+  ["G12", [{ anexo: 2, share: .3 }, { anexo: 5, share: .7 }], 2, 1800000,
+   { b2b: .5, qual: .6, cred: .45, folha: .2, preco: 2, conc: 1, exig: 0 }, 0.030386, "S3", "S1"],
 ];
 for (const [id, mix, cadastro, rbt12, r, dasEsperado, saidaSeg, saidaCad] of SEG) {
   const seg = motor.dDASsegregado(mix, rbt12);
@@ -2287,16 +2317,168 @@ for (const [id, mix, cadastro, rbt12, r, dasEsperado, saidaSeg, saidaCad] of SEG
  * sem tocar na propriedade que a suíte existe para guardar — que tratar empresa
  * mista pelo anexo do cadastro pode TROCAR a decisão.
  *
- * Agora a asserção é a propriedade em si, com uma âncora nomeada: G11 foi
- * construído para demonstrá-la e precisa continuar demonstrando. Se um dia
+ * Agora a asserção é a propriedade em si, com uma âncora nomeada: ela foi
+ * construída para demonstrá-la e precisa continuar demonstrando. Se um dia
  * NENHUM cenário divergir, a suíte grita — que é o único caso em que ela
  * realmente deve gritar.
+ *
+ * E ela gritou, em 03/12/2026, quando a alíquota de trabalho foi a 11,3%: G11
+ * e G05 pararam de divergir. A resposta não foi reescrever expectativa — foi
+ * MEDIR se a propriedade ainda existia (seção 4c) e reancorar em G12. A nota
+ * dele conta.
  */
 const divergem = SEG.filter(([, , , , , , a, b]) => a !== b).map(([id]) => id);
 ok(`tratar pelo anexo do cadastro TROCA a decisão em ${divergem.length} cenário(s)`,
-   divergem.length >= 1 && divergem.includes("G11"), divergem);
+   divergem.length >= 1 && divergem.includes("G12"), divergem);
 ok("G10 (um anexo a 100%) devolve o mesmo do caminho antigo",
    motor.dDASsegregado([{ anexo: 1, share: 1 }], 1200000).das === motor.dDASefetivo(1, 1200000).das);
+
+/* ============ 4c. A PROPRIEDADE DA SEGREGAÇÃO, VARRIDA ================= */
+/**
+ * Os doze cenários acima são ÂNCORAS: casos nomeados, com a conta conferível à
+ * mão. Esta varredura é a outra metade — ela responde "a propriedade existe?",
+ * que é a pergunta que os doze não conseguem responder quando param de
+ * divergir.
+ *
+ * Foi escrita em 03/12/2026 porque eu precisei dela e ela não existia. G05 e
+ * G11 pararam de divergir com a alíquota nova, e sem uma varredura eu teria de
+ * escolher entre duas conclusões opostas sem evidência: "a propriedade morreu,
+ * apague a invariante" ou "reescreva as expectativas". Medir decidiu: ela está
+ * viva em 11% da grade. A varredura fica para que a próxima vez não dependa de
+ * eu lembrar de medir.
+ */
+secao("Tratar empresa mista pelo anexo do cadastro (varredura)");
+{
+  const PARES = [[2, 1], [3, 1], [5, 1], [5, 2], [3, 5], [4, 3], [2, 5], [1, 5], [3, 2], [4, 1]];
+  const SH = [.3, .5, .7], RBT = [1200000, 1800000, 2400000, 3000000];
+  const B2B = [.5, .7, .85], QUAL = [.6, .8, .9], CRED = [.3, .45, .6], PRECO = [1, 2];
+  let n = 0, div = 0;
+  for (const [x, y] of PARES) for (const sh of SH) for (const rbt12 of RBT)
+  for (const b2b of B2B) for (const qual of QUAL) for (const cred of CRED) for (const preco of PRECO) {
+    const mix = [{ anexo: x, share: sh }, { anexo: y, share: +(1 - sh).toFixed(2) }];
+    const r = { b2b, qual, cred, folha: .2, preco, conc: 1, exig: 0 };
+    const seg = motor.dDASsegregado(mix, rbt12), uni = motor.dDASefetivo(x, rbt12);
+    const s1 = motor.decidir(r, { ...motor.PARAMETROS_2027, das: seg.das, rbt12 }).saida;
+    const s2 = motor.decidir(r, { ...motor.PARAMETROS_2027, das: uni.das, rbt12 }).saida;
+    n++;
+    if (s1 !== s2) div++;
+  }
+  const pct = (100 * div / n).toFixed(2);
+  /* A trava é "não zero", não "exatamente 713". O número exato é refém de
+     qualquer mexida legítima na árvore; a EXISTÊNCIA da propriedade é o que o
+     produto afirma quando pondera o dDAS por segmento em vez de usar o anexo
+     do cadastro. Se isto zerar, essa ponderação deixou de ter efeito sobre a
+     decisão — e aí ou a ponderação quebrou, ou ela nunca foi necessária. */
+  ok(`segregar contra cadastro troca a decisão em ${div} de ${n} casos (${pct}%)`,
+     div > 0, { div, n });
+  /* ...e a ordem de grandeza, com folga larga, para o comentário de G12 não
+     envelhecer calado. */
+  ok(`a fração bate com a citada na nota de G12 (11,00%) — hoje ${pct}%`,
+     Math.abs(div / n - 0.1100) < 0.02, pct);
+}
+
+/* ======================= 4b. A BANDA DE ALÍQUOTA, MEDIDA =============== */
+/**
+ * A GRADE QUE O COMENTÁRIO DE `lib/motor.ts` PROMETE. Ela está aqui porque o
+ * comentário diz "reproduzir: a grade está em testes/rodar-tudo.mjs" — e
+ * número citado em comentário sem o código que o produz é número que apodrece.
+ *
+ * O DEFEITO QUE ELA EXISTE PARA IMPEDIR é um que eu cometi, em 03/12/2026. A
+ * primeira versão desta medição varria b2b × qual × cred × folha × RBT12 e
+ * deixava `das` FIXO no padrão. Deu "a saída muda em ZERO casos", e eu escrevi
+ * isso no comentário do motor como propriedade do modelo. Não era: com o dDAS
+ * congelado, o lado direito da comparação (`fc = a − dDAS`) não se move junto,
+ * e o zero era artefato da grade.
+ *
+ * Quem pegou foram G05 e G11 na seção acima — duas expectativas de saída que
+ * mudaram, o que é impossível se nada muda. Daí as duas travas abaixo:
+ *
+ *   1. a contagem NÃO pode ser zero. Se alguém congelar uma dimensão outra vez,
+ *      ou se a árvore virar insensível à alíquota, isto acusa.
+ *   2. todas as mudanças vão para o MESMO LADO. Essa é a propriedade de
+ *      verdade, e é a que o laudo usa: alíquota maior nunca melhora a
+ *      recomendação. Se um dia aparecer uma mudança na direção contrária, ou é
+ *      defeito na árvore, ou a tese do documento mudou — e as duas merecem
+ *      parar a suíte.
+ */
+secao("A banda de alíquota (8,8% da Fazenda contra 11,3% do TCU)");
+{
+  /* S1 … S5 em ordem de favorabilidade à opção. É a escala que dá sentido a
+     "mesma direção" — sem ela, "mudou" é só "ficou diferente". */
+  const ORDEM = { S1: 0, S2: 1, S3: 2, S4: 3, S5: 4 };
+  const B2B = [.2, .45, .6, .75, .85, .95], QUAL = [.1, .35, .6, .8, .95];
+  const CRED = [0, .2, .35, .5, .65], FOLHA = [.1, .2, .28, .36];
+  const RBT = [360000, 1200000, 1800000, 2400000, 3000000, 3600000];
+  /* `das` VARIA — é a dimensão cuja ausência produziu o zero falso. Os valores
+     são dDAS reais, tirados dos cenários de segregação acima. */
+  const DAS = [0.010, 0.013679, 0.018449, 0.022819, 0.025104, 0.030386, 0.0365];
+  const PRECO = [1, 2];
+
+  let n = 0, mudam = 0, paraMelhor = 0;
+  const transicoes = {};
+  for (const b2b of B2B) for (const qual of QUAL) for (const cred of CRED)
+  for (const folha of FOLHA) for (const rbt12 of RBT) for (const das of DAS)
+  for (const preco of PRECO) {
+    const r = { b2b, qual, cred, folha, preco, conc: 1, exig: 0 };
+    const alta = motor.decidir(r, { ...motor.PARAMETROS_2027, aliquota: 0.113, das, rbt12 }).saida;
+    const baixa = motor.decidir(r, { ...motor.PARAMETROS_2027, aliquota: 0.088, das, rbt12 }).saida;
+    n++;
+    if (alta === baixa) continue;
+    mudam++;
+    transicoes[`${baixa}→${alta}`] = (transicoes[`${baixa}→${alta}`] ?? 0) + 1;
+    if (ORDEM[alta] > ORDEM[baixa]) paraMelhor++;
+  }
+  const pct = (100 * mudam / n).toFixed(2);
+
+  ok(`a alíquota TROCA a saída em ${mudam} de ${n} casos (${pct}%)`,
+     mudam > 0, { mudam, n });
+  ok("e toda troca é para a saída MAIS conservadora — alíquota maior nunca melhora a recomendação",
+     paraMelhor === 0, { paraMelhor, transicoes });
+
+  /* O número do comentário do motor, cravado. Não é tautologia: é o que faz uma
+     mudança na árvore que mexa na sensibilidade aparecer aqui, em vez de deixar
+     o comentário mentindo por meses. A folga é de um décimo de ponto. */
+  ok(`a fração medida bate com a citada em lib/motor.ts (3,85%) — hoje ${pct}%`,
+     Math.abs(mudam / n - 0.0385) < 0.001, pct);
+}
+
+/**
+ * E A ALÍQUOTA NÃO PODE TER CÓPIA FORA DO MOTOR.
+ *
+ * Achado de 04/12/2026, durante esta mesma rodada:
+ * `app/painel/negocio/registros/page.tsx` imprimia `pct(0.088)` literal. A
+ * troca da alíquota de trabalho passou pelo motor, pela suíte e pelo tsc — e
+ * aquela tela continuou dizendo 8,8% ao administrador, com cara de número do
+ * sistema. Ninguém quebra nada ao escrever um literal; só se cria uma segunda
+ * fonte da verdade que ninguém lembra de atualizar.
+ *
+ * A varredura é por LITERAL de alíquota em tela, não por qualquer número: é
+ * essa a classe de defeito. Quem precisar de um valor fixo de propósito
+ * (cenário histórico, exemplo congelado) escreve na linha de cima:
+ *     // aliquota-ok: <o motivo>
+ */
+{
+  const LITERAIS = /\b0\.(?:088|113|094|087|112)\b/;
+  const achados = [];
+  const varrer = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) { varrer(f); continue; }
+      if (!/\.tsx?$/.test(e.name)) continue;
+      const linhas = fs.readFileSync(f, "utf8").split("\n");
+      linhas.forEach((l, i) => {
+        if (!LITERAIS.test(l)) return;
+        if (/aliquota-ok:/.test(linhas[i - 1] ?? "")) return;
+        achados.push(`${path.relative(RAIZ, f)}:${i + 1}`);
+      });
+    }
+  };
+  varrer(path.join(RAIZ, "app"));
+  varrer(path.join(RAIZ, "components"));
+  ok("nenhuma tela carrega cópia literal da alíquota — o motor é a única fonte",
+     achados.length === 0, achados);
+}
 
 /* ================================ 5. LAUDO DE ANÁLISE SEGREGADA ========= */
 secao("Memória de cálculo do laudo com receita segregada");

@@ -80,14 +80,36 @@ ferramenta fica gratuita e aberta de qualquer forma, como o projeto já declara.
 TypeScript, repositório atual, cada rodada com teste. **Nenhuma depende de
 WordPress.**
 
-### M1 · Alíquota, cenário B
-Trocar `aliquota: 0.088` pelos dois cenários decididos: referência do TCU
-(11,3%, Acórdão 2933/2026) contra a efetivamente cobrada (CBS 11,2% + IBS de
-teste 0,1%), com data e fonte no carimbo. Corrigir `MARCOS_ALIQUOTA`, que ainda
-carrega **31/10/2026 e 30/09/2026** — duas datas revogadas pela 194/2026.
+### M1 · Alíquota · ✅ FEITA em 04/12/2026, no cenário C′
 
-*Pronto quando:* o laudo e o estudo saem com os dois cenários e a fonte de cada
-um; nenhuma data revogada no motor; a suíte verde.
+O plano era o **cenário B**: TCU (11,3%) contra a efetivamente cobrada
+(CBS 11,2% + IBS de teste 0,1%). Ele caiu antes de virar código, e vale
+registrar por quê: o motor já modela `total = referência`, descontando 0,1 ponto
+da CBS para compensar o IBS de teste. Os dois "cenários" do B eram **o mesmo
+número**, com duas procedências. Uma banda de sensibilidade entre dois valores
+iguais não mede nada.
+
+O que foi feito, **cenário C′**: trabalho 11,3% (TCU, Acórdão 2933/2026) contra
+banda 8,8% (estimativa anterior do Ministério da Fazenda). Os dois com fonte
+publicada, divergindo em 2,5 pontos. O 9,4% de sensibilidade saiu — era
+arbitrado, e número arbitrado ao lado de número com fonte contamina os dois.
+
+`MARCOS_ALIQUOTA` corrigido: 31/10/2026 → 15/12/2026 e 30/09/2026 → 30/10/2026,
+as duas datas revogadas pela 194/2026.
+
+**O achado da rodada**, que não estava previsto: a primeira medição da banda
+deu "a saída não muda em nenhum caso" e **estava errada** — a grade tinha o
+`dDAS` fixo. Refeita sobre 50.400 casos, a saída muda em 3,85%, e as 1.940
+mudanças vão todas para o mesmo lado: alíquota maior nunca melhora a
+recomendação. Isso virou texto no documento de revisão e duas travas na suíte
+(seções 4b e 4c de `testes/rodar-tudo.mjs`).
+
+Efeito colateral a tratar: os números narrados no **Módulo 2 do curso** foram
+todos calculados a 8,8% e ficaram inconsistentes com a ferramenta.
+
+*Pronto quando:* ✅ o laudo e o estudo saem com os dois cenários e a fonte de
+cada um; ✅ nenhuma data revogada no motor; ✅ a suíte verde (495 verificações);
+✅ quatro sabotagens conferidas.
 
 ### M2 · `% de vendas a empresas`
 `vende_para_pj: boolean` vira fração. Toca `abertura.ts` e `comparativo.ts`.

@@ -61,11 +61,26 @@ const P = { ...PARAMETROS_2027, das: ddas.das, rbt12: 1200000 };
 // ------------------------------------------------------------ dois cenários
 const c = cenarios(R, P);
 ok(c.length === 2, "dois cenários");
-ok(c[0].aliquota === 0.088 && c[1].aliquota === ALIQUOTA_ALTERNATIVA, "8,8% e 9,4%");
-ok(c[1].resultado.re > c[0].resultado.re, "alíquota maior exige repasse maior");
+/**
+ * O PAR DE ALÍQUOTAS INVERTEU DE SENTIDO EM 03/12/2026, e este bloco é onde
+ * isso tinha de aparecer.
+ *
+ * Antes: trabalho 8,8% · alternativa 9,4% — a alternativa era a MAIOR, e era
+ * um número arbitrado. Agora: trabalho 11,3% (TCU, Acórdão 2933/2026) ·
+ * alternativa 8,8% (estimativa anterior do Ministério da Fazenda) — a
+ * alternativa é a MENOR, e as duas têm fonte publicada.
+ *
+ * Por isso a asserção de ordem abaixo foi VIRADA, não afrouxada: ela continua
+ * cravando "alíquota maior exige repasse maior", só que agora o cenário maior é
+ * o primeiro. Trocar `>` por `<` sem dizer isso seria exatamente o conserto que
+ * transforma a suíte em carimbo.
+ */
+ok(c[0].aliquota === 0.113 && c[1].aliquota === ALIQUOTA_ALTERNATIVA, "11,3% (trabalho) e 8,8% (banda)");
+ok(c[1].resultado.re < c[0].resultado.re,
+   "alíquota maior exige repasse maior — e agora a maior é a do cenário [0]");
 
-const carimbo = carimboAliquota(0.088, "2026-07-29T12:00:00Z");
-ok(carimbo.fixada === false && carimbo.fixacao_ate === "31/10/2026", "o carimbo diz que a alíquota não está fixada");
+const carimbo = carimboAliquota(0.113, "2026-07-29T12:00:00Z");
+ok(carimbo.fixada === false && carimbo.fixacao_ate === "15/12/2026", "o carimbo diz que a alíquota não está fixada");
 ok(carimbo.fonte.includes("Resolução do Senado"), "o carimbo cita a fonte");
 
 // ------------------------------------------------------------------- reais
@@ -81,7 +96,7 @@ ok(emReais(base, 1200000, null).payback_meses === null, "sem custo declarado nã
 // ----------------------------------------------------------- sensibilidade
 const s = sensibilidade(R, P, d);
 ok(s.length === 3, "três linhas de sensibilidade");
-ok(s[0].titulo.includes("10 pontos") && s[2].titulo.includes("9,4"), "as três linhas certas");
+ok(s[0].titulo.includes("10 pontos") && s[2].titulo.includes("8,8"), "as três linhas certas");
 
 // --------------------------------------------------- banda do sublimite
 const naBanda = decidir(R, { ...P, rbt12: 3600000, das: dDASefetivo(1, 3600000).das });
