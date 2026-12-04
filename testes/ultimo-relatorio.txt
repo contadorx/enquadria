@@ -4,7 +4,7 @@ ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
 ok    46 suítes encontradas na pasta
-ok    suíte abertura (75 asserções)
+ok    suíte abertura (100 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
 ok    suíte apontamentos (19 asserções)

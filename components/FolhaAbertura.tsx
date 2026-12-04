@@ -4,7 +4,13 @@ import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/es
 import { CSS_IMPRESSAO } from "@/lib/impressao";
 import { moeda, pct, SAIDAS } from "@/lib/motor";
 import { ROTULO_SETOR } from "@/lib/comparativo";
-import { conclusaoDaAbertura, fracaoPJ, FATOR_R_LIMITE, type EstudoAbertura } from "@/lib/abertura";
+import {
+  conclusaoDaAbertura,
+  fracaoPJ,
+  fraseDaVirada,
+  FATOR_R_LIMITE,
+  type EstudoAbertura,
+} from "@/lib/abertura";
 
 /**
  * A FOLHA DO ESTUDO DE ABERTURA — a peça que ganha o cliente.
@@ -55,6 +61,7 @@ export function FolhaAbertura({
   const secFatorR = 4;
   const secDecisao = 4 + (estudo.fator_r.aplicavel ? 1 : 0);
   const secAlertas = secDecisao + (dec ? 1 : 0);
+  const secViradas = secAlertas + (estudo.alertas.length ? 1 : 0);
   const numero = String(dados.numero).padStart(4, "0");
   const dataEmissao = new Date(dados.emitido_em).toLocaleDateString("pt-BR");
   const base = estudo.cenarios.find((c) => c.chave === "base");
@@ -339,6 +346,35 @@ export function FolhaAbertura({
                 <li key={i}>{a}</li>
               ))}
             </ul>
+          </>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            ONDE A RESPOSTA MUDA — seção da M4.
+
+            A dimensão 3 da rubrica de escolha informada pede o NÚMERO, e o
+            documento trazia um booleano ("nos três cenários a resposta é a
+            mesma"). Três pontos concordando não medem estabilidade.
+
+            O EIXO QUE NÃO VIRA APARECE IGUAL, com o intervalo varrido. Omiti-lo
+            faria o leitor supor que ninguém mediu aquele eixo — e, no da folha,
+            o achado é justamente que ela muda o anexo e o dDAS pela metade sem
+            mudar nenhuma das duas respostas.
+            ═══════════════════════════════════════════════════════════════════ */}
+        {estudo.viradas.length > 0 && (
+          <>
+            <div className="sec">{secViradas}. A partir de onde a resposta muda</div>
+            <ul>
+              {estudo.viradas.map((ex) => (
+                <li key={ex.eixo}>{fraseDaVirada(ex)}</li>
+              ))}
+            </ul>
+            <p className="org" style={{ marginTop: 6 }}>
+              Cada eixo foi varrido variando um número por vez e mantendo os outros como
+              projetados. Os limites de cada varredura estão na frase. Onde há mais de um ponto de
+              troca no mesmo sentido, isso está dito — a resposta não é
+              necessariamente \u201cvira uma vez e pronto\u201d.
+            </p>
           </>
         )}
 

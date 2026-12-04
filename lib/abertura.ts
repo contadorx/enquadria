@@ -401,8 +401,15 @@ export interface EstudoAbertura {
   cenarios: CenarioAbertura[];
   /** o regime recomendado no cenário base */
   recomendado: ResultadoRegime | undefined;
-  /** a resposta muda entre os cenários? é o que justifica revisar depois */
+  /**
+   * a resposta muda entre os três cenários de receita? É o booleano que a M4
+   * NÃO apagou, de propósito: ele é sobre os três cenários que o documento
+   * imprime, e `viradas` é sobre a varredura contínua. Os dois respondem coisas
+   * diferentes, e trocar um pelo outro perderia a coluna da tabela.
+   */
   estavel: boolean;
+  /** os três eixos varridos — M4. Eixo com `viradas` vazio é estável, não ausente. */
+  viradas: EixoDeVirada[];
   fator_r: EstudoFatorR;
   alertas: string[];
   /**
@@ -544,6 +551,7 @@ export function estudarAbertura(
     fator_r: estudarFatorR(e, premissas),
     alertas: alertasDeAbertura(e, cenarios, recomendado, decisao),
     decisao,
+    viradas: pontosDeVirada(e, premissasBase),
   };
 }
 
@@ -555,6 +563,287 @@ export function estudarAbertura(
  * para empresa significa entrar em 2027 entregando crédito zero ao comprador.
  * É aqui que o Enquadria sabe algo que uma planilha de regimes não sabe.
  */
+/* ═══════════════════════════ PONTOS DE VIRADA — M4 ═══════════════════════
+ *
+ * A dimensão 3 da rubrica de escolha informada pede o NÚMERO: em que
+ * faturamento, em que parcela de vendas a PJ e em que folha a resposta muda. Até
+ * aqui o estudo devolvia `estavel` — um booleano sobre três cenários de receita
+ * fixos (−40%, projetado, +50%). Dizer "a resposta não muda" porque três pontos
+ * concordam é afirmar bem mais do que se mediu.
+ *
+ * O MOCK JÁ FAZIA ISSO, E PIOR DO QUE EU LEMBRAVA. Ele varria a receita em 77
+ * passos de 5% e relatava o primeiro cruzamento. Três problemas que esta versão
+ * corrige:
+ *
+ *   1. passo de 5% dá uma resposta com erro de 5%, e o número ia para a tela
+ *      como se fosse exato. Aqui a varredura ACHA o intervalo e a bissecção o
+ *      fecha — a precisão é declarada, não presumida;
+ *   2. varria só receita. `venda_pj` nunca foi varrido, e é o eixo que a
+ *      pesquisa mais quer: é a pergunta da Etapa 1;
+ *   3. olhava só o regime. Depois da M3 existem DUAS respostas que podem virar
+ *      em pontos diferentes do mesmo eixo — a família de regime e a saída
+ *      S1–S5 — e um fundador que recebe só uma das duas decide sem saber da
+ *      outra.
+ *
+ * O QUE ESTA IMPLEMENTAÇÃO NÃO AFIRMA: que a resposta vira UMA vez. A árvore
+ * tem vários cortes e nada garante monotonicidade; por isso o que se devolve é
+ * o cruzamento MAIS PRÓXIMO em cada sentido, com `mais_adiante` avisando quando
+ * existe outro além dele. Dizer "vira em X" quando vira em X e volta em Y é o
+ * tipo de meia-verdade que faz o contador prometer o que não vai acontecer.
+ */
+
+export interface Virada {
+  eixo: "receita" | "venda_pj" | "folha";
+  /** qual das duas respostas trocou neste ponto */
+  resposta: "regime" | "decisao";
+  /** o valor do eixo no ponto de troca: R$/mês, fração, ou R$/mês de folha */
+  valor: number;
+  /** subindo ou descendo a partir do caso projetado */
+  sentido: "subindo" | "descendo";
+  de: string;
+  para: string;
+  /** há outro cruzamento depois deste, no mesmo sentido */
+  mais_adiante: boolean;
+  /** largura do intervalo que a bissecção não fechou — a precisão declarada */
+  precisao: number;
+}
+
+/**
+ * UM EIXO VARRIDO — e o resultado NEGATIVO é cidadão de primeira classe.
+ *
+ * Esta estrutura existe por causa de uma medição. No eixo da folha, num caso de
+ * serviço a R$ 60 mil/mês, subir a folha de 0 para R$ 14 mil muda o anexo de V
+ * para III e o dDAS de 3,2897% para 1,8343% — quase metade. E NÃO troca nem o
+ * regime nem a saída.
+ *
+ * Se `pontosDeVirada` devolvesse só uma lista de cruzamentos, esse caso sairia
+ * como silêncio — indistinguível de "ninguém olhou esse eixo". Com `viradas`
+ * vazio mais o intervalo varrido, a tela pode dizer a coisa certa: *varri de X
+ * a Y e a resposta não muda*. É uma afirmação mais forte que um número, e é a
+ * que a dimensão 3 da rubrica pede quando a resposta é estável.
+ */
+export interface EixoDeVirada {
+  eixo: Virada["eixo"];
+  /** o valor do eixo no caso projetado */
+  atual: number;
+  /** o intervalo efetivamente varrido */
+  de: number;
+  ate: number;
+  /** vazio significa VARRIDO E ESTÁVEL, não "não examinado" */
+  viradas: Virada[];
+}
+
+/**
+ * A RESPOSTA DO ESTUDO NUM PONTO, reduzida a duas etiquetas comparáveis.
+ *
+ * Reduzir a etiqueta é o que torna "a resposta mudou" uma pergunta decidível.
+ * Comparar os objetos inteiros acusaria mudança a cada centavo de imposto.
+ */
+function respostaEm(
+  e: EntradaAbertura,
+  premissas: Premissas,
+  patch: Partial<EntradaAbertura>
+): { regime: string; decisao: string } | null {
+  try {
+    const alvo = { ...e, ...patch };
+    const cen = compararRegimes(entradaAnual(alvo), premissasDoSetor(alvo.setor, premissas));
+    return {
+      regime: cen.menor?.regime ?? "—",
+      decisao: decisaoDaAbertura(alvo, premissas).saida,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ACHA O PONTO EXATO ENTRE DOIS VALORES QUE DÃO RESPOSTAS DIFERENTES.
+ *
+ * Doze iterações de bissecção, o que divide o intervalo inicial por 4.096 — num
+ * eixo de receita que varre até R$ 400 mil/mês, isso fecha em menos de R$ 100.
+ * O que sobra volta em `precisao`, e é esse número que a tela tem de mostrar em
+ * vez de fingir exatidão.
+ */
+function bisseccionar(
+  ler: (v: number) => string | null,
+  dentro: number,
+  fora: number,
+  chaveDentro: string
+): { valor: number; precisao: number } {
+  let a = dentro;
+  let b = fora;
+  for (let i = 0; i < 12; i++) {
+    const meio = (a + b) / 2;
+    if (ler(meio) === chaveDentro) a = meio;
+    else b = meio;
+  }
+  return { valor: b, precisao: Math.abs(b - a) };
+}
+
+/**
+ * OS PONTOS DE VIRADA NOS TRÊS EIXOS.
+ *
+ * Cada eixo é varrido em 40 passos para os dois lados do caso projetado, e o
+ * primeiro cruzamento de cada sentido é fechado por bissecção. Os limites de
+ * cada eixo são os da realidade, não números redondos:
+ *
+ *   receita   de 10% do projetado até o TETO DO SIMPLES. Acima do teto não há
+ *             escolha de regime a fazer — é lei —, e o estudo já avisa disso em
+ *             alerta próprio; incluir esse salto aqui seria relatar como ponto
+ *             de virada uma coisa que não é decisão;
+ *   venda_pj  0 a 1, que é o domínio da variável;
+ *   folha     0 até o ponto em que a folha consome a receita inteira. Varia
+ *             `folha_mensal` e não o pró-labore: pró-labore é a alavanca do
+ *             Fator R, que tem estudo próprio, e mexer nos dois juntos
+ *             misturaria duas decisões diferentes.
+ */
+export function pontosDeVirada(
+  e: EntradaAbertura,
+  premissas: Premissas = PREMISSAS_PADRAO
+): EixoDeVirada[] {
+  /**
+   * SEM A RESPOSTA DO `qual`, NÃO SE RELATA ESTABILIDADE. Achado medindo as
+   * frases, não por teste.
+   *
+   * Com `clientes_credito = 0` temos `rq = b2b × 0 = 0` em todo ponto de todo
+   * eixo. A varredura então encontra zero cruzamentos e as três frases saem
+   * assim:
+   *
+   *     faturamento: varrido de R$ 1.500 a R$ 400.000/mês, a recomendação NÃO muda.
+   *     parcela vendida a empresas: varrido de 0% a 100%, a recomendação NÃO muda.
+   *     folha: varrido de R$ 0 a R$ 15.000/mês, a recomendação NÃO muda.
+   *
+   * Cada uma é verdadeira e as três juntas produzem a crença falsa de que a
+   * recomendação é robusta. Ela não é robusta: é indefinida, porque a premissa
+   * que a determina está em branco. É o mesmo defeito do `-Infinity` da M3 —
+   * uma afirmação correta no lugar onde ela engana.
+   *
+   * Devolver vazio é o certo: o estudo já tem o alerta que diz que falta
+   * responder, e a ausência de números remete a ele em vez de competir com ele.
+   */
+  if (!(e.clientes_credito > 0)) return [];
+
+  const atual = respostaEm(e, premissas, {});
+  if (!atual) return [];
+
+  const EIXOS: {
+    eixo: Virada["eixo"];
+    valorAtual: number;
+    min: number;
+    max: number;
+    patch: (v: number) => Partial<EntradaAbertura>;
+  }[] = [
+    {
+      eixo: "receita",
+      valorAtual: e.receita_mensal,
+      min: Math.max(1, e.receita_mensal * 0.1),
+      max: TETOS.simples / 12,
+      patch: (v) => ({ receita_mensal: v }),
+    },
+    {
+      eixo: "venda_pj",
+      valorAtual: fracaoPJ(e),
+      min: 0,
+      max: 1,
+      patch: (v) => ({ venda_pj: v }),
+    },
+    {
+      eixo: "folha",
+      valorAtual: e.folha_mensal,
+      min: 0,
+      max: e.receita_mensal,
+      patch: (v) => ({ folha_mensal: v }),
+    },
+  ];
+
+  const eixos: EixoDeVirada[] = [];
+
+  for (const ax of EIXOS) {
+    const viradas: Virada[] = [];
+    for (const resposta of ["regime", "decisao"] as const) {
+      const ler = (v: number) => respostaEm(e, premissas, ax.patch(v))?.[resposta] ?? null;
+      const aqui = atual[resposta];
+
+      for (const sentido of ["subindo", "descendo"] as const) {
+        const limite = sentido === "subindo" ? ax.max : ax.min;
+        if (sentido === "subindo" ? limite <= ax.valorAtual : limite >= ax.valorAtual) continue;
+
+        const PASSOS = 40;
+        let ultimoIgual = ax.valorAtual;
+        let cruzou: { fora: number; para: string } | null = null;
+        let maisAdiante = false;
+
+        for (let i = 1; i <= PASSOS; i++) {
+          const v = ax.valorAtual + ((limite - ax.valorAtual) * i) / PASSOS;
+          const r = ler(v);
+          if (r === null) break;
+          if (!cruzou) {
+            if (r !== aqui) cruzou = { fora: v, para: r };
+            else ultimoIgual = v;
+          } else if (r !== cruzou.para) {
+            /* mudou DE NOVO depois do primeiro cruzamento */
+            maisAdiante = true;
+            break;
+          }
+        }
+        if (!cruzou) continue;
+
+        const { valor, precisao } = bisseccionar(ler, ultimoIgual, cruzou.fora, aqui);
+        viradas.push({
+          eixo: ax.eixo,
+          resposta,
+          valor,
+          sentido,
+          de: aqui,
+          para: cruzou.para,
+          mais_adiante: maisAdiante,
+          precisao,
+        });
+      }
+    }
+    eixos.push({
+      eixo: ax.eixo,
+      atual: ax.valorAtual,
+      de: ax.min,
+      ate: ax.max,
+      viradas: viradas.sort((x, y) => Math.abs(x.valor - ax.valorAtual) - Math.abs(y.valor - ax.valorAtual)),
+    });
+  }
+  return eixos;
+}
+
+/**
+ * A FRASE DE CADA EIXO, para o documento e para a tela.
+ *
+ * Mora aqui e não no componente porque as duas superfícies dizem a mesma coisa,
+ * e porque a frase do caso ESTÁVEL é a que mais se escreve errado: a tentação é
+ * omitir o eixo que não vira, e omitir é o que faz o leitor supor que ninguém
+ * mediu.
+ */
+export function fraseDaVirada(ex: EixoDeVirada): string {
+  const comoValor = (v: number) =>
+    ex.eixo === "venda_pj"
+      ? `${Math.round(v * 100)}% da receita`
+      : `R$ ${Math.round(v).toLocaleString("pt-BR")}/mês`;
+  const nome = { receita: "faturamento", venda_pj: "parcela vendida a empresas", folha: "folha" }[ex.eixo];
+
+  if (!ex.viradas.length) {
+    return `${nome}: varrido de ${comoValor(ex.de)} a ${comoValor(ex.ate)}, a recomendação NÃO muda.`;
+  }
+  return (
+    `${nome}: ` +
+    ex.viradas
+      .map((v) => {
+        const oque = v.resposta === "regime" ? "o regime" : "a decisão sobre o híbrido";
+        const dir = v.sentido === "subindo" ? "a partir de" : "abaixo de";
+        const extra = v.mais_adiante ? " (e muda outra vez depois disso)" : "";
+        return `${dir} ${comoValor(v.valor)}, ${oque} passa de ${v.de} para ${v.para}${extra}`;
+      })
+      .join("; ") +
+    "."
+  );
+}
+
 export function alertasDeAbertura(
   e: EntradaAbertura,
   cenarios: CenarioAbertura[],

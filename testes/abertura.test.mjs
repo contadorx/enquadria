@@ -26,6 +26,8 @@ import {
   PJ_MINIMO,
   decisaoDaAbertura,
   respostasDoMotor,
+  pontosDeVirada,
+  fraseDaVirada,
 } from "./abertura.js";
 import { PREMISSAS_PADRAO, premissasDoSetor, TETOS } from "./comparativo.js";
 import { PARAMETROS_2027 } from "./motor.js";
@@ -349,6 +351,135 @@ ok(anexoDeAbertura("construcao", 360000, 999999) === 4, "construção vai para o
       if (/Infinity|NaN/.test(txt)) sujos.push({ pj, q, pp, cc });
     }
     ok(`nenhum dos 72 casos da grade imprime Infinity ou NaN`, sujos.length === 0, sujos.slice(0, 4));
+  }
+}
+
+/* ═════════════════ PONTOS DE VIRADA — M4, 04/12/2026 ═══════════════════
+ *
+ * A dimensão 3 da rubrica pede o NÚMERO, e o estudo devolvia `estavel` — um
+ * booleano sobre três cenários de receita. Três pontos concordando não medem
+ * estabilidade.
+ */
+{
+  const cheio = com({
+    setor: "servicos", receita_mensal: 60000,
+    venda_pj: 1, clientes_credito: 1, poder_preco: true,
+  });
+
+  /* ─────────── os três eixos SEMPRE voltam, inclusive os estáveis ───────── */
+  {
+    const eixos = pontosDeVirada(cheio);
+    ok(eixos.length === 3, "os três eixos são varridos", eixos.map((x) => x.eixo));
+    ok(eixos.map((x) => x.eixo).join(",") === "receita,venda_pj,folha",
+       "...na ordem em que o documento os imprime");
+    for (const ex of eixos) {
+      ok(ex.ate > ex.de, `o eixo ${ex.eixo} declara o intervalo varrido`, { de: ex.de, ate: ex.ate });
+      ok(ex.atual >= ex.de && ex.atual <= ex.ate,
+         `...e o caso projetado está dentro dele (${ex.eixo})`, { atual: ex.atual });
+    }
+  }
+
+  /* ─────────── O CASO CONHECIDO, medido e cravado ───────────────────────── */
+  {
+    const eixos = pontosDeVirada(cheio);
+    const pj = eixos.find((x) => x.eixo === "venda_pj");
+    const v = pj.viradas.find((x) => x.sentido === "descendo");
+    ok(v != null, "no caso cheio, descer a parcela de PJ troca a decisão", pj.viradas);
+    /* 87,4% — medido, com bissecção de 12 passos. A tolerância é de meio ponto
+       percentual: o número exato depende dos cortes da árvore, e cravá-lo em
+       quatro casas faria este teste quebrar a cada ajuste legítimo de parâmetro
+       sem indicar defeito nenhum. */
+    ok(Math.abs(v.valor - 0.874) < 0.005,
+       "e a fronteira está em ~87,4% da receita", v.valor);
+    ok(v.de === "S4" && v.para === "S3", "de S4 para S3", { de: v.de, para: v.para });
+    ok(v.resposta === "decisao", "o que virou foi a decisão do híbrido, não o regime");
+    /* a precisão declarada tem de ser pequena DE VERDADE — é ela que autoriza
+       imprimir o número na tela */
+    ok(v.precisao < 0.001, "a bissecção fechou o intervalo", v.precisao);
+  }
+
+  /* ─────────── O REGIME NÃO VIRA EM NENHUM EIXO, e isso é achado ────────── */
+  {
+    const todas = pontosDeVirada(cheio).flatMap((x) => x.viradas);
+    ok(todas.length > 0, "há pontos de virada a relatar");
+    ok(todas.every((x) => x.resposta === "decisao"),
+       "nenhum eixo troca a FAMÍLIA de regime — o Simples ganha em toda a faixa",
+       todas.filter((x) => x.resposta === "regime"));
+  }
+
+  /* ─────────── A FOLHA MUDA O ANEXO E O dDAS, E NÃO MUDA A RESPOSTA ────── */
+  {
+    /**
+     * Medido: subir a folha de 0 para R$ 14 mil/mês neste caso muda o anexo de
+     * V para III e o dDAS de 3,2897% para 1,8343% — quase metade. E não troca
+     * nem o regime nem a saída.
+     *
+     * A trava existe nos dois sentidos. Que o dDAS mude é o que garante que o
+     * eixo está sendo de fato exercitado; que a resposta não mude é o achado. Se
+     * um dia a resposta passar a mudar aqui, é legítimo — mas tem de ser
+     * notado, não descoberto por acidente.
+     */
+    const dasCom = (fm) => decisaoDaAbertura(com({ ...cheio, folha_mensal: fm })).das;
+    ok(Math.abs(dasCom(0) - dasCom(14000)) > 0.01,
+       "o eixo da folha de fato move o dDAS (V → III), em mais de 1 ponto",
+       { sem: dasCom(0), com: dasCom(14000) });
+    const folha = pontosDeVirada(cheio).find((x) => x.eixo === "folha");
+    ok(folha.viradas.length === 0,
+       "...e NENHUMA das duas respostas muda por causa dela", folha.viradas);
+    ok(/NÃO muda/.test(fraseDaVirada(folha)),
+       "a frase do eixo estável diz que foi varrido, em vez de ficar calada",
+       fraseDaVirada(folha));
+    ok(/R\$ 0\/mês a R\$ 60\.000\/mês/.test(fraseDaVirada(folha)),
+       "...com o intervalo, para ninguém supor que o eixo não foi medido",
+       fraseDaVirada(folha));
+  }
+
+  /* ─────────── ESTABILIDADE NÃO SE RELATA SEM A PREMISSA ───────────────── */
+  {
+    /**
+     * Achado medindo as frases, não por teste. Com `clientes_credito = 0`,
+     * rq = 0 em todo ponto de todo eixo, a varredura acha zero cruzamentos e as
+     * três frases saem dizendo "a recomendação NÃO muda".
+     *
+     * Cada uma é verdadeira e as três juntas produzem a crença falsa de que a
+     * recomendação é robusta. Ela é INDEFINIDA. Mesmo defeito do -Infinity da
+     * M3: afirmação correta no lugar onde ela engana.
+     */
+    const semQual = com({ ...cheio, clientes_credito: 0 });
+    ok(pontosDeVirada(semQual).length === 0,
+       "sem a resposta do `qual`, nenhuma estabilidade é relatada");
+    const est = estudarAbertura(semQual);
+    ok(est.viradas.length === 0, "...e o estudo não imprime a seção");
+    ok(est.alertas.some((a) => /FALTA RESPONDER/.test(a)),
+       "o alerta é que explica, e ele continua lá");
+  }
+
+  /* ─────────── O SEGUNDO CRUZAMENTO É DECLARADO ────────────────────────── */
+  {
+    const comMais = pontosDeVirada(cheio)
+      .flatMap((x) => x.viradas)
+      .filter((v) => v.mais_adiante);
+    ok(comMais.length > 0,
+       "algum eixo vira MAIS DE UMA VEZ, e isso é dito em vez de omitido",
+       comMais.map((v) => `${v.eixo} ${v.sentido}`));
+    ok(/muda outra vez depois disso/.test(fraseDaVirada(
+         pontosDeVirada(cheio).find((x) => x.viradas.some((v) => v.mais_adiante))
+       )),
+       "...na própria frase, porque “vira em X” quando vira em X e volta em Y engana");
+  }
+
+  /* ─────────── a frase nunca sai com número não finito ─────────────────── */
+  {
+    const sujos = [];
+    for (const pj of [.3, .6, .9, 1]) for (const q of [.2, .6, 1])
+    for (const rm of [10000, 60000, 300000]) {
+      const e = com({ ...cheio, venda_pj: pj, clientes_credito: q, receita_mensal: rm });
+      for (const ex of pontosDeVirada(e)) {
+        const s = fraseDaVirada(ex);
+        if (/Infinity|NaN|undefined/.test(s)) sujos.push({ pj, q, rm, s: s.slice(0, 80) });
+      }
+    }
+    ok("nenhuma frase de virada imprime Infinity, NaN ou undefined", sujos.length === 0, sujos.slice(0, 3));
   }
 }
 

@@ -282,16 +282,49 @@ defeito do motor — é a resposta da pergunta que o protocolo faz na Etapa 1.
 fronteira **medido**, não arbitrado — minha primeira tentativa arbitrou e deu
 S1); ✅ cinco sabotagens conferidas.
 
-### M4 · Ponto de virada como número
-Hoje o motor devolve `estavel` (booleano). A dimensão 3 da rubrica pede o
-número: em que faturamento, em que parcela de vendas a PJ e em que folha outro
-regime passa a ser melhor.
+### M4 · Ponto de virada como número · ✅ FEITA em 04/12/2026
 
-O método já está provado no mock — varredura do motor em 77 pontos. Esta rodada
-o leva para dentro do motor, com teste.
+Três eixos varridos — faturamento, parcela vendida a empresas, folha — com o
+cruzamento mais próximo em cada sentido fechado por **bissecção de 12 passos**,
+e a precisão devolvida junto. O estudo continua tendo `estavel` (que é sobre os
+três cenários impressos na tabela) e ganhou `viradas` (que é sobre a varredura
+contínua): respondem coisas diferentes.
 
-*Pronto quando:* devolve os três eixos com o valor e o sentido da troca, e um
-teste crava um caso conhecido.
+**O mock fazia isso, e pior do que eu lembrava.** Varria a receita em 77 passos
+de 5% e relatava o primeiro cruzamento. Três defeitos corrigidos: o passo de 5%
+dava resposta com erro de 5% apresentada como exata; varria só receita, nunca
+`venda_pj`, que é o eixo da pergunta da pesquisa; e olhava só o regime, quando
+depois da M3 há duas respostas que viram em pontos diferentes do mesmo eixo.
+
+#### Dois achados que a varredura produziu
+
+**O regime não vira em eixo nenhum.** Em toda a faixa dos três eixos, o
+comparador continua elegendo o Simples. Todos os pontos de virada encontrados
+são da *decisão do híbrido*. Consistente com a M3: o comparador responde outra
+pergunta.
+
+**A folha muda o anexo e o dDAS pela metade, e não muda resposta nenhuma.** Num
+serviço a R$ 60 mil/mês, subir a folha de 0 para R$ 14 mil troca o Anexo V pelo
+III e o dDAS de 3,2897% para 1,8343% — e nem o regime nem a saída mudam. Há
+trava nos dois sentidos: que o dDAS mude (o eixo está sendo exercitado) e que a
+resposta não mude (o achado).
+
+Por isso **o eixo estável é cidadão de primeira classe**: volta com o intervalo
+varrido, e a frase diz *"varrido de R$ 0 a R$ 60.000/mês, a recomendação não
+muda"*. Omiti-lo faria o leitor supor que ninguém mediu aquele eixo.
+
+#### O defeito que as frases revelaram
+
+Com `clientes_credito = 0`, `rq = 0` em todo ponto de todo eixo. A varredura
+achava zero cruzamentos e as três frases saíam dizendo "a recomendação NÃO
+muda". Cada uma verdadeira; as três juntas produzindo a crença falsa de que a
+recomendação é robusta — quando ela é **indefinida**. Mesmo defeito do
+`-Infinity` da M3: afirmação correta no lugar onde ela engana. Agora a varredura
+se recusa a rodar sem a premissa, e o alerta é quem explica.
+
+*Pronto quando:* ✅ devolve os três eixos com valor e sentido; ✅ um teste crava
+o caso conhecido (87,4% da receita, S4 → S3, com tolerância de meio ponto e a
+precisão da bissecção conferida); ✅ cinco sabotagens conferidas.
 
 ### M5 · `preco` em duas alternativas · `conc` e `exig` fora da árvore
 Medido: `preco` 0 e 1 produzem distribuições idênticas, 2 e 3 também. A árvore

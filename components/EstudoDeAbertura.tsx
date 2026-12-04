@@ -7,6 +7,7 @@ import {
   ENTRADA_PADRAO,
   conclusaoDaAbertura,
   estudarAbertura,
+  fraseDaVirada,
   FATOR_R_LIMITE,
   type EntradaAbertura,
 } from "@/lib/abertura";
@@ -403,6 +404,25 @@ export function EstudoDeAbertura() {
               </li>
             ))}
           </ul>
+        )}
+
+        {/* ONDE A RESPOSTA MUDA — M4. Aqui, ao contrário do documento, o valor
+            é o que o contador usa AO VIVO: ele mexe no campo e vê a fronteira
+            se mover. É por isso que a seção fica logo abaixo dos campos e não
+            no fim da página. */}
+        {estudo.viradas.length > 0 && (
+          <div className="rounded-sm border border-linesoft bg-surface2 px-3 py-2.5">
+            <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+              A partir de onde a resposta muda
+            </p>
+            <ul className="mt-1.5 space-y-1">
+              {estudo.viradas.map((ex) => (
+                <li key={ex.eixo} className="text-[12.5px] leading-relaxed text-slate2">
+                  {fraseDaVirada(ex)}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {/* ------------------------------------------------------- EMISSÃO */}
