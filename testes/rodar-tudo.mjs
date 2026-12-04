@@ -3743,6 +3743,24 @@ secao("A conta em seis passos, na abertura (T2)");
   ok("...e avisa que o RBT12 ali é receita anual projetada, ANTES da tabela",
      iNota > 0 && iNota < iTab, { iNota, iTab });
   ok("...dizendo que não há doze meses para apurar", /doze meses/.test(folha));
+
+  /**
+   * E NA TELA TAMBÉM, com a nota repetida.
+   *
+   * A tela é onde o contador simula NA FRENTE de quem está abrindo, e "esse
+   * número saiu de onde?" é a pergunta que ele ouve ao vivo. Omitir a nota do
+   * RBT12 aqui porque "no papel está escrito" é confiar que quem lê a tela vai
+   * ler o papel.
+   */
+  const tela = semComentarios(fs.readFileSync(path.join(RAIZ, "components/EstudoDeAbertura.tsx"), "utf8"));
+  ok("a tela do estudo mostra a conta passo a passo",
+     /memoriaDaAbertura\(/.test(tela) && /memoria\.map\(/.test(tela));
+  const iNotaT = tela.indexOf("receita anual projetada");
+  const iTabT = tela.indexOf("memoria.map(");
+  ok("...com a nota do RBT12 antes dos passos, como no documento",
+     iNotaT > 0 && iNotaT < iTabT, { iNotaT, iTabT });
+  ok("...e a tela não recalcula a conta por fora do módulo",
+     !/\bdecidir\(/.test(tela));
 }
 
 secao("A folha do termo da abertura (T4)");

@@ -7,6 +7,7 @@ import {
   ENTRADA_PADRAO,
   conclusaoDaAbertura,
   estudarAbertura,
+  memoriaDaAbertura,
   fraseDaVirada,
   FATOR_R_LIMITE,
   type EntradaAbertura,
@@ -39,6 +40,9 @@ export function EstudoDeAbertura() {
   const [linkCopiado, setLinkCopiado] = useState(false);
 
   const estudo = useMemo(() => estudarAbertura(e), [e]);
+  /* a conta em seis passos, AO VIVO — T2. Mesma função do laudo de carteira,
+     via `memoriaDaAbertura`; vazia quando a premissa decisiva está em branco. */
+  const memoria = useMemo(() => memoriaDaAbertura(e), [e]);
   const base = estudo.cenarios.find((c) => c.chave === "base");
   const fr = estudo.fator_r;
 
@@ -436,6 +440,45 @@ export function EstudoDeAbertura() {
               ))}
             </ul>
           </div>
+        )}
+
+        {/*
+          A CONTA, PASSO A PASSO, NA TELA — T2, 04/12/2026.
+          ───────────────────────────────────────────────────────────────────
+          O documento já imprime isto. Na tela ela serve a outra coisa: é aqui
+          que o contador simula NA FRENTE de quem está abrindo, e "esse número
+          saiu de onde?" é a pergunta que ele ouve ao vivo. Mostrar fórmula e
+          substituição transforma a objeção em demonstração.
+
+          A nota do RBT12 repete a do documento de propósito. A função é a da
+          carteira — para não haver duas memórias divergindo — e ela rotula o
+          divisor como RBT12; aqui o número é a receita anual projetada. Omitir
+          a nota na tela porque "no papel está escrito" é confiar que quem lê a
+          tela vai ler o papel.
+        */}
+        {memoria.length > 0 && (
+          <details className="rounded-sm border border-linesoft bg-surface2 px-3 py-2.5">
+            <summary className="cursor-pointer text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+              A conta, passo a passo
+            </summary>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+              Onde se lê <b>RBT12</b>, o valor é a <b>receita anual projetada</b> — o negócio não
+              tem doze meses de faturamento para apurar. A fórmula do Simples é a mesma; a origem
+              do número é projeção.
+            </p>
+            <ol className="mt-2 space-y-2">
+              {memoria.map((p) => (
+                <li key={p.passo} className="border-b border-linesoft pb-2 last:border-0">
+                  <div className="text-[12.5px] font-semibold text-ink">{p.passo}</div>
+                  <div className="text-[11.5px] text-muted">{p.formula}</div>
+                  <div className="font-mono text-[11px] text-slate2">{p.substituicao}</div>
+                  <div className="font-mono text-[12px] font-semibold text-accentdeep">
+                    = {p.resultado}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </details>
         )}
 
         {/* ------------------------------------------------------- EMISSÃO */}
