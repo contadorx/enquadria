@@ -115,6 +115,40 @@ function secao(t) {
   linhas.push("", `── ${t} ${"─".repeat(Math.max(0, 60 - t.length))}`);
   console.log(`\n── ${t} ${"─".repeat(Math.max(0, 60 - t.length))}`);
 }
+/**
+ * O RELATÓRIO MENTIU POR QUATRO DIAGNÓSTICOS — trava de 04/12/2026.
+ *
+ * `testes/ultimo-relatorio.txt` só é escrito em `fim()`. Quando a suíte
+ * ESTOURA — exceção não tratada, não asserção falha —, `fim()` nunca roda e o
+ * arquivo fica com o resultado da execução ANTERIOR. Um relatório velho é
+ * indistinguível de um atual: tem o mesmo nome, a mesma forma, e some da
+ * memória de quem o lê que ele poderia ser de outra hora.
+ *
+ * Foi o que aconteceu nesta rodada. A suíte passou a estourar lendo
+ * `app/painel/planos/page.tsx`, que a A2 apagou; eu li o relatório, vi um
+ * TS6053 de compilação que já havia sido consertado, e passei quatro
+ * tentativas procurando defeito no tsconfig, no cache do tsc e no .gitignore —
+ * tudo isso enquanto o erro real era uma linha de `readFileSync`.
+ *
+ * Agora: qualquer saída sem `fim()` marca o relatório como ABORTADO, com o
+ * motivo. Quem ler sabe que não é resultado.
+ */
+let terminouDireito = false;
+process.on("exit", (codigo) => {
+  if (!terminouDireito) {
+    try {
+      fs.writeFileSync(
+        path.join(RAIZ, "testes", "ultimo-relatorio.txt"),
+        `ABORTADO — a suíte não chegou ao fim (código ${codigo}).\n\n` +
+        "Este arquivo NÃO é resultado de verificação: é o aviso de que a execução\n" +
+        "estourou antes de escrever um. A causa está na saída do processo, acima —\n" +
+        "normalmente um readFileSync de arquivo que deixou de existir.\n\n" +
+        "Não diagnostique pelo conteúdo anterior deste arquivo. Ele foi apagado\n" +
+        "exatamente para que isso não aconteça outra vez.\n"
+      );
+    } catch { /* se nem isso der, o stack no console é o que resta */ }
+  }
+});
 process.on("exit", () => {
   if (_secAtual) tempos.push([_secAtual, Date.now() - _secT0]);
   if (process.env.TEMPOS) {
@@ -136,11 +170,11 @@ try {
     // assinatura: se ele mudar de forma sem querer, o dano é silencioso
     "lib/motor.ts", "lib/laudo.ts", "lib/termo.ts", "lib/esign.ts", "lib/triagem.ts", "lib/cockpit.ts",
     "lib/premissas-padrao.ts", "lib/coleta.ts", "lib/csv.ts", "lib/cnpj.ts",
-    "lib/plano.ts", "lib/potencial.ts", "lib/reguas.ts", "lib/reguas-indicacao.ts", "lib/janela.ts",
+    "lib/potencial.ts", "lib/reguas.ts", "lib/reguas-indicacao.ts", "lib/janela.ts",
     "lib/emails-cliente.ts", "lib/erros-auth.ts", "lib/ajuda.ts", "lib/cobranca.ts", "lib/nps.ts",
     "lib/escritorio.ts", "lib/roteiro.ts", "lib/apontamentos.ts", "lib/abertura.ts", "lib/comparativo.ts",
-    "lib/curso.ts", "lib/faturas.ts", "lib/filtro-faturas.ts", "lib/email-eventos.ts", "lib/documento.ts", "lib/assinatura.ts",
-    "lib/negocio-calc.ts", "lib/projecao.ts", "lib/deriva.ts", "lib/gateway-limpeza.ts",
+    "lib/curso.ts", "lib/email-eventos.ts", "lib/documento.ts",
+    "lib/negocio-calc.ts", "lib/projecao.ts", "lib/deriva.ts",
     "lib/recalculo.ts", "lib/slug.ts", "lib/reforma-publica.ts", "lib/radar.ts", "lib/radar-form.ts", "lib/radar-aviso.ts", "lib/digest.ts", "lib/reforma.ts",
     "lib/novidade.ts", "lib/mailer/templates.ts", "lib/entrega.ts", "lib/passos.ts", "lib/funil.ts",
     "lib/venda.ts", "lib/proposta.ts", "lib/entrega-garantida.ts",
@@ -885,207 +919,19 @@ secao("Menu — a estrutura que já foi desfeita sem querer");
   ok("e a faixa de abas do Negócio não é uma segunda lista escrita à mão",
      abasNegocio.includes("ABAS_NEGOCIO") && !/const ABAS = \[/.test(abasNegocio));
 
-  /* Planos é item próprio de menu; a faixa do escritório não pertence a ele */
-  const planos = fs.readFileSync(path.join(RAIZ, "app/painel/planos/page.tsx"), "utf8");
-  ok("a tela de Planos não carrega as abas de Configurações/Equipe/Indique",
-     !/AbasEscritorio/.test(planos));
+  /* A trava "a tela de Planos não carrega as abas de Configurações/Equipe/
+     Indique" saiu com a página, em 04/12/2026 (A2). O terceiro atalho do
+     celular, que era "Planos", virou "Estudos" — a tela do instrumento. */
+  const atalhos = fs.readFileSync(path.join(RAIZ, "lib/nav.ts"), "utf8");
+  ok("nenhum item de menu aponta para uma tela que deixou de existir",
+     !/painel\/planos|negocio\/cobrancas|negocio\/planos/.test(atalhos), atalhos.length);
 }
 
 
 /* ============================ 1g. O CAMINHO DO DINHEIRO NÃO PODE CALAR == */
 secao("Contratação — o clique que não fazia nada");
 {
-  /**
-   * Bug real: "Assinar" não fazia NADA. Três defeitos empilhados —
-   *   1. não mandávamos `cpfCnpj`, que o Asaas exige para criar cliente;
-   *   2. o erro do Asaas era engolido num `catch` que devolvia null;
-   *   3. a tela só tratava "tem link" e "Asaas desligado" — faltava o
-   *      terceiro caso, Asaas LIGADO e sem link, que é onde o clique morria.
-   *
-   * Nada disso quebra build, e nenhum teste de função pura alcança. O que
-   * protege é exigir que cada elo continue existindo.
-   */
-  const asaas = fs.readFileSync(path.join(RAIZ, "lib/asaas.ts"), "utf8");
-  /* olhar só por "cpfCnpj" no arquivo casava com o NOME DO PARÂMETRO e passava
-     mesmo com o campo fora do corpo do POST — o defeito exato que existia.
-     A checagem tem que ser no corpo enviado ao endpoint de clientes. */
-  const posCustomers = asaas.indexOf('`${base}/customers`');
-  const corpoCliente = posCustomers < 0 ? "" : asaas.slice(posCustomers, posCustomers + 400);
-  ok("a criação do cliente manda cpfCnpj NO CORPO do POST",
-     /body:[\s\S]*cpfCnpj/.test(corpoCliente),
-     corpoCliente.replace(/\s+/g, " ").slice(0, 140));
-  ok("as chamadas mandam User-Agent (sem ele o Asaas responde 401)",
-     /User-Agent/.test(asaas));
-  ok("o erro do Asaas sobe em vez de virar null",
-     /erro\?: string/.test(asaas) && !/\} catch \{\s*return \{ ativo: true \};/.test(asaas));
 
-  const checkout = fs.readFileSync(path.join(RAIZ, "app/api/checkout/route.ts"), "utf8");
-  ok("o checkout recusa antes de chamar o Asaas quando falta documento",
-     /criticaDocumento/.test(checkout) && /falta_documento/.test(checkout));
-  ok("e responde erro quando o Asaas está ligado e não devolveu link",
-     /cobranca\.ativo && !cobranca\.checkout_url/.test(checkout));
-
-
-  /**
-   * O WEBHOOK PRECISA RESPONDER NOS DOIS CAMINHOS.
-   *
-   * Caso real (04/08/2026): a rota vive em `/api/asaas`, o painel do Asaas foi
-   * configurado com `/api/webhooks/asaas` — o caminho mais natural de escrever.
-   * Resultado: 404 em todo evento, penalização automática, fila suspensa. A
-   * cobrança existia lá e não existia aqui: sem fatura, sem e-mail, sem acesso.
-   *
-   * Nada disso quebra build. O que protege é exigir que os dois endereços
-   * continuem existindo — e que o segundo NÃO seja uma segunda implementação,
-   * que divergiria na primeira correção.
-   */
-  const alias = path.join(RAIZ, "app/api/webhooks/asaas/route.ts");
-  ok("o webhook também responde em /api/webhooks/asaas", fs.existsSync(alias));
-  if (fs.existsSync(alias)) {
-    const src = fs.readFileSync(alias, "utf8");
-    ok("e o alias reexporta o mesmo handler, sem copiar a lógica",
-       /export \{ POST \} from "@\/app\/api\/asaas\/route"/.test(src) && !/statusDoAsaas|upsert/.test(src));
-  }
-
-  /* webhook é entrega best-effort: tem que existir caminho para reconstruir */
-  const asaasLib = fs.readFileSync(path.join(RAIZ, "lib/asaas.ts"), "utf8");
-  ok("existe como reimportar as faturas que o webhook perdeu",
-     /export async function importarFaturas/.test(asaasLib));
-  ok("e a importação só aceita pagamento com externalReference nosso",
-     /externalReference/.test(asaasLib.slice(asaasLib.indexOf("importarFaturas"))));
-
-  /* a cobrança gerada não pode depender de webhook para chegar em alguém */
-  const checkout2 = fs.readFileSync(path.join(RAIZ, "app/api/checkout/route.ts"), "utf8");
-  ok("o link de pagamento sai por e-mail na hora da contratação",
-     /htmlCobrancaGerada/.test(checkout2));
-
-
-  /**
-   * QUEM ESCREVE FATURA É O SERVIDOR — nunca a sessão do usuário.
-   *
-   * Bug real: o checkout gravava a fatura com o cliente da SESSÃO. A RLS de
-   * `faturas` dá ao escritório apenas SELECT (de propósito: quem pudesse
-   * escrever inseriria uma linha "paga" e liberaria acesso sem pagar). A
-   * escrita era recusada, o supabase-js devolve `{error}` em vez de lançar, o
-   * código ignorava — e o sintoma foi: o e-mail da cobrança saía e a fatura
-   * não aparecia em lugar nenhum.
-   */
-  const mig39 = fs.readFileSync(path.join(RAIZ, "supabase/migrations/0039_faturas.sql"), "utf8");
-  ok("a RLS de faturas dá só leitura ao escritório",
-     /faturas_do_escritorio[\s\S]{0,120}for select/.test(mig39));
-
-  const ck = fs.readFileSync(path.join(RAIZ, "app/api/checkout/route.ts"), "utf8");
-  /* olhar uma janela em volta da chamada casava com o `createAdminClient` da
-     linha vizinha e passava mesmo com a escrita feita pela sessão — que é o
-     defeito exato que existia. A checagem é na CHAMADA. */
-  ok("...e por isso o checkout grava a fatura com o cliente de serviço",
-     /\(admin \?\? supabase\)\.from\("faturas"\)/.test(ck),
-     (ck.match(/[\w.() ?]*\.from\("faturas"\)/) || ["não achei a chamada"])[0]);
-
-  /**
-   * O ERRO DA GRAVAÇÃO PRECISA CHEGAR NA TELA, não só no log.
-   *
-   * Enquanto a falha da fatura era um `console.error`, o bug do índice parcial
-   * (0041) durou dias: a cobrança nascia, o e-mail saía, a linha não gravava, e
-   * a única pista morava num log que ninguém abre. Log não é aviso.
-   */
-  ok("e o resultado da gravação volta na resposta do checkout",
-     /fatura_registrada/.test(ck) && /fatura_erro/.test(ck));
-
-  /* o terceiro estado da tela de planos: contratado e ainda não pago */
-  const telaPlanos = fs.readFileSync(path.join(RAIZ, "app/painel/planos/page.tsx"), "utf8");
-  ok("a tela de planos mostra a assinatura pendente de pagamento",
-     /pendente/.test(telaPlanos) && /aguardando/i.test(telaPlanos));
-
-  /**
-   * E O ESTADO É POR PLANO, não global.
-   *
-   * Bug real: com uma pendência de mensal na mesa, contratar o ANUAL não mudava
-   * o botão do cartão anual. A tela lia UMA pendência (`.limit(1)`) e comparava
-   * com todos os cartões — o cartão certo perdia a corrida por acaso.
-   */
-  ok("e lê TODAS as pendentes, não a primeira que aparecer",
-     !/\.eq\("status", "pendente"\)\s*\n?\s*\.limit\(1\)/.test(telaPlanos) &&
-     /pendentes\.has\(p\.id\)/.test(telaPlanos),
-     /limit\(1\)/.test(telaPlanos) ? "ainda usa limit(1)" : "não indexa por plano");
-
-  /**
-   * E A TELA RELÊ O BANCO DEPOIS DE CONTRATAR.
-   *
-   * Sem isto, contratar abria a aba do pagamento e deixava esta página
-   * exatamente como estava: sem a fatura nova na lista e sem o cartão mudar de
-   * estado. Do lado de quem clicou, indistinguível de "não funcionou".
-   */
-  ok("e recarrega o estado depois da contratação",
-     /await carregar\(\)/.test(telaPlanos));
-
-  /**
-   * ═════════════════════════════════════════════════════════════════════════
-   * UMA CONTA, UM PLANO — a ligação entre a regra e o mundo.
-   *
-   * A decisão em si é função pura e está coberta em `testes/assinatura.test.mjs`
-   * (36 asserções, quebradas de propósito em quatro frentes). O que NENHUM
-   * teste de função pura alcança é a fiação: a rota chamar a decisão, o webhook
-   * encerrar as superadas, o boleto velho morrer no Asaas. Cada elo abaixo,
-   * quando some, produz o mesmo sintoma da denúncia original — cobrança
-   * duplicada e dois planos na mesma conta.
-   * ═════════════════════════════════════════════════════════════════════════
-   */
-  ok("o checkout decide pela regra de plano único, não por conta própria",
-     /decidirContratacao/.test(ck) && /encerrarAssinaturas/.test(ck));
-  ok("e clicar de novo no mesmo plano devolve a cobrança existente",
-     /reaproveitar/.test(ck) && /reaproveitada: true/.test(ck));
-
-  const wh = fs.readFileSync(path.join(RAIZ, "app/api/asaas/route.ts"), "utf8");
-  ok("a troca de plano só acontece quando o pagamento é confirmado",
-     /decidirSucessao/.test(wh) && /encerrarAssinaturas/.test(wh));
-  /* a ORDEM é o que impede a conta ficar sem plano nenhum com o dinheiro pago */
-  ok("...e as antigas caem DEPOIS de a nova virar ativa",
-     wh.indexOf('status: "ativa"') < wh.indexOf("await encerrarAssinaturas"),
-     { ativa: wh.indexOf('status: "ativa"'), encerrar: wh.indexOf("await encerrarAssinaturas") });
-  ok("os dias pagos que sobram entram no plano novo",
-     /credito/.test(wh) && /validadeFinal\(/.test(wh));
-
-  /**
-   * O BOLETO ABANDONADO PRECISA MORRER NO ASAAS.
-   *
-   * Deixá-lo aberto é o pior dos dois mundos: o cliente pode pagar o plano que
-   * largou, e o webhook — que não sabe de nada — ativa aquele por cima do que
-   * ele acabou de comprar.
-   */
-  ok("existe como cancelar a cobrança no Asaas",
-     /export async function cancelarCobranca/.test(asaas) && /method: "DELETE"/.test(asaas));
-  const encerrar = fs.readFileSync(path.join(RAIZ, "lib/assinatura-server.ts"), "utf8");
-  ok("e o encerramento usa isso antes de marcar a fatura",
-     encerrar.indexOf("cancelarCobranca(") < encerrar.indexOf('status: "cancelado"'));
-  ok("e fatura PAGA nunca é reescrita",
-     /\.in\("status", \["pendente", "vencido"\]\)/.test(encerrar));
-
-  /**
-   * ═════════════════════════════════════════════════════════════════════════
-   * AS MÉTRICAS DE RECEITA — o painel que mostrava R$ 0 com dinheiro na conta.
-   *
-   * `assinaturas.valor_centavos` era NULL em toda assinatura criada pelo
-   * checkout, e o MRR lia só dele. As contas estão cobertas em
-   * `testes/negocio.test.mjs`; aqui garantimos que a rota grava o valor e que a
-   * tela do negócio mostra o caixa, que é a pergunta que faltava.
-   * ═════════════════════════════════════════════════════════════════════════
-   */
-  /* procurar `valor_centavos: plano.preco_centavos` no arquivo inteiro casava
-     com a chamada do Asaas e com o upsert da fatura, e passava mesmo com o
-     campo FORA do insert da assinatura — que é onde o painel lê. A checagem
-     tem que ser dentro do insert. */
-  {
-    const i = ck.indexOf('.from("assinaturas")\n    .insert(');
-    const insert = i < 0 ? "" : ck.slice(i, i + 320);
-    ok("o checkout grava o valor NO INSERT da assinatura (senão o MRR nasce zero)",
-       /\.insert\(/.test(insert) && /valor_centavos:\s*plano\.preco_centavos/.test(insert),
-       insert.replace(/\s+/g, " ").slice(0, 170) || "não achei o insert de assinaturas");
-  }
-
-  const telaNegocio = fs.readFileSync(path.join(RAIZ, "app/painel/negocio/page.tsx"), "utf8");
-  ok("o painel separa receita recorrente (promessa) de caixa (extrato)",
-     /Receita recorrente/.test(telaNegocio) && /o que entrou de verdade/.test(telaNegocio));
-  ok("e mostra o que venceu sem pagamento", /caixa\.vencido/.test(telaNegocio));
 
   /**
    * ═════════════════════════════════════════════════════════════════════════
@@ -1197,9 +1043,6 @@ secao("Contratação — o clique que não fazia nada");
      /\.update\(campos\)[\s\S]{0,120}\.select\("id"\)/.test(telaContas) &&
      /!data\?\.length/.test(telaContas));
   /* e a tela é UMA: a de cobranças não pode voltar a editar assinatura por
-     fora, que era a origem da divergência */
-  ok("Faturas & régua não edita mais escritório (a fonte dupla acabou)",
-     !/LinhaEscritorio/.test(fs.readFileSync(path.join(RAIZ, "app/painel/negocio/cobrancas/page.tsx"), "utf8")));
 
   /**
    * ═════════════════════════════════════════════════════════════════════════
@@ -1224,84 +1067,12 @@ secao("Contratação — o clique que não fazia nada");
        /cfgErro/.test(rgc) && /não consegui ler a configuração/.test(rgc));
 
     /* a escada de cobrança dependia de um vencimento que ninguém gravava */
-    const ckv = fs.readFileSync(path.join(RAIZ, "app/api/checkout/route.ts"), "utf8");
-    /* `vencimento: cobranca.vencimento` aparece DUAS vezes no arquivo (o
-       update da assinatura e o upsert da fatura). Procurar no arquivo inteiro
-       passava com o campo removido do update da assinatura — que é o único que
-       a escada de cobrança lê. A checagem é no bloco certo. */
-    const iUpd = ckv.indexOf('.from("assinaturas")\n      .update(');
-    const upd = iUpd < 0 ? "" : ckv.slice(iUpd, iUpd + 320);
-    ok("o checkout grava o vencimento NA ASSINATURA (sem ele a escada não cobra)",
-       /vencimento: cobranca\.vencimento/.test(upd),
-       upd.replace(/\s+/g, " ").slice(0, 150) || "não achei o update da assinatura");
-    ok("e reserva a chave da régua ao mandar o link (senão vai duas vezes)",
-       /chave_unica: `cobranca_gerada:\$\{assinatura\.id\}`/.test(ckv));
-  }
-
-  {
-    const wh2 = fs.readFileSync(path.join(RAIZ, "app/api/asaas/route.ts"), "utf8");
-    /* PAYMENT_CHECKOUT_VIEWED e afins caíam no default "pendente" e eram
-       gravados por cima de uma fatura PAGA, apagando o pago_em */
-    /* olhar só por "jaLiquidada" casava com a DECLARAÇÃO e passava com a
-       condição trocada por `if (false)` — a checagem é no if */
-    ok("evento inócuo não derruba fatura já liquidada",
-       /if \(jaLiquidada && status === "pendente"\)/.test(wh2) && /doPagamento/.test(wh2),
-       (wh2.match(/if \([^)]*jaLiquidada[^)]*\)/) || ["não achei a guarda"])[0]);
-    /* data-calendário do Asaas não pode virar new Date(): seria o dia anterior */
-    ok("o pago_em não perde um dia no fuso",
-       /T12:00:00-03:00/.test(wh2) && !/pago_em: pagoEm \? new Date\(pagoEm\)/.test(wh2));
-
-    const as2 = fs.readFileSync(path.join(RAIZ, "lib/asaas.ts"), "utf8");
-    /* "sincronizar" ativava a assinatura e deixava a fatura "em aberto" — foi
-       o bug que o dono teve que consertar na mão */
-    const iRec = as2.indexOf("export async function reconciliarAssinatura");
-    const rec = iRec < 0 ? "" : as2.slice(iRec, as2.indexOf("export async function importarFaturas"));
-    ok("sincronizar também marca a FATURA como paga",
-       /\.from\("faturas"\)/.test(rec) && /status: "pago"/.test(rec),
-       "reconciliarAssinatura não toca em faturas");
   }
 
   {
     const ng = fs.readFileSync(path.join(RAIZ, "app/api/negocio/route.ts"), "utf8");
     /* a tela manda o objeto de config inteiro com um `base` congelado: sem
        merge no servidor, ajustar um campo religava as réguas desligadas */
-    ok("a configuração é mesclada no servidor, não substituída",
-       /\.\.\.anterior, \.\.\.\(valor as Record<string, unknown>\)/.test(ng));
-    /* a assinatura era inserida ANTES de validar o documento, e o 400 não
-       desfazia: cada clique deixava uma pendente fantasma que silenciava as
-       réguas de conversão daquele escritório */
-    ok("gerar_cobranca valida o documento ANTES de criar a assinatura",
-       ng.indexOf("ainda não tem CPF/CNPJ cadastrado") < ng.indexOf('origem: "painel"'));
-    ok("e o motivo do Asaas sobe em vez de virar ok:true",
-       /cob\.ativo && !cob\.checkout_url/.test(ng));
-  }
-
-  /**
-   * ═════════════════════════════════════════════════════════════════════════
-   * A SEGUNDA LEVA DA VARREDURA — o que estava triado e agora está fechado.
-   * ═════════════════════════════════════════════════════════════════════════
-   */
-  {
-    const wh3 = fs.readFileSync(path.join(RAIZ, "app/api/asaas/route.ts"), "utf8");
-
-    /* dinheiro devolvido tem que derrubar o acesso; chargeback ABERTO é
-       acusação, não veredito — cortar quem talvez tenha razão custa o cliente */
-    ok("estorno concluído revoga o acesso",
-       /const DEVOLVIDO = new Set/.test(wh3) && /if \(devolvido && assinaturaId\)/.test(wh3));
-    ok("...e chargeback apenas ABERTO mantém o acesso",
-       /const CONTESTADO = new Set/.test(wh3) && /contestado: true/.test(wh3));
-
-    /* 200 sem ter gravado faz o Asaas descartar o evento para sempre */
-    ok("sem service role o webhook devolve 5xx, para o Asaas reenviar",
-       /if \(!admin\)[\s\S]{0,240}status: 503/.test(wh3));
-
-    /* reprocessamento não pode tirar acesso já concedido */
-    ok("a validade nunca regride num evento repetido",
-       /jaTinha && jaTinha > data \? jaTinha : data/.test(wh3));
-
-    /* as colunas que a aba Contas soma e ninguém escrevia */
-    ok("o pagamento alimenta as colunas de cobrança do escritório",
-       /ultimo_pagamento:/.test(wh3) && /valor_mensal: mensalizado/.test(wh3));
   }
 
   {
@@ -1346,25 +1117,21 @@ secao("Contratação — o clique que não fazia nada");
     ok("e as vencidas são apuradas pelo dia do Brasil",
        /America\/Sao_Paulo/.test(rg2.slice(rg2.indexOf("export async function vencidasPendentes"))));
 
-    const ng2 = fs.readFileSync(path.join(RAIZ, "app/api/negocio/route.ts"), "utf8");
-    /* a MENSAGEM continua no arquivo mesmo com a guarda desligada (`if (false)`):
-       a checagem é na condição */
-    ok("plano com identificador vazio é recusado",
-       /if \(!id\) \{/.test(ng2) && /Não consegui derivar um identificador/.test(ng2),
-       (ng2.match(/if \(![a-z]+\) \{[\s\S]{0,60}derivar/) || ["a guarda do id sumiu"])[0].slice(0, 60));
 
-    /**
-     * `indexOf` DE ALGO QUE NÃO EXISTE É -1, e -1 é menor que tudo: a
-     * comparação de ordem passava justamente quando a checagem era REMOVIDA.
-     * Exigir a presença antes de comparar a ordem é o que fecha o buraco.
-     */
-    const iExiste = ng2.indexOf('.select("id").eq("id", id).maybeSingle()');
-    const iLimpa = ng2.indexOf("destaque: false");
-    ok("o destaque só é limpo depois de confirmar que o plano existe",
-       iExiste >= 0 && iLimpa >= 0 && iExiste < iLimpa,
-       { confirmacao: iExiste, limpeza: iLimpa });
-    ok("limpar a data de acesso também espelha em valido_ate",
-       /"vencimento" in patch/.test(ng2));
+    /* TRÊS TRAVAS SAÍRAM DAQUI em 04/12/2026 (A2), e uma delas merece nota
+       porque o defeito que ela documentava é geral:
+
+         "o destaque só é limpo depois de confirmar que o plano existe"
+
+       Ela comparava `indexOf(A) < indexOf(B)` para cravar ORDEM no código. Só
+       que `indexOf` de algo que não existe é -1, e -1 é menor que tudo: a
+       asserção passava justamente quando a checagem era REMOVIDA. O conserto
+       foi exigir `>= 0` nos dois antes de comparar.
+
+       As três liam `criar_plano` e `salvar_plano`, que saíram com a cobrança.
+       O erro de -1 continua valendo para qualquer trava de ordem escrita
+       assim — é o motivo de registrar aqui em vez de deixar sumir no diff. */
+
   }
 
   /**
@@ -1406,9 +1173,6 @@ secao("Contratação — o clique que não fazia nada");
     ok("...dentro de try/catch, sem segurar o redirecionamento",
        blocoTry.includes("avisarContatia") && /\} catch/.test(cb));
 
-    const wh4 = fs.readFileSync(path.join(RAIZ, "app/api/asaas/route.ts"), "utf8");
-    ok("quem paga vira 'Cliente', com evento próprio",
-       /evento: "assinatura_ativa"/.test(wh4));
 
     const ng3 = fs.readFileSync(path.join(RAIZ, "app/api/negocio/route.ts"), "utf8");
     ok("existe reprocesso para quem se cadastrou antes do webhook",
@@ -1428,12 +1192,6 @@ secao("Contratação — o clique que não fazia nada");
      /if \(ctx\.erro\)/.test(rg) && /erros: \[ctx\.erro\]/.test(rg));
   ok("o cron não relata 0 planejados sem dizer nada",
      /planejados === 0 && !r\.erros\.length/.test(cron));
-
-  const tela = fs.readFileSync(path.join(RAIZ, "app/painel/planos/page.tsx"), "utf8");
-  ok("a tela de planos tem onde mostrar o erro da contratação",
-     /erroCheckout/.test(tela));
-  ok("e trata o pop-up bloqueado, que também parece clique perdido",
-     /bloqueou a janela/.test(tela));
 }
 
 /* ============================================== 2. A MASSA NO PARSER ==== */
@@ -3067,20 +2825,19 @@ secao("A frase do produto é uma só");
 {
   const pv = await import(path.join(TMP, "proposta-de-valor.js"));
   const home = fs.readFileSync(path.join(RAIZ, "app/page.tsx"), "utf8");
-  const precos = fs.readFileSync(path.join(RAIZ, "app/precos/page.tsx"), "utf8");
   const como = fs.readFileSync(path.join(RAIZ, "app/como-funciona/page.tsx"), "utf8");
 
   ok("a home lidera pela carteira documentada, não pela triagem",
      /<h1>Saia da janela com a .*carteira inteira documentada/.test(home));
-  ok("/precos parou de liderar pelo preço",
-     !/<h1>Uma análise cobrada paga o ano/.test(precos) &&
-     /<h1>O preço de um cliente, para documentar a carteira inteira/.test(precos));
+  /* A manchete de /precos saía daqui. A página foi removida em 04/12/2026
+     (A2) — "Preços" para uma ferramenta gratuita é promessa invertida. As duas
+     páginas públicas que sobram continuam travadas abaixo. */
   ok("/como-funciona fala do mesmo produto que a home",
      /<h1>Da carteira inteira ao documento de cada cliente/.test(como));
 
   /* as três manchetes têm de dizer "carteira": é o substantivo da promessa, e
      é o que estava diferente em cada página */
-  for (const [nome, txt] of [["home", home], ["precos", precos], ["como-funciona", como]]) {
+  for (const [nome, txt] of [["home", home], ["como-funciona", como]]) {
     const h1 = (txt.match(/<h1>(.*?)<\/h1>/) || [])[1] ?? "";
     ok(`a manchete de ${nome} fala da carteira`, /carteira/i.test(h1), h1.slice(0, 80));
   }
@@ -3205,6 +2962,7 @@ function fim() {
   fs.writeFileSync(path.join(RAIZ, "testes", "ultimo-relatorio.txt"), linhas.join("\n") + "\n");
   console.log(`\nrelatório em testes/ultimo-relatorio.txt`);
   fs.rmSync(TMP, { recursive: true, force: true });
+  terminouDireito = true;
   process.exit(falhas === 0 ? 0 : 1);
 }
 

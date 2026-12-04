@@ -50,7 +50,8 @@ const AUTOTESTE = process.argv.includes("--autoteste");
 /** as páginas do site portadas de HTML — as que têm o cabeçalho embutido */
 const PORTADAS = [
   "app/page.tsx",
-  "app/precos/page.tsx",
+  /* app/precos/page.tsx saiu em 04/12/2026 (A2) junto do plano pago. Era
+     também a página que a sabotagem do autoteste usava — trocada por /faq. */
   "app/faq/page.tsx",
   "app/guia/page.tsx",
   "app/como-funciona/page.tsx",
@@ -206,7 +207,7 @@ if (AUTOTESTE) {
     {
       nome: "menu com um link a menos numa página portada",
       roda: () => {
-        const original = ler("app/precos/page.tsx");
+        const original = ler("app/faq/page.tsx");
         const quebrado = original.replace(/<a href=\\"\/reforma\\">Reforma<\/a>\\n\s*/, "");
         const links = linksDaPaginaPortada(quebrado);
         return links !== null && links.join(" ") !== esperado.join(" ");

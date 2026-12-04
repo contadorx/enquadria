@@ -2,3 +2,17 @@ node_modules
 .next
 .env.local
 .DS_Store
+
+# O CACHE INCREMENTAL DO TSC, que estava versionado até 04/12/2026.
+#
+# Ele guarda a LISTA DE ARQUIVOS do último programa compilado. Quando a rodada
+# A2 apagou lib/assinatura.ts, lib/faturas.ts e lib/filtro-faturas.ts, o cache
+# continuou citando os três — e `npx tsc` passou a devolver TS6053 ("File not
+# found · Part of 'files' list in tsconfig.json") para arquivos que nenhum
+# tsconfig listava mais. Levei quatro tentativas de diagnóstico procurando no
+# lugar errado, porque a mensagem aponta para o tsconfig e a verdade estava no
+# cache.
+#
+# Versionado, ele também fazia cada commit carregar um diff binário inútil e
+# trazia o estado da MINHA máquina para a de quem clonasse.
+tsconfig.tsbuildinfo

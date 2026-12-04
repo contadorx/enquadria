@@ -59,7 +59,6 @@ export interface RespostaAgente {
  */
 export const DESTINOS = {
   app: { rotulo: "Fazer a triagem grátis", url: "https://app.enquadria.com.br/login" },
-  precos: { rotulo: "Ver os planos", url: "https://enquadria.com.br/precos" },
   curso: { rotulo: "Ver as nove aulas", url: "https://enquadria.com.br/curso/" },
   guia: { rotulo: "Baixar o guia", url: "https://enquadria.com.br/guia/" },
   faq: { rotulo: "Ver as dúvidas", url: "https://enquadria.com.br/faq" },
@@ -105,7 +104,7 @@ const REGRAS: Regra[] = [
     exige: ["triagem"],
     algum: ["quanto", "custa", "preco", "valor", "gratis", "cartao"],
     resposta:
-      "A triagem é grátis, sem cartão e sem prazo. Você sobe a carteira inteira, vê quem precisa decidir até 30 de setembro, quem pode esperar e quem está fora — e só depois escolhe se quer o plano pago. No plano grátis saem também dois laudos de degustação.",
+      "É grátis, sem cartão e sem prazo. Você sobe a carteira inteira, vê quem precisa decidir, quem pode esperar e quem está fora — e emite laudo e termo de quantos clientes quiser. Não há plano pago nem limite de emissão.",
     cta: DESTINOS.app,
   },
 
@@ -152,15 +151,19 @@ const REGRAS: Regra[] = [
   {
     chave: "preco",
     algum: ["quanto custa", "preco", "preços", "valor", "plano", "mensalidade", "assinatura", "quanto e"],
+    /* REESCRITA EM 04/12/2026 (A2). Dizia "R$ 47 por mês, ou R$ 470 no ano" e
+       "dois laudos de degustação" — números de um plano que deixou de existir
+       na mesma rodada. Resposta de preço errada é pior que nenhuma: quem
+       pergunta "quanto custa" está decidindo. */
     resposta:
-      "Tem plano grátis para sempre: importar a carteira, triagem completa, mapa de risco e dois laudos de degustação — sem cartão.\n\nO PRO é R$ 47 por mês, ou R$ 470 no ano (dois meses a menos), com laudos e termos ilimitados, dossiê por empresa, radar da transição e todas as janelas do período. Sem fidelidade.",
-    cta: DESTINOS.precos,
+      "Não custa nada, e não é teste com prazo. A ferramenta é gratuita e aberta: importar a carteira, triagem completa, mapa de risco, laudo e termo de ciência de quantos clientes você quiser.\n\nEla é o instrumento de uma pesquisa de mestrado, e fica mantida gratuita até 2033. Não há plano pago, cartão nem limite de emissão.",
+    cta: DESTINOS.comoFunciona,
   },
   {
     chave: "gratis",
     algum: ["e gratis", "tem gratis", "gratuito", "teste gratis", "trial", "sem cartao", "periodo de teste"],
     resposta:
-      "Sim, e não é teste com prazo: o plano grátis é para sempre. Ele cobre importar a carteira inteira, a triagem completa, o mapa de risco e dois laudos de degustação, sem pedir cartão. O pago começa quando você precisa emitir laudo e termo sem limite.",
+      "Sim, e não é teste com prazo: é gratuita, inteira, para sempre. Importar a carteira, a triagem completa, o mapa de risco, e laudo e termo sem limite de quantidade. Não existe versão paga.",
     cta: DESTINOS.app,
   },
 
@@ -272,8 +275,8 @@ const REGRAS: Regra[] = [
     chave: "fidelidade",
     algum: ["fidelidade", "cancelar", "cancelamento", "contrato", "carencia"],
     resposta:
-      "Sem fidelidade e sem carência: cancela quando quiser, direto na conta. O anual sai por R$ 470 justamente para quem prefere não pensar mais no assunto durante o período.",
-    cta: DESTINOS.precos,
+      "Não há contrato, fidelidade nem carência, porque não há cobrança. Você apaga a conta quando quiser, direto nas configurações, e os dados do escritório vão junto.",
+    cta: DESTINOS.app,
   },
 
   // ---- entregáveis --------------------------------------------------------

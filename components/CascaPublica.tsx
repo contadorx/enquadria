@@ -55,7 +55,6 @@ const LINKS = [
   { href: "/reforma", rotulo: "Reforma" },
   { href: "/curso", rotulo: "Curso" },
   { href: "/como-funciona", rotulo: "Como funciona" },
-  { href: "/precos", rotulo: "Preços" },
   { href: "/faq", rotulo: "Dúvidas" },
 ];
 
@@ -137,7 +136,6 @@ export function CascaPublica({
             <div className="casca-footcol">
               <h4>Produto</h4>
               <Link href="/como-funciona">Como funciona</Link>
-              <Link href="/precos">Preços</Link>
               <Link href="/faq">Dúvidas</Link>
               <a href={`${APP}/painel`}>Entrar no app</a>
               <Link href="/verificar">Verificar documento</Link>

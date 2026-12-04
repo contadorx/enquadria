@@ -75,10 +75,6 @@ export const NAV: GrupoNav[] = [
        */
       { href: "/painel/estudos", label: "Estudos", curto: "Estudos" },
       { href: "/painel/ajuda", label: "Ajuda", curto: "Ajuda" },
-      /* Planos volta a ser item próprio. Eu tinha feito isso a seu pedido e
-         desfiz sem querer na reorganização: contratar é a ação que o produto
-         mais precisa que aconteça e não pode ficar dentro de "Configurações". */
-      { href: "/painel/planos", label: "Planos", curto: "Planos" },
       /* "Configurações" e não "Escritório": nome de administração deve ser
          discreto. O destaque é do Cockpit e da Reforma. */
       { href: "/painel/config", label: "Configurações", curto: "Config" },
@@ -173,10 +169,6 @@ export const ABAS_ESTUDOS: ItemNav[] = [
 export const ABAS_NEGOCIO: ItemNav[] = [
   { href: "/painel/negocio", label: "Visão" },
   { href: "/painel/negocio/registros", label: "Registros" },
-  /* a tabela de escritórios saiu daqui e foi para Contas em 05/08/2026: as duas
-     liam fontes diferentes do mesmo escritório. Aqui ficou o que é só cobrança —
-     a régua e o extrato de faturas. */
-  { href: "/painel/negocio/cobrancas", label: "Faturas & régua" },
   { href: "/painel/negocio/emails", label: "E-mails proativos" },
   { href: "/painel/negocio/chamados", label: "Suporte" },
   { href: "/painel/negocio/assistente", label: "Assistente e NPS" },
@@ -203,7 +195,10 @@ export function atalhosDe(ehSuperadmin: boolean): ItemNav[] {
   const base: ItemNav[] = [
     { href: "/painel", label: "Cockpit", curto: "Cockpit" },
     { href: "/painel/reforma", label: "Reforma", curto: "Reforma" },
-    { href: "/painel/planos", label: "Planos", curto: "Planos" },
+    /* "Planos" era o terceiro atalho do celular — saiu em 04/12/2026 (A2)
+       junto da página. "Estudos" assume o lugar porque é a tela do
+       instrumento: é dela que sai o documento que o fundador assina. */
+    { href: "/painel/estudos", label: "Estudos", curto: "Estudos" },
   ];
   return ehSuperadmin ? [...base, { href: "/painel/negocio", label: "Negócio", curto: "Negócio" }] : base;
 }

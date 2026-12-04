@@ -28,7 +28,6 @@ export const PAGINAS_PUBLICAS: { rota: string; prioridade: number; frequencia: "
   /* o conteúdo que muda com a regulamentação: é o que dá motivo de voltar ao
      site, e por isso a frequência é semanal e a prioridade alta */
   { rota: "/reforma", prioridade: 0.9, frequencia: "weekly" },
-  { rota: "/precos", prioridade: 0.8, frequencia: "monthly" },
   /* saiu do MENU, não do índice: o guia continua público e indexado, alcançado
      pelo rodapé, pelo curso e pelo pé da Reforma. Tirar do menu foi parar de
      disputar o mesmo clique com o curso — não despublicar. */

@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
-import { decidirContratacao, type AssinaturaResumo } from "@/lib/assinatura";
-import { encerrarAssinaturas } from "@/lib/assinatura-server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
-import {
-  planejarLimpeza, limparNoGateway, podeApagar, resumoDoPlano,
-  type CobrancaDoGateway,
-} from "@/lib/gateway-limpeza";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -85,91 +79,6 @@ export async function POST(req: Request) {
         .upsert({ chave, valor: mesclado, atualizado_em: new Date().toISOString() }, { onConflict: "chave" });
       if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
       return NextResponse.json({ ok: true });
-    }
-
-    // ──────────────────────────────────────────────────────────── planos
-    case "salvar_plano": {
-      const id = String(corpo.id || "");
-      if (!id) return NextResponse.json({ erro: "plano inválido" }, { status: 400 });
-
-      const campos = [
-        "nome", "descricao", "chamada", "preco_centavos", "ciclo", "dias_acesso",
-        "ativo", "publico", "destaque", "ordem", "limite_analises",
-        "limite_empresas", "limite_usuarios", "recursos", "recorrente",
-      ];
-      const patch: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
-      for (const c of campos) if (corpo[c] !== undefined) patch[c] = corpo[c];
-
-      if (patch.nome !== undefined && !String(patch.nome).trim())
-        return NextResponse.json({ erro: "o plano precisa de um nome" }, { status: 400 });
-      if (patch.preco_centavos !== undefined && Number(patch.preco_centavos) < 0)
-        return NextResponse.json({ erro: "preço não pode ser negativo" }, { status: 400 });
-
-      /**
-       * CONFIRMA QUE O PLANO EXISTE ANTES DE MEXER NOS OUTROS.
-       *
-       * A limpeza do `destaque` rodava primeiro, sem checar nada. Um POST com
-       * id errado (a tela aberta em outra aba, um plano renomeado) zerava o
-       * destaque de TODOS os planos, não gravava nada no alvo, e respondia
-       * `ok: true`: a exclusividade que a linha promete sumia sem aviso.
-       */
-      const { data: existe } = await supabase.from("planos").select("id").eq("id", id).maybeSingle();
-      if (!existe) return NextResponse.json({ erro: "plano não encontrado" }, { status: 404 });
-
-      // destaque é exclusivo: só um plano pode ser "o mais escolhido"
-      if (patch.destaque === true) {
-        const { error: eLimpa } = await supabase.from("planos").update({ destaque: false }).neq("id", id);
-        if (eLimpa) return NextResponse.json({ erro: eLimpa.message }, { status: 500 });
-      }
-
-      const { data: alterado, error } = await supabase
-        .from("planos").update(patch).eq("id", id).select("id");
-      if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
-      if (!alterado?.length) return NextResponse.json({ erro: "nada foi alterado" }, { status: 500 });
-      return NextResponse.json({ ok: true });
-    }
-
-    case "criar_plano": {
-      const nome = String(corpo.nome || "").trim();
-      if (!nome) return NextResponse.json({ erro: "dê um nome ao plano" }, { status: 400 });
-      const id = nome
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_|_$/g, "");
-
-      /**
-       * ID VAZIO É PLANO PRESO PARA SEMPRE.
-       *
-       * Um nome só de símbolos ("+++", "★") deixa o slug vazio, e a linha
-       * entrava com `id = ""`. Depois disso ela não pode mais ser editada
-       * (`salvar_plano` rejeita `!id` com "plano inválido") nem apagada (não
-       * existe ação de exclusão): fica na listagem do painel para sempre.
-       */
-      if (!id) {
-        return NextResponse.json(
-          { erro: "Não consegui derivar um identificador do nome. Use letras ou números no nome do plano." },
-          { status: 400 }
-        );
-      }
-
-      const { data: ultimo } = await supabase
-        .from("planos").select("ordem").order("ordem", { ascending: false }).limit(1).maybeSingle();
-
-      const { error } = await supabase.from("planos").insert({
-        id,
-        nome,
-        preco_centavos: 0,
-        recorrente: false,
-        ativo: false,     // nasce desligado: você desenha antes de expor
-        publico: false,
-        ordem: Number((ultimo as { ordem?: number } | null)?.ordem || 0) + 1,
-        ciclo: "avulso",
-        recursos: [],
-      });
-      if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, id });
     }
 
     // ──────────────────────────────────────────────────────────── réguas
@@ -303,254 +212,6 @@ export async function POST(req: Request) {
       });
     }
 
-    // ────────────────────────────────────────────────────────── assinatura
-    case "salvar_assinatura": {
-      const tenantId = String(corpo.tenant_id || "");
-      if (!tenantId) return NextResponse.json({ erro: "escritório" }, { status: 400 });
-      const db = dbEscrita(supabase);
-
-      const patch: Record<string, unknown> = {};
-      for (const c of ["plano_id", "status", "valor_centavos", "vencimento", "origem"])
-        if (corpo[c] !== undefined) patch[c] = corpo[c] === "" ? null : corpo[c];
-      /**
-       * LIMPAR A DATA TAMBÉM É UMA MUDANÇA.
-       *
-       * Era `if (patch.vencimento)`, então `vencimento: null` — o campo "Acesso
-       * até" apagado pela tela — não espelhava em `valido_ate`. A resposta era
-       * `ok: true`, a tela dizia "Assinatura salva", e nada mudava para quem
-       * lê: a RPC faz `coalesce(vencimento, valido_ate)` e devolvia a data
-       * velha, e o gate de acesso lê `valido_ate` — o acesso continuava
-       * liberado. O campo que você acabou de apagar reaparecia na tela.
-       */
-      if ("vencimento" in patch) patch.valido_ate = patch.vencimento;
-
-      const assinaturaId = corpo.assinatura_id ? String(corpo.assinatura_id) : null;
-      if (assinaturaId) {
-        /* update de 0 linhas (id inexistente, RLS) não devolve erro: sem pedir
-           a linha de volta, "Assinatura salva" seria dito sobre coisa nenhuma */
-        const { data: alterada, error } = await db
-          .from("assinaturas").update(patch).eq("id", assinaturaId).select("id");
-        if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
-        if (!alterada?.length) {
-          return NextResponse.json({ erro: "assinatura não encontrada — nada foi alterado" }, { status: 404 });
-        }
-      } else {
-        const { error } = await db.from("assinaturas").insert({
-          tenant_id: tenantId,
-          origem: "manual",
-          status: "ativa",
-          ...patch,
-        });
-        if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
-      }
-      return NextResponse.json({ ok: true });
-    }
-
-    case "gerar_cobranca": {
-      const tenantId = String(corpo.tenant_id || "");
-      const planoId = String(corpo.plano_id || "");
-      if (!tenantId || !planoId) return NextResponse.json({ erro: "escritório e plano" }, { status: 400 });
-
-      const db = dbEscrita(supabase);
-      const { data: plano } = await supabase
-        .from("planos").select("id, nome, preco_centavos, ciclo, dias_acesso").eq("id", planoId).maybeSingle();
-      if (!plano) return NextResponse.json({ erro: "plano inválido" }, { status: 400 });
-
-      const { data: lista } = await supabase.rpc("negocio_escritorios");
-      const esc = ((lista as { id: string; nome: string; email: string }[]) || []).find((x) => x.id === tenantId);
-      if (!esc) return NextResponse.json({ erro: "escritório não encontrado" }, { status: 404 });
-
-      const p = plano as { id: string; nome: string; preco_centavos: number };
-
-      /**
-       * VALIDA ANTES DE GRAVAR — a ordem estava invertida e deixava lixo.
-       *
-       * A assinatura era inserida ANTES da checagem do CPF/CNPJ, e o `return`
-       * de erro não desfazia nada. Cada clique em "Gerar cobrança" num
-       * escritório sem documento (o caso normal de quem nunca contratou pela
-       * tela de Planos) deixava uma assinatura `pendente` fantasma.
-       *
-       * E o estrago não parava na tabela: `negocio_escritorios()` passava a
-       * devolver aquele escritório como "pendente", e isso liga o `comprando`
-       * em lib/reguas.ts, que SILENCIA as réguas de conversão — justamente
-       * para o escritório gratuito que elas existem para converter.
-       */
-      const { data: tenantDoc } = await supabase
-        .from("tenants").select("cpf_cnpj").eq("id", tenantId).maybeSingle();
-      const doc = (tenantDoc as { cpf_cnpj?: string } | null)?.cpf_cnpj ?? "";
-      if (!doc) {
-        return NextResponse.json(
-          { erro: "Este escritório ainda não tem CPF/CNPJ cadastrado, e o Asaas exige o documento do pagador. Peça a ele para contratar pela tela de Planos uma vez, ou cadastre o documento antes." },
-          { status: 400 }
-        );
-      }
-
-      /**
-       * A REGRA "UMA CONTA, UM PLANO" TAMBÉM VALE AQUI.
-       *
-       * A rota do cliente cancela as pendentes superadas e derruba o boleto
-       * antigo no Asaas; esta inseria e saía. Resultado: o contador que gerou
-       * um boleto pela tela de Planos e não pagou ficava com DOIS boletos
-       * pagáveis quando eu gerava outro pelo painel — e se ele pagasse o
-       * antigo, o webhook ativaria o plano abandonado por cima do novo.
-       */
-      const { data: minhas } = await db
-        .from("assinaturas")
-        .select("id, plano_id, status, valido_ate, asaas_id, checkout_url")
-        .eq("tenant_id", tenantId);
-      const acao = decidirContratacao(p.id, (minhas ?? []) as AssinaturaResumo[], new Date());
-      if (acao.cancelar.length) {
-        const r = await encerrarAssinaturas(db, acao.cancelar);
-        if (r.avisos.length) console.error("[negocio] gerar_cobranca:", r.avisos.join(" · "));
-      }
-      if (acao.acao === "reaproveitar" && acao.reaproveitar?.checkout_url) {
-        return NextResponse.json({
-          ok: true,
-          asaas_ativo: true,
-          checkout_url: acao.reaproveitar.checkout_url,
-          reaproveitada: true,
-          valor: brl(p.preco_centavos),
-        });
-      }
-
-      const { data: nova, error: erroIns } = await db
-        .from("assinaturas")
-        .insert({
-          tenant_id: tenantId,
-          plano_id: p.id,
-          status: "pendente",
-          valor_centavos: p.preco_centavos,
-          origem: "painel",
-        })
-        .select("id")
-        .single();
-      if (erroIns) return NextResponse.json({ erro: erroIns.message }, { status: 500 });
-
-      const { criarCobranca } = await import("@/lib/asaas");
-      const cob = await criarCobranca({
-        nome: esc.nome || "Escritório",
-        email: esc.email || "",
-        cpf_cnpj: doc,
-        valor_centavos: p.preco_centavos,
-        descricao: `Enquadria — ${p.nome}`,
-        externo: (nova as { id: string }).id,
-      });
-
-      /* o vencimento REAL da cobrança, não um palpite de hoje+3: quando o
-         Asaas devolve a data, é ela que a escada de cobrança tem que usar */
-      const vencimento = cob.vencimento ?? new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-      const { error: eUpd } = await db
-        .from("assinaturas")
-        .update({
-          asaas_id: cob.asaas_id ?? null,
-          checkout_url: cob.checkout_url ?? null,
-          vencimento,
-        })
-        .eq("id", (nova as { id: string }).id);
-      if (eUpd) console.error(`[negocio] assinatura ${(nova as { id: string }).id} sem link gravado: ${eUpd.message}`);
-
-      /**
-       * O MOTIVO DO ASAAS SOBE — antes a resposta era `ok: true` mesmo quando
-       * ele tinha RECUSADO a cobrança.
-       *
-       * `criarCobranca` devolve `{ ativo: true, erro }` sem link quando a chave
-       * está errada, o documento é inválido ou a cobrança é rejeitada. A rota
-       * lia só `asaas_id`/`checkout_url`/`ativo` e descartava o `erro`, então a
-       * tela dizia "o Asaas não devolveu link (chave configurada?)" — apontando
-       * para a chave quando o problema era o CPF do pagador. A rota do cliente
-       * já faz o certo; esta ficou para trás.
-       */
-      if (cob.ativo && !cob.checkout_url) {
-        return NextResponse.json(
-          {
-            erro: cob.erro ?? "A cobrança não foi gerada pelo Asaas e a assinatura ficou pendente.",
-            assinatura_id: (nova as { id: string }).id,
-            asaas_ativo: true,
-          },
-          { status: 502 }
-        );
-      }
-
-      /**
-       * ═════════════════════════════════════════════════════════════════════
-       * O E-MAIL SAI AGORA — e não na próxima rodada do cron.
-       *
-       * O DEFEITO, medido em 06/08/2026: a tela de Planos (app/api/checkout)
-       * manda o link no mesmo segundo em que a cobrança nasce. Esta rota, que
-       * é a que EU uso quando gero a cobrança pelo painel, não mandava nada.
-       * O contador só era avisado quando a régua `cobranca_gerada` fosse
-       * planejada pelo cron do negócio — que roda de hora em hora, mas só
-       * entre 9h e 18h de dias úteis.
-       *
-       * Na prática: cobrança gerada às 18h05 de uma sexta ficava sem aviso
-       * até as 9h de segunda. Sessenta e três horas de silêncio depois de eu
-       * ter dito ao cliente "acabei de te mandar".
-       *
-       * A MESMA CHAVE da régua é reservada aqui — senão o cron manda o mesmo
-       * link de novo, com outro assunto. Foi exatamente o bug que o checkout
-       * já teve e já consertou.
-       * ═════════════════════════════════════════════════════════════════════
-       */
-      let emailCobranca: { enviado: boolean; motivo?: string } = {
-        enviado: false,
-        motivo: "escritório sem e-mail ou cobrança sem link",
-      };
-      if (esc.email && cob.checkout_url) {
-        try {
-          const { enviarEmail } = await import("@/lib/email");
-          const { htmlCobrancaGerada } = await import("@/lib/emails-cliente");
-          const assunto = `Sua cobrança do ${p.nome} — Enquadria`;
-          const r = await enviarEmail({
-            para: esc.email,
-            nome: esc.nome || "Escritório",
-            assunto,
-            html: htmlCobrancaGerada({
-              escritorio: { nome: "Enquadria" },
-              plano: p.nome,
-              valor: brl(p.preco_centavos),
-              vencimento: vencimento
-                ? new Date(`${vencimento}T12:00:00`).toLocaleDateString("pt-BR")
-                : null,
-              link: cob.checkout_url,
-            }),
-            tag: "cobranca-gerada",
-          });
-          emailCobranca = { enviado: r.enviado, motivo: r.motivo };
-
-          if (r.enviado) {
-            /* a chave só é reservada DEPOIS do envio confirmado. Reservar
-               antes de um envio que falhou silenciaria a régua para sempre —
-               e aí a cobrança não seria avisada por caminho nenhum. */
-            await db.from("plataforma_envios").insert({
-              tenant_id: tenantId,
-              regra: "cobranca_gerada",
-              chave_unica: `cobranca_gerada:${(nova as { id: string }).id}`,
-              para: esc.email,
-              assunto,
-              status: "enviado",
-            });
-          } else {
-            console.error(`[negocio] e-mail da cobrança não saiu: ${r.motivo}`);
-          }
-        } catch (e) {
-          /* falha aqui NÃO desfaz a cobrança: o link já está na tela, e como
-             a chave não foi reservada, a régua do cron segue como rede de
-             segurança */
-          const m = e instanceof Error ? e.message : "erro";
-          emailCobranca = { enviado: false, motivo: m };
-          console.error("[negocio] e-mail da cobrança falhou:", m);
-        }
-      }
-
-      return NextResponse.json({
-        ok: true,
-        asaas_ativo: cob.ativo,
-        checkout_url: cob.checkout_url ?? null,
-        valor: brl(p.preco_centavos),
-        email: emailCobranca,
-      });
-    }
-
     /**
      * ═════════════════════════════════════════════════════════════════════
      * APAGAR UMA CONTA — em dois passos, e o primeiro não apaga nada.
@@ -583,37 +244,12 @@ export async function POST(req: Request) {
           { status: 500 }
         );
       }
-      /**
-       * O QUE VAI ACONTECER NO GATEWAY, dito ANTES do clique.
-       *
-       * A prévia perguntava ao banco o que o delete apagaria e ficava calada
-       * sobre o Asaas — que é justamente o lado que continua cobrando depois.
-       * Agora ela lê as assinaturas da conta e mostra o plano: o que será
-       * cancelado, o que já está encerrado lá, e o que IMPEDE a exclusão.
-       */
-      const { data: assins } = await supabase
-        .from("assinaturas")
-        .select("id, asaas_id, status, valor_centavos, vencimento")
-        .eq("tenant_id", tenantId);
-      const planoPrevia = planejarLimpeza(
-        ((assins ?? []) as Record<string, unknown>[]).map((a) => ({
-          assinatura_id: String(a.id),
-          asaas_id: (a.asaas_id as string) ?? null,
-          status: (a.status as string) ?? null,
-          valor_centavos: a.valor_centavos == null ? null : Number(a.valor_centavos),
-          vencimento: (a.vencimento as string) ?? null,
-        })) as CobrancaDoGateway[]
-      );
-
-      return NextResponse.json({
-        ok: true,
-        ...(data as object),
-        gateway: {
-          resumo: resumoDoPlano(planoPrevia),
-          cancelar: planoPrevia.filter((x) => x.destino === "cancelar").length,
-          impede: planoPrevia.filter((x) => x.destino === "impede").map((x) => x.motivo),
-        },
-      });
+      /* O bloco do gateway saiu em 04/12/2026 (A2): a prévia lia as
+         assinaturas e mostrava o que seria cancelado no Asaas. Sem cobrança
+         não há o que cancelar. O que a prévia faz continua sendo o que
+         importa — perguntar ao banco, com a MESMA função que a exclusão
+         chama, o que o delete faria. */
+      return NextResponse.json({ ok: true, ...(data as object) });
     }
 
     case "excluir_conta": {
@@ -626,45 +262,19 @@ export async function POST(req: Request) {
          transação do delete. Aqui não se repete nenhuma dessas regras: regra
          repetida é regra que um dia diverge. */
       /**
-       * ═══════════════════════════════════════════════════════════════════
-       * O GATEWAY VEM PRIMEIRO. Apagar aqui não apaga lá — e o "lá" cobra.
+       * A ETAPA DO GATEWAY SAIU EM 04/12/2026 (A2), e vale registrar o que ela
+       * protegia, porque a proteção deixou de ser necessária e não de ser
+       * verdadeira.
        *
-       * A ordem é o desenho: apagando primeiro, uma falha de rede deixaria
-       * cobrança viva SEM os `asaas_id` para achá-la, porque eles teriam ido
-       * embora com as linhas. Cancelando antes, o pior caso é cobrança
-       * cancelada e conta ainda de pé — que é só tentar de novo.
+       * Antes de apagar, a rota cancelava as cobranças no Asaas e PARAVA a
+       * exclusão se sobrasse qualquer coisa viva lá — porque apagar as linhas
+       * primeiro levaria embora os `asaas_id`, deixando cobrança viva e sem
+       * como achá-la. Sem cobrança nenhuma, não há "lá".
        *
-       * E se sobrar qualquer coisa viva lá (cobrança paga, ou falha de rede),
-       * a exclusão PARA. "Não consegui falar com o Asaas" não é "não havia
-       * nada lá", e tratar os dois igual é exatamente como o dinheiro escapa.
-       * ═══════════════════════════════════════════════════════════════════
+       * O que fica é o que a exclusão sempre foi, e que a versão de pesquisa
+       * torna mais importante, não menos: é por aqui que um escritório sai da
+       * amostra levando os dados dele.
        */
-      const { data: assinaturas, error: eAssin } = await supabase
-        .from("assinaturas")
-        .select("id, asaas_id, status, valor_centavos, vencimento")
-        .eq("tenant_id", tenantId);
-      if (eAssin) {
-        return NextResponse.json(
-          { erro: `não consegui ler as cobranças desta conta: ${eAssin.message}. Nada foi apagado.` },
-          { status: 500 }
-        );
-      }
-      const limpeza = await limparNoGateway(
-        planejarLimpeza(
-          ((assinaturas ?? []) as Record<string, unknown>[]).map((a) => ({
-            assinatura_id: String(a.id),
-            asaas_id: (a.asaas_id as string) ?? null,
-            status: (a.status as string) ?? null,
-            valor_centavos: a.valor_centavos == null ? null : Number(a.valor_centavos),
-            vencimento: (a.vencimento as string) ?? null,
-          })) as CobrancaDoGateway[]
-        )
-      );
-      const veredito = podeApagar(limpeza);
-      if (!veredito.pode) {
-        return NextResponse.json({ erro: veredito.motivo, gateway: limpeza }, { status: 409 });
-      }
-
       const { data, error } = await supabase.rpc("excluir_conta", {
         p_tenant: tenantId,
         p_confirmacao: confirmacao,
@@ -731,16 +341,6 @@ export async function POST(req: Request) {
         falhas,
       });
     }
-
-    case "reconciliar": {
-      const assinaturaId = String(corpo.assinatura_id || "");
-      if (!assinaturaId) return NextResponse.json({ erro: "assinatura" }, { status: 400 });
-      const db = dbEscrita(supabase);
-      const { reconciliarAssinatura } = await import("@/lib/asaas");
-      const r = await reconciliarAssinatura(db, assinaturaId);
-      return r.erro ? NextResponse.json({ erro: r.erro }, { status: 502 }) : NextResponse.json({ ok: true, ...r });
-    }
-
     /**
      * ═════════════════════════════════════════════════════════════════════
      * REPROCESSA OS CADASTROS NO CONTATIA.
@@ -799,26 +399,6 @@ export async function POST(req: Request) {
         falhas: falhas.slice(0, 10),
         total_falhas: falhas.length,
       });
-    }
-
-    // ─────────────────────────────────────────────────────────────── Asaas
-    case "testar_asaas": {
-      const { statusAsaas } = await import("@/lib/asaas");
-      return NextResponse.json({ ok: true, status: await statusAsaas() });
-    }
-
-    /**
-     * RECONSTRÓI AS FATURAS a partir do que existe no Asaas.
-     *
-     * Existe porque o webhook pode ter ficado horas (ou dias) apontando para o
-     * endereço errado — foi o que aconteceu em 04/08/2026, com 404 em cada
-     * evento até o Asaas suspender a fila. Reativar o webhook conserta o
-     * futuro; o passado só volta perguntando.
-     */
-    case "importar_faturas": {
-      const { importarFaturas } = await import("@/lib/asaas");
-      const r = await importarFaturas(dbEscrita(supabase));
-      return NextResponse.json(r.erro ? { erro: r.erro } : { ok: true, ...r });
     }
 
     case "snapshot": {

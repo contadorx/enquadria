@@ -3,12 +3,11 @@
 ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
-ok    50 suítes encontradas na pasta
+ok    46 suítes encontradas na pasta
 ok    suíte abertura (34 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
 ok    suíte apontamentos (19 asserções)
-ok    suíte assinatura (36 asserções)
 ok    suíte cnpj (47 asserções)
 ok    suíte cobranca (15 asserções)
 ok    suíte cobranca-fonte (28 asserções)
@@ -24,10 +23,7 @@ ok    suíte envio (87 asserções)
 ok    suíte erros-auth (20 asserções)
 ok    suíte escritorio (12 asserções)
 ok    suíte exercicios (58 asserções)
-ok    suíte faturas (35 asserções)
-ok    suíte filtro-faturas (41 asserções)
 ok    suíte funil (21 asserções)
-ok    suíte gateway-limpeza (29 asserções)
 ok    suíte janela (31 asserções)
 ok    suíte laudo-fundamentacao (41 asserções)
 ok    suíte motor (80 asserções)
@@ -62,10 +58,10 @@ ok    auditoria de UX (7 regras limpas)
 ok    auditoria de texto (3 regras limpas)
 
 ── Auditoria de schema (colunas que ninguém garante que existem) 
-ok    auditoria de schema (30 tabelas com proveniência)
+ok    auditoria de schema (27 tabelas com proveniência)
 
 ── Auditoria de upsert (o onConflict que o Postgres não consegue inferir) 
-ok    auditoria de upsert (24 conferidos)
+ok    auditoria de upsert (19 conferidos)
 
 ── Cópias silenciosas do texto do documento ────────────────────
 ok    um texto, um dono (4 conferências, com sabotagem)
@@ -74,7 +70,7 @@ ok    um texto, um dono (4 conferências, com sabotagem)
 ok    fronteira servidor ↔ cliente (6 conferências, com sabotagem)
 
 ── Casca pública (o menu que existe em dois lugares) ───────────
-ok    um menu só nas duas metades (32 conferências, com sabotagem)
+ok    um menu só nas duas metades (29 conferências, com sabotagem)
 
 ── Segurança do dado — o que a tela promete no momento da fricção 
 ok    a tela promete "separação no banco, não filtro de tela" e o documento sustenta
@@ -162,36 +158,9 @@ ok    o comparativo de regimes tem porta própria, fora da empresa
 ok    e divide a faixa com a abertura
 ok    Plataforma é UM item de menu, com o resto dentro da página
 ok    e a faixa de abas do Negócio não é uma segunda lista escrita à mão
-ok    a tela de Planos não carrega as abas de Configurações/Equipe/Indique
+ok    nenhum item de menu aponta para uma tela que deixou de existir
 
 ── Contratação — o clique que não fazia nada ───────────────────
-ok    a criação do cliente manda cpfCnpj NO CORPO do POST
-ok    as chamadas mandam User-Agent (sem ele o Asaas responde 401)
-ok    o erro do Asaas sobe em vez de virar null
-ok    o checkout recusa antes de chamar o Asaas quando falta documento
-ok    e responde erro quando o Asaas está ligado e não devolveu link
-ok    o webhook também responde em /api/webhooks/asaas
-ok    e o alias reexporta o mesmo handler, sem copiar a lógica
-ok    existe como reimportar as faturas que o webhook perdeu
-ok    e a importação só aceita pagamento com externalReference nosso
-ok    o link de pagamento sai por e-mail na hora da contratação
-ok    a RLS de faturas dá só leitura ao escritório
-ok    ...e por isso o checkout grava a fatura com o cliente de serviço
-ok    e o resultado da gravação volta na resposta do checkout
-ok    a tela de planos mostra a assinatura pendente de pagamento
-ok    e lê TODAS as pendentes, não a primeira que aparecer
-ok    e recarrega o estado depois da contratação
-ok    o checkout decide pela regra de plano único, não por conta própria
-ok    e clicar de novo no mesmo plano devolve a cobrança existente
-ok    a troca de plano só acontece quando o pagamento é confirmado
-ok    ...e as antigas caem DEPOIS de a nova virar ativa
-ok    os dias pagos que sobram entram no plano novo
-ok    existe como cancelar a cobrança no Asaas
-ok    e o encerramento usa isso antes de marcar a fatura
-ok    e fatura PAGA nunca é reescrita
-ok    o checkout grava o valor NO INSERT da assinatura (senão o MRR nasce zero)
-ok    o painel separa receita recorrente (promessa) de caixa (extrato)
-ok    e mostra o que venceu sem pagamento
 ok    a fila separa o que vai sair do que está travado sem destinatário
 ok    e a contagem por grupo conta só o que REALMENTE sai
 ok    o escritório órfão vira ação na fila do negócio, com conserto
@@ -207,23 +176,9 @@ ok    existe a migration que deixa a plataforma ver todos os escritórios
 ok    a política nova é sobre tenants e usa a guarda de plataforma
 ok    ...e NÃO concede delete (as FK descem em cascade)
 ok    a tela de contas confirma a gravação pedindo a linha de volta
-ok    Faturas & régua não edita mais escritório (a fonte dupla acabou)
 ok    o contexto das réguas copia `termos` da RPC
 ok    ...e também is_teste / emails_optout, que decidem quem NÃO recebe
 ok    erro ao ler a config PARA o motor (senão as réguas religam sozinhas)
-ok    o checkout grava o vencimento NA ASSINATURA (sem ele a escada não cobra)
-ok    e reserva a chave da régua ao mandar o link (senão vai duas vezes)
-ok    evento inócuo não derruba fatura já liquidada
-ok    o pago_em não perde um dia no fuso
-ok    sincronizar também marca a FATURA como paga
-ok    a configuração é mesclada no servidor, não substituída
-ok    gerar_cobranca valida o documento ANTES de criar a assinatura
-ok    e o motivo do Asaas sobe em vez de virar ok:true
-ok    estorno concluído revoga o acesso
-ok    ...e chargeback apenas ABERTO mantém o acesso
-ok    sem service role o webhook devolve 5xx, para o Asaas reenviar
-ok    a validade nunca regride num evento repetido
-ok    o pagamento alimenta as colunas de cobrança do escritório
 ok    o editor de ajuda LÊ tipo e destaque antes de gravá-los
 ok    e publicado_em só é gravado na PRIMEIRA publicação
 ok    MRR em risco não conta o mesmo escritório duas vezes
@@ -235,23 +190,17 @@ ok    o pós-janela é um toque só, não um por fase
 ok    o pré-vencimento não sai na rodada em que a cobrança nasce
 ok    o limite por execução corta quem VAI sair, não quem está travado
 ok    e as vencidas são apuradas pelo dia do Brasil
-ok    plano com identificador vazio é recusado
-ok    o destaque só é limpo depois de confirmar que o plano existe
-ok    limpar a data de acesso também espelha em valido_ate
 ok    o aviso é assinado com HMAC sobre timestamp+corpo
 ok    ...com timeout, para não segurar o cadastro
 ok    ...e nunca lança: devolve o motivo em vez de estourar
 ok    o cadastro ativo é avisado na confirmação do e-mail
 ok    ...com chave idempotente por escritório
 ok    ...dentro de try/catch, sem segurar o redirecionamento
-ok    quem paga vira 'Cliente', com evento próprio
 ok    existe reprocesso para quem se cadastrou antes do webhook
 ok    ...que respeita is_teste e pula escritório sem usuário
 ok    o contexto das réguas LÊ o erro da RPC em vez de descartá-lo
 ok    e fonte quebrada não vira fila vazia silenciosa
 ok    o cron não relata 0 planejados sem dizer nada
-ok    a tela de planos tem onde mostrar o erro da contratação
-ok    e trata o pop-up bloqueado, que também parece clique perdido
 
 ── Massa de empresas no parser do app ──────────────────────────
 AMB   massa de empresas no parser → /root/work/Enquadria_Massa_Empresas_Teste.csv
@@ -545,15 +494,13 @@ ok    nenhum deles é o CNPJ de conferência usado nos testes de CNPJ
 
 ── A frase do produto é uma só ─────────────────────────────────
 ok    a home lidera pela carteira documentada, não pela triagem
-ok    /precos parou de liderar pelo preço
 ok    /como-funciona fala do mesmo produto que a home
 ok    a manchete de home fala da carteira
-ok    a manchete de precos fala da carteira
 ok    a manchete de como-funciona fala da carteira
 ok    a frase canônica menciona a carteira documentada
 ok    o lead diz que a MAIORIA não precisa decidir — a parte que o mercado não vê
 ok    a distinção nomeia a categoria concorrente sem citar marca
-ok    nenhuma das 56 rotas da API bloqueia por plano
+ok    nenhuma das 53 rotas da API bloqueia por plano
 ok    nenhuma tela do painel oferece plano ou diz que algo é do PRO
 ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
@@ -564,4 +511,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 488 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 435 verificações automáticas · 2 pendência(s) de ambiente

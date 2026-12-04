@@ -33,8 +33,6 @@ export default async function NegocioVisao() {
     );
   }
 
-  const maxMrr = Math.max(1, ...n.historico.map((h) => h.mrr));
-  const pctMeta = n.meta.mrr ? Math.min(100, Math.round((n.mrr / n.meta.mrr) * 100)) : 0;
 
   const porTipo: Record<string, Acao[]> = {};
   for (const a of n.acoes) (porTipo[a.tipo] = porTipo[a.tipo] || []).push(a);
@@ -75,141 +73,55 @@ export default async function NegocioVisao() {
         </div>
       )}
 
-      {/* ──────────────────────────────────────── receita RECORRENTE (projeção) */}
-      <section>
-        <h2 className="mb-2 text-[14px] font-bold">
-          Receita recorrente <span className="font-normal text-muted">— o que a base vale por mês</span>
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Bloco titulo="MRR" valor={brl(n.mrr)} nota={`${n.assinantes} assinante(s) · ticket ${brl(n.ticket)}`} cor="text-verde" />
-          <Bloco titulo="ARR projetado" valor={brl(n.arr)} nota="MRR × 12, sem considerar churn" />
-          <Bloco titulo="MRR em risco" valor={brl(n.mrrEmRisco)} nota="vencendo em 10 dias + parados há 21" cor={n.mrrEmRisco ? "text-vermelho" : ""} />
-          <Bloco titulo="Novos no mês" valor={String(n.novosNoMes)} nota={`${n.gratuitos} escritório(s) no gratuito`} />
-        </div>
-      </section>
+      {/* ═══════════════════════════════════════════════════════════════════
+          AS TRÊS SEÇÕES DE RECEITA SAÍRAM EM 04/12/2026 (A2): "Receita
+          recorrente" (MRR, ARR, MRR em risco), "Caixa" (recebido, em aberto,
+          vencido) e a "Meta de MRR".
 
-      {/* ───────────────────────────────────────────── o dinheiro que ENTROU
-          MRR é promessa: o que a base vale por mês SE todo mundo continuar. O
-          painel inteiro falava dele e não tinha uma linha sobre o que caiu na
-          conta — a pergunta que se faz olhando o extrato. Agora tem resposta,
-          porque a central de faturas existe. */}
-      <section>
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[14px] font-bold">
-            Caixa <span className="font-normal text-muted">— o que entrou de verdade</span>
-          </h2>
-          <p className="text-[11.5px] text-muted">
-            {n.caixa.pagas} cobrança(s) paga(s) · fonte: central de faturas
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Bloco
-            titulo="Recebido no mês"
-            valor={brl(n.caixa.recebido_mes)}
-            nota="pagamentos confirmados neste mês"
-            cor="text-verde"
-          />
-          <Bloco titulo="Recebido total" valor={brl(n.caixa.recebido_total)} nota="desde o começo" />
-          <Bloco
-            titulo="Em aberto"
-            valor={brl(n.caixa.aberto)}
-            nota="cobrança emitida, ainda no prazo"
-            cor={n.caixa.aberto ? "text-amarelo" : ""}
-          />
-          <Bloco
-            titulo="Vencido"
-            valor={brl(n.caixa.vencido)}
-            nota={`${n.caixa.vencidas} cobrança(s) venceram sem pagamento`}
-            cor={n.caixa.vencido ? "text-vermelho" : ""}
-          />
-        </div>
-      </section>
+          Não é limpeza de código morto — o cálculo continua em lib/negocio.ts
+          e continuaria rodando. É que sem cobrança todos esses blocos mostram
+          R$ 0,00, e painel que mostra zero com cara de número apurado é pior
+          que painel sem o bloco: quem olha não sabe se a base não vale nada ou
+          se a medida parou de existir.
 
-      {n.meta.mrr > 0 && (
-        <div className="rounded border border-line bg-surface p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-[13px] font-bold">Meta de MRR</p>
-            <p className="text-[12.5px] text-muted">
-              {brl(n.mrr)} de {brl(n.meta.mrr)} · <b className="text-slate1">{pctMeta}%</b>
-            </p>
-          </div>
-          <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-linesoft">
-            <div className="h-full rounded-full bg-accent" style={{ width: `${pctMeta}%` }} />
-          </div>
-          <p className="mt-1.5 text-[11.5px] text-muted">
-            Faltam {brl(Math.max(n.meta.mrr - n.mrr, 0))} — o equivalente a{" "}
-            {n.ticket > 0 ? Math.ceil(Math.max(n.meta.mrr - n.mrr, 0) / n.ticket) : "—"} assinante(s) no ticket de hoje.
-          </p>
-        </div>
-      )}
+          O QUE FICA É A METADE QUE INTERESSA À PESQUISA, logo abaixo: empresas
+          nas carteiras importadas, análises, laudos, termos e ASSINADOS. Essa
+          última linha é a proposição 3 do protocolo — a taxa de formalização
+          da ciência — e já estava sendo contada aqui antes de a pesquisa
+          existir.
 
-      {/* ──────────────────────────────────────── histórico + composição */}
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded border border-line bg-surface p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[13px] font-bold">Receita mês a mês</p>
-              <p className="mt-0.5 text-[11.5px] text-muted">
-                O anual entra dividido por 12 — senão dezembro parece milagre e janeiro, catástrofe.
-              </p>
-            </div>
-            <BotaoFoto />
-          </div>
-          <div className="mt-4 flex items-end gap-3" style={{ height: 120 }}>
-            {n.historico.map((h, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                <span className="font-mono text-[10.5px] font-semibold">{brl(h.mrr)}</span>
-                <div className="w-full rounded-t bg-accent" style={{ height: `${(h.mrr / maxMrr) * 84}px`, minHeight: h.mrr ? 4 : 0 }} />
-                <span className="text-[10.5px] text-muted">{h.mes}</span>
-              </div>
-            ))}
-          </div>
-          {n.historico.length < 2 && (
-            <p className="mt-2 text-[11.5px] text-muted">
-              Só há uma foto até agora. A série fica útil a partir do segundo mês.
-            </p>
-          )}
-        </div>
+          A tabela de Contas ainda traz as colunas "Plano", "No MRR" e "Último
+          pagamento". Elas ficam de propósito até a trilha V: decidir o que o
+          painel do pesquisador deve mostrar é desenho, não remoção, e arrancar
+          coluna agora seria reescrever a linha de ContaLinha para um layout
+          que ninguém desenhou.
+          ═══════════════════════════════════════════════════════════════════ */}
 
-        <div className="rounded border border-line bg-surface p-4">
-          <p className="text-[13px] font-bold">Receita por plano</p>
-          {n.porPlano.length ? (
-            <div className="mt-3 space-y-2.5">
-              {n.porPlano.map((p) => (
-                <div key={p.nome}>
-                  <div className="flex items-baseline justify-between text-[12.5px]">
-                    <span className="font-semibold">{p.nome}</span>
-                    <span className="text-muted">
-                      {p.assinantes} · <b className="font-mono text-slate1">{brl(p.mrr)}</b> ({p.pct}%)
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-linesoft">
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${p.pct}%` }} />
-                  </div>
-                </div>
-              ))}
-              <p className="pt-1 text-[11.5px] text-muted">
-                Concentração é risco: se quase tudo está num plano, o churn de poucos escritórios move o total.
-                O anual é a defesa contra o churn de outubro, quando a urgência da janela passa.
-              </p>
-            </div>
-          ) : (
-            <p className="mt-3 text-[13px] text-muted">Nenhuma assinatura ativa ainda.</p>
-          )}
-        </div>
-      </section>
+
+      {/* "Receita mês a mês" e "Receita por plano" saíram junto, 04/12/2026.
+          Dois gráficos de MRR: um histórico que seria uma fila de zeros, e uma
+          composição por plano sem plano nenhum para compor. */}
 
       {/* ─────────────────────────────────────────────────────────── funil */}
       <section className="rounded border border-line bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[13px] font-bold">Funil de ativação</p>
           <p className="text-[12px] text-muted">
-            {n.provaram} escritório(s) já emitiram laudo · <b className="text-slate1">{n.conversao}%</b> desses assinam
+            {n.provaram} escritório(s) já emitiram laudo
           </p>
         </div>
+        {/* O segundo número desta linha era "X% desses assinam", e a frase
+            abaixo explicava que a conversão que importa é provou→pago. As duas
+            saíram em 04/12/2026 (A2): não há pago.
+
+            O degrau que importa passou a ser outro, e é o do protocolo:
+            emitiu laudo → o fundador ASSINOU o termo. É a proposição 3, e a
+            esteira abaixo já conta "pararam aqui" por degrau — que é
+            exatamente a medida de fidelidade que a Etapa 2 vai querer. Ligar o
+            termo assinado como último degrau é trabalho da trilha V. */}
         <p className="mt-0.5 max-w-[80ch] text-[11.5px] text-muted">
-          A conversão que importa não é cadastro→pago: é <b>provou→pago</b>. Quem emitiu um laudo viu o produto
-          inteiro. Se não assinou depois disso, o problema é preço ou valor percebido, não onboarding.
+          Cada escritório aparece no degrau mais avançado que alcançou. A coluna{" "}
+          <b>pararam aqui</b> é a que gera trabalho.
         </p>
         {/* ══════════════════════════════════════════════ A ESTEIRA
             Cada escritório aparece em UM degrau só — o mais avançado que ele
