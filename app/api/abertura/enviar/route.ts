@@ -5,6 +5,7 @@ import { htmlAberturaCliente } from "@/lib/emails-cliente";
 import { emailValido } from "@/lib/csv";
 import { COLUNAS_ESCRITORIO, type Escritorio } from "@/lib/escritorio";
 import type { EstudoAbertura } from "@/lib/abertura";
+import { nomeOuCaso } from "@/lib/caso";
 
 /**
  * MANDA O ESTUDO A QUEM PEDIU.
@@ -41,7 +42,11 @@ export async function POST(req: Request) {
   // a RLS de `aberturas` decide se este estudo é deste escritório
   const { data: doc } = await supabase
     .from("aberturas")
-    .select("id, numero, token, nome_negocio, responsavel, email, resultado")
+    /* `codigo` entra aqui porque o nome ficou OPCIONAL na M7 (seção 4.3): sem
+       ele o assunto deste e-mail começaria com " — estudo de abertura nº 0007",
+       travessão solto, e o corpo citaria um negócio em branco. E-mail não se
+       corrige com deploy. */
+    .select("id, numero, token, nome_negocio, codigo, responsavel, email, resultado")
     .eq("id", id)
     .maybeSingle();
   if (!doc) return NextResponse.json({ erro: "estudo não encontrado" }, { status: 404 });
@@ -66,15 +71,29 @@ export async function POST(req: Request) {
     logo_url: t?.logo_url ?? undefined,
   };
 
+  /**
+   * O NOME É OPCIONAL DESDE A M7 (seção 4.3, "registrar sem nome nem CNPJ"), e
+   * este e-mail o imprimia cru em dois lugares — o assunto e o corpo. Sem nome,
+   * o assunto saía como " — estudo de abertura nº 0007".
+   *
+   * `nomeOuCaso` devolve o nome quando há e "Caso ABCD2345" quando não há: é o
+   * que o prospecto reconhece no primeiro caso e o que identifica o estudo no
+   * segundo. Sem código nem nome, "Estudo de abertura" é o que resta — e é
+   * melhor que travessão solto.
+   */
+  const rotulo = doc.codigo
+    ? nomeOuCaso(doc.codigo as string, doc.nome_negocio as string | null)
+    : ((doc.nome_negocio as string | null)?.trim() || "Estudo de abertura");
+
   const estudo = doc.resultado as unknown as EstudoAbertura | null;
   const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
 
   const envio = await enviarEmail({
     para,
     nome: corpo.nome || (doc.responsavel as string | null) || undefined,
-    assunto: `${doc.nome_negocio as string} — estudo de abertura nº ${String(doc.numero as number).padStart(4, "0")}`,
+    assunto: `${rotulo} — estudo de abertura nº ${String(doc.numero as number).padStart(4, "0")}`,
     html: htmlAberturaCliente({
-      negocio: doc.nome_negocio as string,
+      negocio: rotulo,
       escritorio,
       link: `${base}/abertura/${doc.token as string}`,
       numero: doc.numero as number,

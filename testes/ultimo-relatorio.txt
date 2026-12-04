@@ -629,6 +629,8 @@ ok    ...e o código vem da resposta da emissão, não é inventado
 ok    a lista do painel identifica o caso por rotuloDoCaso, não por nome cru
 ok    ...e seleciona o código, senão não teria com que identificar
 ok    ...e dá o termo em cada linha que tem código
+ok    nenhuma superfície afirma que nome_negocio existe (ele é opcional desde a M7)
+ok    o e-mail ao prospecto identifica o caso quando não há nome
 ok    ...e o link não aparece na via pública
 
 ── A frase do produto é uma só ─────────────────────────────────
@@ -652,4 +654,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 554 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 556 verificações automáticas · 2 pendência(s) de ambiente

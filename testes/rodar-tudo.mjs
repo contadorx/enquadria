@@ -4148,6 +4148,36 @@ secao("A folha do termo da abertura (T4)");
      /nome_negocio, codigo,/.test(painel));
   ok("...e dá o termo em cada linha que tem código",
      /\/doc\/abertura\/\$\{a\.id\}\/termo/.test(painel) && /a\.codigo \?/.test(painel));
+
+  /**
+   * ───────────────────────────────────────────────────────────────────────
+   * NENHUMA SUPERFÍCIE IMPRIME `nome_negocio` CRU — a forma, não a instância.
+   *
+   * Achei três: a folha do estudo (no dia da M7), a lista do painel (hoje) e o
+   * E-MAIL AO PROSPECTO, que é a pior das três — o assunto saía como
+   * " — estudo de abertura nº 0007", travessão solto, e o corpo citava um
+   * negócio em branco. E-mail não se corrige com deploy.
+   *
+   * O nome ficou opcional na M7 porque a seção 4.3 do protocolo manda registrar
+   * sem nome nem CNPJ. Ou seja: o caso que quebra essas telas é exatamente o
+   * caso que a pesquisa PEDE. Varredura, então, e não conserto por instância.
+   * ───────────────────────────────────────────────────────────────────────
+   */
+  const ONDE = ["app/painel/abertura/page.tsx", "app/api/abertura/enviar/route.ts",
+                "components/FolhaAbertura.tsx", "components/FolhaTermoAbertura.tsx"];
+  const cruas = [];
+  for (const rel of ONDE) {
+    const src = semComentarios(fs.readFileSync(path.join(RAIZ, rel), "utf8"));
+    src.split("\n").forEach((l, i) => {
+      /* `as string` sobre o campo é a marca do defeito: afirma que existe algo
+         que a M7 tornou opcional. `as string | null` é a leitura honesta. */
+      if (/nome_negocio as string(?!\s*\|)/.test(l)) cruas.push(`${rel}:${i + 1} — ${l.trim().slice(0, 80)}`);
+    });
+  }
+  ok("nenhuma superfície afirma que nome_negocio existe (ele é opcional desde a M7)",
+     cruas.length === 0, cruas);
+  ok("o e-mail ao prospecto identifica o caso quando não há nome",
+     /nomeOuCaso\(/.test(semComentarios(fs.readFileSync(path.join(RAIZ, "app/api/abertura/enviar/route.ts"), "utf8"))));
   ok("...e o link não aparece na via pública",
      /!publico && dados\.termo_url/.test(estudo));
 }
