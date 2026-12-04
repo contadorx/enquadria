@@ -8,6 +8,7 @@ import {
   conclusaoDaAbertura,
   estudarAbertura,
   memoriaDaAbertura,
+  qualRespondido,
   fraseDaVirada,
   FATOR_R_LIMITE,
   type EntradaAbertura,
@@ -246,7 +247,7 @@ export function EstudoDeAbertura() {
           <div>
             <span className="mb-1 block text-[12.5px] font-semibold">
               Desses clientes empresa, quantos aproveitam crédito integral?{" "}
-              {e.clientes_credito > 0 ? (
+              {qualRespondido(e) ? (
                 <span className="font-mono font-normal text-muted">
                   {Math.round(e.clientes_credito * 100)}%
                 </span>
@@ -255,7 +256,15 @@ export function EstudoDeAbertura() {
               )}
             </span>
             <div className="flex gap-1.5">
+              {/* "NENHUM" ENTROU EM 04/12/2026, e a falta dele era um defeito.
+                  O texto de ajuda abaixo diz que cliente do Simples, MEI ou
+                  órgão público normalmente NÃO aproveita crédito — e o contador
+                  cuja carteira é toda assim não tinha onde clicar. A única forma
+                  de dizer "nenhum" era deixar em branco, e aí o estudo
+                  respondia "não recomendei por falta de dado" sobre um caso em
+                  que o dado existe e é decisivo. Ver `qual_respondido`. */}
               {[
+                { v: 0, r: "Nenhum" },
                 { v: 0.2, r: "Poucos" },
                 { v: 0.5, r: "Metade" },
                 { v: 0.8, r: "A maior parte" },
@@ -263,9 +272,9 @@ export function EstudoDeAbertura() {
               ].map((o) => (
                 <button
                   key={o.v}
-                  onClick={() => setE({ ...e, clientes_credito: o.v })}
+                  onClick={() => setE({ ...e, clientes_credito: o.v, qual_respondido: true })}
                   className={`flex-1 rounded-sm border px-1.5 py-2 text-[11.5px] font-semibold leading-tight ${
-                    e.clientes_credito === o.v
+                    qualRespondido(e) && e.clientes_credito === o.v
                       ? "border-ink bg-ink text-white"
                       : "border-line bg-surface text-slate2"
                   }`}
@@ -275,9 +284,10 @@ export function EstudoDeAbertura() {
               ))}
             </div>
             <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-              Cliente do Simples, MEI ou órgão público normalmente <b>não</b> aproveita. Enquanto
-              esta pergunta ficar sem resposta, o estudo não recomenda optar — e diz que não
-              recomendou por falta de dado.
+              Cliente do Simples, MEI ou órgão público normalmente <b>não</b> aproveita — se for o
+              caso de todos, <b>Nenhum</b> é a resposta, e o estudo conclui com ela. Enquanto a
+              pergunta ficar <i>sem resposta</i>, o estudo não recomenda optar e diz que não
+              recomendou por falta de dado — que é coisa diferente.
             </p>
           </div>
         )}

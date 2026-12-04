@@ -21,7 +21,7 @@ import {
   gatilhoDoTermo, custoDeAdiarNaAbertura,
 } from "./termo-abertura.js";
 import { CIENCIA_DOS_EFEITOS } from "./termo.js";
-import { ENTRADA_PADRAO, estudarAbertura, fraseDaVirada, pontosDeVirada } from "./abertura.js";
+import { ENTRADA_PADRAO, estudarAbertura, fraseDaVirada, pontosDeVirada, qualRespondido } from "./abertura.js";
 import { PREMISSAS_PADRAO } from "./comparativo.js";
 import { moeda } from "./motor.js";
 import { PRAZO_LEGAL, MARCOS } from "./janela.js";
@@ -59,6 +59,48 @@ const estudo = (x) => estudarAbertura(com(x), PREMISSAS_PADRAO);
   ok(t.gatilhos.length === 0, "...e nenhum gatilho, porque não há o que vigiar", t.gatilhos);
   ok(pontosDeVirada(com({ clientes_credito: 0 }), PREMISSAS_PADRAO).length === 0,
      "a varredura também devolve vazio — e o termo não depende disso para calar");
+}
+
+/* ══════════ 1b. "NENHUM" É RESPOSTA — e era inexprimível (04/12/2026) ════ */
+{
+  /**
+   * O DEFEITO: `clientes_credito = 0` queria dizer duas coisas, "não respondi"
+   * e "nenhum dos meus clientes aproveita crédito". A tela oferecia Poucos,
+   * Metade, A maior parte e Todos — e o texto de ajuda logo abaixo dizia que
+   * cliente do Simples, MEI ou órgão público normalmente NÃO aproveita. Quem
+   * tem a carteira toda assim não tinha onde clicar, e o estudo respondia
+   * "não recomendei POR FALTA DE DADO" sobre um caso decidido.
+   */
+  const nenhum = estudo({ venda_pj: 0.8, clientes_credito: 0, qual_respondido: true });
+  ok(nenhum.decisao?.sem_resposta_qual === false,
+     "'nenhum aproveita' é resposta, não ausência de resposta");
+  ok(impedimentoDoTermo(nenhum) === null, "...e o termo SAI", impedimentoDoTermo(nenhum));
+  const t = termoDaAbertura(nenhum, "ABCD2345");
+  ok(t.recomendacao.decisao === "permanecer", "...recomendando permanecer", t.recomendacao.saida);
+  ok(t.recomendacao.baseado_em.some((x) => /n[ãa]o h[áa] receita qualificada/i.test(x)),
+     "...com o fundamento certo: não há a quem transferir crédito",
+     t.recomendacao.baseado_em);
+
+  /**
+   * A TRAVA DO LEGADO, e é a que importa mais.
+   *
+   * Os estudos emitidos antes desta data têm `clientes_credito: 0` no JSONB com
+   * o significado "não respondi", e o documento renderiza daquele número.
+   * Redefinir 0 como "nenhum aproveita" faria todo estudo antigo trocar de
+   * conclusão ao ser reaberto. É o defeito que a M2 pagou para aprender com
+   * `venda_pj`: a evidência gravada não pode mudar de sentido porque o produto
+   * melhorou.
+   */
+  const legado = estudo({ venda_pj: 0.8, clientes_credito: 0 });
+  ok(legado.decisao?.sem_resposta_qual === true,
+     "estudo LEGADO (0 sem a marca) continua lido como SEM RESPOSTA");
+  ok(impedimentoDoTermo(legado) !== null, "...e o termo dele continua bloqueado");
+
+  /* e a regra tem uma fonte só */
+  ok(qualRespondido({ clientes_credito: 0.5 }) === true, "qualRespondido: valor > 0 é resposta");
+  ok(qualRespondido({ clientes_credito: 0, qual_respondido: true }) === true, "...0 com a marca é resposta");
+  ok(qualRespondido({ clientes_credito: 0 }) === false, "...0 sem a marca não é");
+  ok(qualRespondido({ clientes_credito: 0, qual_respondido: false }) === false, "...nem com a marca falsa");
 }
 
 /* ══════════════════ 2. respondido: o termo sai, com fundamento ═══════════ */

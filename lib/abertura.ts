@@ -126,6 +126,36 @@ export interface EntradaAbertura {
    */
   clientes_credito: number;
   /**
+   * ═══════════════════════════════════════════════════════════════════════
+   * "NENHUM" É RESPOSTA, E ERA INEXPRIMÍVEL — achado em 04/12/2026, medindo.
+   * ═══════════════════════════════════════════════════════════════════════
+   *
+   * `clientes_credito = 0` significava DUAS coisas: "não respondi" e "nenhum
+   * dos meus clientes aproveita crédito". E o controle da tela oferecia quatro
+   * botões — Poucos, Metade, A maior parte, Todos — nenhum deles "Nenhum".
+   *
+   * O texto de ajuda abaixo do controle diz, com razão, que cliente do Simples,
+   * MEI ou órgão público normalmente NÃO aproveita crédito. O contador cuja
+   * carteira é toda assim lia aquela frase e não tinha onde clicar: a única
+   * forma de dizer "nenhum" era deixar em branco — e aí o estudo respondia
+   * "não recomendei optar POR FALTA DE DADO", quando o dado existe e é
+   * decisivo. O termo da abertura (T4) fica bloqueado pelo mesmo motivo.
+   *
+   * Afirmar falta de dado onde há dado é a mesma classe de defeito do
+   * -Infinity da M3 e do `escolha_obvia` da M6: uma frase correta no lugar
+   * onde ela engana — e aqui ela engana contra o produto, porque recusa um
+   * caso perfeitamente decidível.
+   *
+   * POR QUE UM CAMPO NOVO E NÃO `number | null`. Os estudos JÁ EMITIDOS têm
+   * `clientes_credito: 0` gravado no JSONB com o significado "não respondi", e
+   * o documento renderiza a partir dele. Redefinir 0 como "nenhum aproveita"
+   * faria todo estudo antigo trocar de conclusão ao ser reaberto — de "falta
+   * responder" para "nenhum cliente aproveita". É o defeito que a M2 pagou
+   * para aprender, com `venda_pj`. Campo novo é aditivo: quem não o tem
+   * continua lido como antes.
+   */
+  qual_respondido?: boolean;
+  /**
    * Q5 do motor (`preco`) · o negócio vai conseguir renegociar preço com os
    * clientes dele?
    *
@@ -164,6 +194,9 @@ export const ENTRADA_PADRAO: EntradaAbertura = {
    * em texto, que a pergunta está sem resposta.
    */
   clientes_credito: 0,
+  /* o padrão continua sendo SEM RESPOSTA, e não "nenhum": quem está abrindo
+     normalmente não sabe, e o padrão não pode fingir uma resposta */
+  qual_respondido: false,
   poder_preco: true,
   /**
    * 0,75 e não 0,70, e a diferença não é estética.
@@ -248,6 +281,21 @@ export function fracaoPJ(e: Partial<EntradaAbertura> & { vende_para_pj?: boolean
  * aproveitamento pelos clientes.
  */
 export const PJ_MINIMO = 0.3;
+
+/**
+ * A PERGUNTA DO `qual` FOI RESPONDIDA? — fonte única, e é o ponto do conserto.
+ *
+ * Quatro lugares testavam `!(e.clientes_credito > 0)` por conta própria
+ * (`decisaoDaAbertura`, `pontosDeVirada`, `classificarEtapa1` e a tela). Quatro
+ * cópias da mesma regra é como elas divergem — e esta precisava mudar em todas
+ * ao mesmo tempo, porque o significado do 0 mudou.
+ */
+export function qualRespondido(e: Pick<EntradaAbertura, "clientes_credito" | "qual_respondido">): boolean {
+  if ((e.clientes_credito ?? 0) > 0) return true;
+  /* 0 com a marca = "nenhum aproveita", resposta legítima.
+     0 sem a marca = estudo anterior a 04/12/2026, em que 0 era a ausência. */
+  return e.qual_respondido === true;
+}
 
 /**
  * A ENTRADA DA ABERTURA TRADUZIDA PARA AS RESPOSTAS DO MOTOR.
@@ -567,7 +615,7 @@ export function decisaoDaAbertura(
     respostas,
     das: dd.das,
     anexo: ea.anexo,
-    sem_resposta_qual: !(e.clientes_credito > 0),
+    sem_resposta_qual: !qualRespondido(e),
     sem_repasse: !isFinite(resultado.re) || !isFinite(resultado.folga),
   };
 }
@@ -832,7 +880,11 @@ export function pontosDeVirada(
    * Devolver vazio é o certo: o estudo já tem o alerta que diz que falta
    * responder, e a ausência de números remete a ele em vez de competir com ele.
    */
-  if (!(e.clientes_credito > 0)) return [];
+  /* vazio por DUAS razões agora, e as duas levam ao mesmo lugar: sem resposta,
+     a premissa decisiva está em branco; com "nenhum aproveita", rq = 0 em todo
+     ponto de todo eixo e não há fronteira a relatar. O alerta do estudo
+     distingue as duas; a varredura não tem o que dizer em nenhuma. */
+  if (!qualRespondido(e) || !(e.clientes_credito > 0)) return [];
 
   const atual = respostaEm(e, premissas, {});
   if (!atual) return [];

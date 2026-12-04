@@ -3858,6 +3858,26 @@ secao("A conta em seis passos, na abertura (T2)");
      iNotaT > 0 && iNotaT < iTabT, { iNotaT, iTabT });
   ok("...e a tela não recalcula a conta por fora do módulo",
      !/\bdecidir\(/.test(tela));
+
+  /**
+   * "NENHUM" TEM DE EXISTIR NA TELA — e esta trava faltava.
+   *
+   * Sabotei o campo tirando o botão e NADA acusou: a regra nova vive em
+   * `qualRespondido`, e as suítes puras a provam, mas quem produz a resposta é
+   * o controle. Sem o botão, "nenhum aproveita" volta a ser inexprimível e o
+   * conserto inteiro fica inerte — o contador continua deixando em branco.
+   *
+   * E todo botão tem de MARCAR a resposta: um que grave o valor sem
+   * `qual_respondido` grava 0 indistinguível do legado.
+   */
+  ok("o controle do qual oferece 'Nenhum' — senão a resposta continua inexprimível",
+     /\{ v: 0, r: "Nenhum" \}/.test(tela));
+  ok("...e o clique marca a resposta, não só o valor",
+     /clientes_credito: o\.v, qual_respondido: true/.test(tela));
+  ok("...e o rótulo 'sem resposta' passou a depender de qualRespondido, não de > 0",
+     /qualRespondido\(e\) \?/.test(tela) && !/e\.clientes_credito > 0 \?/.test(tela));
+  ok("a ajuda do campo diz que 'Nenhum' é resposta e 'sem resposta' é outra coisa",
+     /<b>Nenhum<\/b> é a resposta/.test(tela) && /falta de dado/.test(tela));
 }
 
 secao("A folha do termo da abertura (T4)");

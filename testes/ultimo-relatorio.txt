@@ -51,7 +51,7 @@ ok    suíte roteiro (42 asserções)
 ok    suíte slug (21 asserções)
 ok    suíte tabela-2027 (82 asserções)
 ok    suíte termo (130 asserções)
-ok    suíte termo-abertura (55 asserções)
+ok    suíte termo-abertura (65 asserções)
 ok    suíte venda (80 asserções)
 
 ── O motor servido é o registrado (reprodutibilidade, seção 5) ─
@@ -584,6 +584,10 @@ ok    ...dizendo que não há doze meses para apurar
 ok    a tela do estudo mostra a conta passo a passo
 ok    ...com a nota do RBT12 antes dos passos, como no documento
 ok    ...e a tela não recalcula a conta por fora do módulo
+ok    o controle do qual oferece 'Nenhum' — senão a resposta continua inexprimível
+ok    ...e o clique marca a resposta, não só o valor
+ok    ...e o rótulo 'sem resposta' passou a depender de qualRespondido, não de > 0
+ok    a ajuda do campo diz que 'Nenhum' é resposta e 'sem resposta' é outra coisa
 
 ── A folha do termo da abertura (T4) ───────────────────────────
 ok    a folha monta o termo por termoDaAbertura(), sem rededuzir
@@ -625,4 +629,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 531 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 535 verificações automáticas · 2 pendência(s) de ambiente

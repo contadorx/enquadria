@@ -76,6 +76,7 @@ import {
   fracaoPJ,
   premissasDoSetorDaAbertura,
   PJ_MINIMO,
+  qualRespondido,
   type EntradaAbertura,
 } from "./abertura";
 import { TETOS, PREMISSAS_PADRAO, type Premissas } from "./comparativo";
@@ -188,7 +189,7 @@ export function classificarEtapa1(
    * obrigaria a perguntar o que não altera a conclusão.
    */
   const pj = fracaoPJ(e);
-  const semQual = !(e.clientes_credito > 0);
+  const semQual = !qualRespondido(e);
   if (semQual && pj >= PJ_MINIMO) {
     return {
       categoria: "falta_dado",
