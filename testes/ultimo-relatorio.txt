@@ -63,6 +63,9 @@ ok    auditoria de schema (27 tabelas com proveniência)
 ── Auditoria de upsert (o onConflict que o Postgres não consegue inferir) 
 ok    auditoria de upsert (19 conferidos)
 
+── A cadeia de migrations aplica, e reaplica ───────────────────
+ok    as 52 migrations aplicam num banco vazio e reaplicam (52/52 e 52/52)
+
 ── Cópias silenciosas do texto do documento ────────────────────
 ok    um texto, um dono (4 conferências, com sabotagem)
 
@@ -522,4 +525,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 444 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 445 verificações automáticas · 2 pendência(s) de ambiente

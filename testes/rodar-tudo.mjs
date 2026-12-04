@@ -353,6 +353,44 @@ secao("Auditoria de upsert (o onConflict que o Postgres não consegue inferir)")
      r.status === 0 ? undefined : saida.split("\n").filter((l) => l.startsWith("QUEBRADO")).slice(0, 8));
 }
 
+/* ============== 1b6. A CADEIA DE MIGRATIONS APLICA MESMO? ============== */
+/**
+ * Roda as 52 migrations num PostgreSQL 16 de verdade, duas vezes.
+ *
+ * É PENDÊNCIA DE AMBIENTE, não falha, quando não há Postgres na máquina: a
+ * ferramenta precisa de `initdb` e do usuário `postgres`, e marcar isso como
+ * defeito de código faria a suíte ficar vermelha em qualquer container magro —
+ * que é como a saída vermelha deixa de ser sinal (ver `ambiente()`).
+ *
+ * A SEGUNDA PASSADA é o que importa mais, e foi ela que achou defeito em
+ * 04/12/2026: três migrations não reaplicavam. `negocio_escritorios()` é criada
+ * na 0020, recriada na 0021 e recriada na 0042, com listas de colunas
+ * diferentes — e `create or replace` não muda tipo de retorno. Em banco vazio a
+ * ordem resolvia; reaplicar a cadeia, que é EXATAMENTE o cenário da
+ * recuperação, não funcionava.
+ */
+secao("A cadeia de migrations aplica, e reaplica");
+{
+  const temPg = fs.existsSync("/usr/lib/postgresql/16/bin/initdb");
+  if (RAPIDO) {
+    /* 15 s de 20 — e é checagem de DEPLOY, não de iteração: nenhuma rodada de
+       motor ou de tela toca migration. `npm run completo` a roda, e ela fecha
+       cada bloco. Fica como pendência para a linha aparecer no relatório em vez
+       de a seção sumir calada. */
+    ambiente("cadeia de migrations em Postgres real", "pulada no modo rápido — use npm run completo");
+  } else if (!temPg) {
+    ambiente("cadeia de migrations em Postgres real", "/usr/lib/postgresql/16/bin/initdb");
+  } else {
+    const r = spawnSync("node", [path.join(RAIZ, "ferramentas", "rodar-migrations.mjs")],
+                        { encoding: "utf8", timeout: 300000 });
+    const saida = (r.stdout || "") + (r.stderr || "");
+    const passadas = [...saida.matchAll(/passada (\d+): (\d+)\/(\d+)/g)].map((m) => `${m[2]}/${m[3]}`);
+    ok(`as 52 migrations aplicam num banco vazio e reaplicam (${passadas.join(" e ")})`,
+       r.status === 0,
+       r.status === 0 ? undefined : saida.split("\n").filter((l) => /FALHA|bucket|ERROR/.test(l)).slice(0, 8));
+  }
+}
+
 /* ==================== 1b5. UM TEXTO, UM DONO =========================== */
 secao("Cópias silenciosas do texto do documento");
 {

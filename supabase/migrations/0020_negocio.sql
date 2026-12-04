@@ -410,6 +410,26 @@ on conflict (chave) do nothing;
 --    Montada com `execute format` porque os nomes das colunas de data variam
 --    entre as tabelas deste banco. A função pergunta antes de escrever.
 -- ============================================================================
+-- ---------------------------------------------------------------------------
+-- O DROP ANTES DO CREATE — acrescentado em 04/12/2026, por reaplicação.
+--
+-- `create or replace function` NÃO muda o tipo de retorno de uma função que já
+-- existe: o Postgres recusa com "cannot change return type of existing
+-- function". E `negocio_escritorios()` é criada aqui, recriada na 0021 (status
+-- convertido para texto) e recriada de novo na 0042 (guarda nova) — com a
+-- lista de colunas diferente entre elas.
+--
+-- Num banco VAZIO a ordem resolve e as três aplicam. Reaplicar a cadeia inteira
+-- NÃO funcionava: esta migration tentava voltar a função para a assinatura dela
+-- quando o banco já tinha a da 0042. Foi o que a passada 2 de
+-- `ferramentas/rodar-migrations.mjs` acusou — 49 de 52, estas três.
+--
+-- Importa porque reaplicar a cadeia é exatamente o cenário da recuperação: foi
+-- assim que este baseline foi reconstruído. O mesmo arquivo já usava este
+-- padrão três linhas abaixo, para negocio_snapshot().
+-- ---------------------------------------------------------------------------
+drop function if exists public.negocio_escritorios();
+
 do $$
 declare
   c_tenant   text := coalesce(public.primeira_coluna('tenants',   array['criado_em','created_at','inserted_at']), 'null');

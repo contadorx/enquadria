@@ -56,11 +56,18 @@
 -- código pede com o que as migrations declaram: coluna que o app usa e este
 -- baseline esqueceu aparece lá. É a melhor rede que existe sem o original.
 --
--- O QUE NÃO É TABELA E O PROJETO NOVO PRECISA: o bucket de Storage `logos`.
--- `app/painel/config` e `components/NovidadeEmail` fazem
--- `supabase.storage.from("logos")`. Crie o bucket como PÚBLICO (a logo entra na
--- capa de laudo e termo, que são servidos sem login por token) antes de testar
--- o upload de identidade, senão a tela falha com "bucket not found".
+-- O QUE NÃO É TABELA: o bucket de Storage `logos`, usado por
+-- `app/painel/config` e `components/NovidadeEmail`.
+--
+-- ATÉ 04/12/2026 ESTE PARÁGRAFO MANDAVA CRIÁ-LO À MÃO, no painel. Não serve:
+-- clique em painel não entra em versão nenhuma, e o projeto promete que um
+-- terceiro reproduz o ambiente a partir do repositório. Além disso "crie como
+-- público" resolvia a leitura e calava sobre a escrita — sem política de
+-- insert o Storage recusa tudo, e a tela culpa o arquivo.
+--
+-- Agora é a migration 0070, com as políticas por formato de caminho
+-- (`<tenant_id>/…` é do escritório, `novidades/…` é da plataforma). Nada a
+-- fazer no painel.
 --
 -- Idempotente: seguro rodar duas vezes.
 -- ===========================================================================
