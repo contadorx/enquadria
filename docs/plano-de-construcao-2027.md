@@ -326,16 +326,63 @@ se recusa a rodar sem a premissa, e o alerta é quem explica.
 o caso conhecido (87,4% da receita, S4 → S3, com tolerância de meio ponto e a
 precisão da bissecção conferida); ✅ cinco sabotagens conferidas.
 
-### M5 · `preco` em duas alternativas · `conc` e `exig` fora da árvore
-Medido: `preco` 0 e 1 produzem distribuições idênticas, 2 e 3 também. A árvore
-lê a fronteira `≤1` contra `≥2`. Quatro pontos onde só uma divisa importa é
-ruído numa entrada que responde por 15% das trocas de saída.
+### M5 · `preco` em duas alternativas · `conc` e `exig` fora da árvore · ✅ FEITA em 04/12/2026
 
-`conc` e `exig` passam a ser registradas como variável de pesquisa, fora da
-decisão — opção B.
+As três afirmações do plano foram remedidas a 11,3%, em 25.200 casos, e viraram
+trava na seção 4d da suíte:
 
-*Pronto quando:* a escala é binária, as duas categóricas são gravadas e não
-entram na árvore, e um teste prova que variá-las não muda nenhuma saída.
+| | efeito na saída S1–S5 | efeito no selo `prioridade` |
+|---|---|---|
+| `preco` 0 vs 1 | **0,00%** | — |
+| `preco` 2 vs 3 | **0,00%** | — |
+| `preco` 1 vs 2 | **28,89%** | — |
+| `conc` 0 vs 1 | **0,00%** | 13,33% |
+| `exig` 0 vs 1 | **0,00%** | **100%** |
+
+O plano dizia que `preco` responde por 15% das trocas; a 11,3% são 28,89%. A
+divisa importa **mais** do que ele supunha, e os dois bits ao lado dela
+importavam zero.
+
+**O que o plano não dizia:** `conc` e `exig` não são inertes. Elas alimentam o
+selo `prioridade`, que ordena a fila de trabalho da carteira — e `exig = 1` liga
+o selo sozinho, por construção. Cravar só "não mudam a saída" deixaria alguém
+concluir que dá para apagá-las, e apagar levaria a ordenação da fila. A trava
+grava os dois lados.
+
+#### O tipo continuou `number`, e isso é decisão
+
+`analises.respostas` é JSONB com análises já emitidas na escala de quatro.
+Reencodar para booleano faria toda análise antiga ser lida errada — o mesmo
+defeito que a M2 evitou no `vende_para_pj`. O que mudou é **quem pergunta** (dois
+botões, gravando 2 e 1) e **quem lê** (`podeRenegociar()`, num lugar só).
+
+#### As travas encontraram quatro cópias da regra, não uma
+
+A primeira versão da trava olhava só `lib/motor.ts` com o padrão errado, achou
+zero leituras e me deu verde. Corrigindo padrão e alcance apareceram:
+
+- `lib/laudo.ts`, duas vezes — uma como `<= 1` e outra como `> 1`, que é a
+  negação escrita de outro jeito;
+- `lib/termo.ts`, no documento que o empresário assina;
+- e **duas** tabelas de quatro rótulos no laudo, em funções diferentes: consertei
+  a primeira e a segunda passou.
+
+#### Quatro tropeços do mesmo tipo, e o conserto comum
+
+Varredura de código-fonte que acusa o comentário que explica a remoção. Já havia
+acontecido com a trava das datas e com a do paywall; aconteceu de novo aqui. As
+duas primeiras tentativas filtravam por **prefixo de linha**, o que falha no caso
+comum — comentário de bloco em que só a primeira linha começa com o marcador.
+
+Agora há `semComentarios()` num lugar só, e ele **preserva a numeração de
+linha**: a primeira versão trocava cada bloco por um espaço, e a trava do paywall
+passou a apontar a linha 40 para uma sabotagem na 58. Trava que mente o lugar
+manda a pessoa procurar defeito onde não há.
+
+*Pronto quando:* ✅ a escala é binária nas três superfícies (carteira, coleta,
+laudo); ✅ as categóricas são gravadas e não entram na árvore, com os dois lados
+medidos; ✅ um teste prova que variá-las não muda saída nenhuma; ✅ cinco
+sabotagens conferidas.
 
 ### M6 · "A escolha existe?"
 A classificação automática da Etapa 1, incluindo os critérios de exclusão da

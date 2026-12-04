@@ -1,3 +1,4 @@
+import { rotuloPreco } from "./motor";
 /**
  * O QUE O CONTADOR NÃO TEM COMO SABER SOZINHO.
  *
@@ -98,11 +99,13 @@ export const PERGUNTAS: PerguntaColeta[] = [
     chave: "preco",
     titulo: "Se o seu custo subir, você consegue repassar no preço?",
     ajuda: "Pense nos clientes empresa, que são os que mais pesam. Responda pelo que já aconteceu, não pelo que você gostaria.",
+    /* DUAS OPÇÕES, NÃO QUATRO — M5. Ver lib/motor.ts, `preco`. Aqui o texto é
+       o do EMPRESÁRIO, não o do contador: ele responde pelo que já aconteceu
+       com os clientes dele, e as duas alternativas dizem respeito ao mesmo
+       corte que a árvore lê. */
     opcoes: [
-      { rotulo: "Sim, repasso sem perder cliente", valor: 3 },
-      { rotulo: "Consigo, mas com negociação", valor: 2 },
-      { rotulo: "Muito difícil — preço travado", valor: 1 },
-      { rotulo: "Não consigo de jeito nenhum", valor: 0 },
+      { rotulo: "Sim, consigo — com negociação", valor: 2 },
+      { rotulo: "Não — preço travado ou definido pelo mercado", valor: 1 },
     ],
   },
   {
@@ -175,9 +178,28 @@ export const TOTAL_PERGUNTAS = PERGUNTAS.length;
 /** rótulo escolhido, para o painel mostrar a resposta em texto, não em número */
 export function rotuloDaResposta(chave: ChaveColeta, valor: number | undefined): string | null {
   if (typeof valor !== "number") return null;
+  /**
+   * O `preco` SAI PELA PORTA DE TRÁS, e por um motivo que quase me escapou.
+   *
+   * A M5 reduziu as opções de `preco` de quatro para duas. Esta função procura
+   * o valor na lista de opções — então uma coleta respondida ANTES, com 3 ou 0,
+   * deixaria de achar e devolveria null. `components/PedirDados.tsx` imprime
+   * isso com fallback "—": a resposta que o cliente deu desapareceria da tela
+   * do contador, calada.
+   *
+   * `rotuloPreco()` traduz qualquer valor da escala antiga para o lado da
+   * divisa em que ele caía — que é exatamente o que o motor leu quando aquela
+   * análise foi calculada. Não é aproximação: é o que de fato valeu.
+   */
   const p = PERGUNTAS.find((x) => x.chave === chave);
   const o = p?.opcoes.find((x) => Math.abs(x.valor - valor) < 1e-9);
-  return o?.rotulo ?? null;
+  if (o) return o.rotulo;
+  /* o fallback é só para o valor que NÃO está mais na lista. Rotear todo
+     `preco` por `rotuloPreco` perderia a voz: os rótulos daqui são escritos
+     para o EMPRESÁRIO ("Sim, consigo — com negociação") e os do motor para o
+     contador. Trocar um pelo outro consertaria o legado estragando o presente. */
+  if (chave === "preco") return rotuloPreco(valor);
+  return null;
 }
 
 /**

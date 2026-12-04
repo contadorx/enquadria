@@ -130,10 +130,28 @@ ok(
 // ------------------------------------------------------------------ rótulo
 ok(
   "rótulo devolve o texto que a empresa marcou",
-  rotuloDaResposta("preco", 2) === "Consigo, mas com negociação",
+  /com negocia/.test(rotuloDaResposta("preco", 2) ?? ""),
   rotuloDaResposta("preco", 2)
 );
-ok("rótulo de valor inexistente é nulo", rotuloDaResposta("preco", 9) === null);
+/**
+ * E O VALOR DA ESCALA ANTIGA CONTINUA LEGÍVEL — M5, 04/12/2026.
+ *
+ * As opções de `preco` foram de quatro para duas (medido: 3≡2 e 1≡0 em 25.200
+ * casos). Esta função procurava o valor na lista; coleta respondida antes, com
+ * 3 ou 0, deixaria de achar e devolveria null — e `PedirDados.tsx` imprime isso
+ * como "—". A resposta que o cliente deu desapareceria da tela, calada.
+ *
+ * `rotuloPreco` traduz o valor antigo para o lado da divisa em que ele caía,
+ * que é o que o motor de fato leu quando aquela análise foi calculada.
+ */
+ok("valor 3 da escala antiga ainda é lido, e cai no lado de quem renegocia",
+   /com esforço|com negocia/.test(rotuloDaResposta("preco", 3) ?? ""),
+   rotuloDaResposta("preco", 3));
+ok("valor 0 da escala antiga cai no lado travado",
+   /travado/.test(rotuloDaResposta("preco", 0) ?? ""),
+   rotuloDaResposta("preco", 0));
+ok("rótulo de valor inexistente em pergunta NÃO numérica é nulo",
+   rotuloDaResposta("conc", 9) === null);
 ok("rótulo de resposta ausente é nulo", rotuloDaResposta("preco", undefined) === null);
 
 // ------------------------------------------------------------------- token

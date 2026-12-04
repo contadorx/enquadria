@@ -23,6 +23,7 @@ import {
   type DetalheQual,
   type DetalheCred,
   type Segmento,
+  OPCOES_PRECO,
 } from "@/lib/motor";
 import { projetarRBT12, decidirComProjecao } from "@/lib/projecao";
 import { mascaraMoeda, valorDaMascara, moedaParaMascara } from "@/lib/mascaras";
@@ -1032,9 +1033,16 @@ export function FormAnalise({
             tocar("folha");
           }}
         />
+        {/* DUAS OPÇÕES, NÃO QUATRO — M5, 04/12/2026.
+            Eram "tem poder de preço" (3), "com esforço" (2), "contratos
+            travados" (1) e "não, o mercado define" (0). Medido em 25.200 casos:
+            3 e 2 produzem a MESMA saída em 100% dos casos, e 1 e 0 também. A
+            árvore lê uma divisa só.
+            Oferecer quatro era pedir ao contador uma distinção que o cálculo
+            descarta — e gravá-la na análise como se fosse premissa. */}
         <Escolha
           titulo="A empresa consegue renegociar preço com os clientes empresa?"
-          opcoes={[["tem poder de preço", 3], ["com esforço", 2], ["contratos travados", 1], ["não, o mercado define", 0]]}
+          opcoes={OPCOES_PRECO.map((o): [string, number] => [o.rotulo, o.valor])}
           valor={vis("preco", r.preco)}
           onEscolher={(v) => {
             setR({ ...r, preco: v });

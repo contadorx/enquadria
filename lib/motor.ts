@@ -54,14 +54,92 @@ export interface Respostas {
   cred: number;
   /** Q4 · fração da receita em folha (conferência de consistência) */
   folha: number;
-  /** Q5 · poder de renegociação: 3 forte · 2 com esforço · 1 travado · 0 nenhum */
+  /**
+   * Q5 · poder de renegociação de preço.
+   *
+   * A ESCALA TEM QUATRO PONTOS E A ÁRVORE LÊ UM: `≤1` contra `≥2`. Medido em
+   * 25.200 casos, em 04/12/2026:
+   *
+   *     preco 0 vs 1   →  0,00% das saídas diferem
+   *     preco 2 vs 3   →  0,00%
+   *     preco 1 vs 2   →  28,89%   ← a única divisa
+   *
+   * Ou seja: "tem poder de preço" e "com esforço" são o MESMO valor para o
+   * motor, e "contratos travados" e "não, o mercado define" também. O contador
+   * escolhia entre quatro, o laudo imprimia o rótulo dos quatro, e dois dos
+   * quatro bits eram ruído gravado como se fosse premissa.
+   *
+   * O TIPO CONTINUA `number` e os valores 0–3 continuam sendo aceitos, e isso é
+   * decisão, não preguiça: `analises.respostas` é JSONB com análises já
+   * emitidas gravadas nessa escala. Reencodar para booleano faria toda análise
+   * antiga ser lida errada — o mesmo defeito que a M2 evitou no
+   * `vende_para_pj`.
+   *
+   * O que mudou é QUEM pergunta e QUEM lê: os formulários passaram a oferecer
+   * duas alternativas (que gravam 2 e 1), e a divisa é lida num lugar só, por
+   * `podeRenegociar()`. Comparação direta com `<= 1` espalhada pelo código é
+   * como a quinta cópia da regra nasce.
+   */
   preco: number;
-  /** Q6 · concorrentes majoritariamente fora do Simples: 1 sim · 0 não */
+  /**
+   * Q6 · concorrentes majoritariamente fora do Simples: 1 sim · 0 não.
+   *
+   * VARIÁVEL DE PESQUISA, NÃO DE DECISÃO — opção B, 04/12/2026. Medido em
+   * 25.200 casos: variar `conc` muda 0,00% das saídas S1–S5. Ela alimenta
+   * apenas o selo `prioridade`, que ordena a fila de trabalho da carteira e não
+   * é a recomendação.
+   */
   conc: number;
   /** Q7 · faixa de faturamento (não entra na conta, dimensiona o honorário) */
   faturamento?: string;
-  /** Q8 · cliente já exigiu crédito integral: 1 sim · 0 não */
+  /**
+   * Q8 · cliente já exigiu crédito integral: 1 sim · 0 não.
+   *
+   * VARIÁVEL DE PESQUISA, como `conc`: 0,00% de efeito na saída. O efeito dela
+   * é no selo `prioridade`, e ali é TOTAL — `exig = 1` liga o selo em 100% dos
+   * casos, por construção (`prioridade = r.exig === 1 || …`). Vale saber disso
+   * ao ler a fila: ela é uma chave de ordenação, não um sinal de que a conta
+   * fecha.
+   */
   exig: number;
+}
+
+/**
+ * A ÚNICA LEITURA DA ESCALA DE PREÇO.
+ *
+ * Existe para a divisa morar num lugar só. Antes da M5 havia três leituras de
+ * `preco <= 1` espalhadas — duas em `lib/motor.ts` e uma em `lib/laudo.ts` —, e
+ * a quarta cópia nasce no dia em que alguém precisa da regra e não encontra
+ * esta função.
+ *
+ * `>= 2` e não `> 1` por legibilidade: é a forma em que a divisa está escrita
+ * em todos os comentários que a explicam.
+ */
+export function podeRenegociar(r: Pick<Respostas, "preco">): boolean {
+  return Number(r.preco) >= 2;
+}
+
+/**
+ * OS DOIS RÓTULOS QUE A ESCALA DE FATO TEM.
+ *
+ * Os formulários e o laudo liam quatro rótulos ("tem poder de preço", "com
+ * esforço", "contratos travados", "não, o mercado define") para duas respostas
+ * possíveis. Imprimir quatro nomes para dois estados é dizer ao contador que a
+ * escolha dele entre o 3 e o 2 significou algo — e ela não significou nada.
+ *
+ * Os valores gravados são 2 e 1, no meio de cada lado da divisa: se um dia a
+ * leitura mudar, o valor do meio é o que menos depende de qual extremo a nova
+ * regra escolher.
+ */
+export const OPCOES_PRECO: { rotulo: string; valor: number }[] = [
+  { rotulo: "Consegue renegociar, com esforço", valor: 2 },
+  { rotulo: "Não — preço travado ou definido pelo mercado", valor: 1 },
+];
+
+/** o rótulo de um valor gravado, inclusive dos antigos 0 e 3 */
+export function rotuloPreco(preco: number | null | undefined): string {
+  if (preco == null) return "—";
+  return podeRenegociar({ preco }) ? OPCOES_PRECO[0].rotulo : OPCOES_PRECO[1].rotulo;
 }
 
 export interface Parametros {
@@ -1116,7 +1194,7 @@ export function decidir(r: Respostas, p: Parametros = PARAMETROS_2027): Resultad
       `Repasse necessário de ${pct(re)} no preço. Descontado o crédito que o próprio reajuste gera ` +
       `para o comprador, ele sente ${pct(reLiquido)} — ainda acima do ganho de ${pct(fc)} que teria. ` +
       "A conta não fecha para nenhum dos dois lados.";
-  } else if (r.preco <= 1 && cl > absorcaoMax * (1 + EPS)) {
+  } else if (!podeRenegociar(r) && cl > absorcaoMax * (1 + EPS)) {
     // A conta fecha, a negociação não, e o custo de simplesmente engolir é
     // grande demais. Preparar a janela seguinte.
     saida = "S2";
@@ -1124,7 +1202,7 @@ export function decidir(r: Respostas, p: Parametros = PARAMETROS_2027): Resultad
       `Sem poder de renegociar preço, o cenário realista é absorver ${pct(cl, 2)} da receita — ` +
       `acima do teto de ${pct(absorcaoMax, 2)} que este laudo trata como absorvível. ` +
       "A conta fecha, a negociação não acontece a tempo desta janela.";
-  } else if (r.preco <= 1) {
+  } else if (!podeRenegociar(r)) {
     /**
      * ═══════════════════════════════════════════════════════════════════════
      * C8 — O VETO DO `preco` DEIXOU DE SER ABSOLUTO (05/08/2026).
@@ -1207,8 +1285,15 @@ export function decidir(r: Respostas, p: Parametros = PARAMETROS_2027): Resultad
       "a decisão é do empresário, com os dois cenários à vista.";
   }
 
-  // Prioridade é um SELO, não uma saída: uma empresa pode ser prioridade
-  // e ainda assim receber "não optar". Descoberta da validação de 22/07.
+  /**
+   * Prioridade é um SELO, não uma saída: uma empresa pode ser prioridade e
+   * ainda assim receber "não optar". Descoberta da validação de 22/07.
+   *
+   * É O ÚNICO LUGAR ONDE `conc` E `exig` ENTRAM — e é por isso que elas são
+   * variáveis de pesquisa e não de decisão (opção B). Medido em 25.200 casos:
+   * nenhuma das duas muda a saída S1–S5. O que elas mudam é a ordem da fila de
+   * trabalho, e `exig = 1` liga o selo sozinho, em 100% dos casos.
+   */
   const prioridade = r.exig === 1 || (r.conc === 1 && rq > 0.7);
 
   /* a folga é medida na MESMA escala da decisão: sobre o repasse líquido. É ela

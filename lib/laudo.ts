@@ -22,6 +22,8 @@ import {
   type AlertaFatorR,
   type DetalheQual,
   type DetalheCred,
+  podeRenegociar,
+  rotuloPreco,
 } from "./motor";
 
 export interface AnaliseGravada {
@@ -182,8 +184,12 @@ export function premissasEmTexto(r: Record<string, number> | null): string[] {
   if (r.qual != null) linhas.push(`Clientes PJ que aproveitam crédito: ${FAIXA_LABEL[String(r.qual)] ?? pct(r.qual)}`);
   if (r.cred != null) linhas.push(`Compras que geram crédito: ${FAIXA_LABEL[String(r.cred)] ?? pct(r.cred)} da receita`);
   if (r.preco != null) {
-    const p = ["não, o mercado define", "contratos travados", "com esforço", "tem poder de preço"][r.preco] ?? "—";
-    linhas.push(`Poder de renegociação de preço: ${p}`);
+    /* `rotuloPreco` e não a tabela de quatro nomes que estava aqui: a escala
+       tem dois estados, e imprimir quatro rótulos afirmava ao leitor que a
+       escolha entre o 3 e o 2 significou algo. Ela não significou nada — medido
+       em 25.200 casos. A função também traduz os valores ANTIGOS (0 e 3) das
+       análises já emitidas, que continuam gravadas na escala de quatro. */
+    linhas.push(`Poder de renegociação de preço: ${rotuloPreco(Number(r.preco))}`);
   }
   if (r.exig === 1) linhas.push("Cliente PJ já sinalizou que exigirá crédito integral em 2027");
   return linhas;
@@ -387,7 +393,9 @@ export function pressaoDoLaudo(a: AnaliseGravada): BlocoPressao | null {
     );
   }
 
-  if (a.respostas?.preco != null && Number(a.respostas.preco) <= 1) {
+  /* `podeRenegociar` e não `<= 1` à mão: a divisa mora em lib/motor.ts. Esta
+     era a segunda das TRÊS cópias que a trava da M5 encontrou. */
+  if (a.respostas?.preco != null && !podeRenegociar({ preco: Number(a.respostas.preco) })) {
     avisos.push(
       "A empresa declarou não ter poder de renegociar preço. Nesse caso o cenário realista não é o " +
         "repasse: é a absorção do custo abaixo. Some a isso a pressão do cliente, que passa a saber " +
@@ -442,7 +450,9 @@ export interface BlocoAbsorcao {
 export function absorcaoDoLaudo(a: AnaliseGravada): BlocoAbsorcao | null {
   const p = a.parametros ?? {};
   const preco = a.respostas?.preco;
-  if (preco == null || Number(preco) > 1) return null;
+  /* a terceira cópia. `> 1` é a negação de `<= 1`, escrita de outro jeito —
+     duas formas da mesma regra no mesmo arquivo é como elas divergem. */
+  if (preco == null || podeRenegociar({ preco: Number(preco) })) return null;
   if (a.cl == null || a.fc == null || a.rq == null) return null;
   const cl = Number(a.cl), fc = Number(a.fc), rq = Number(a.rq);
   if (!(cl > 0) || !(fc > 0)) return null;
@@ -740,8 +750,14 @@ export function premissasComOrigem(a: AnaliseGravada): PremissaImpressa[] {
     linhas.push({ pergunta: "Folha sobre o faturamento", resposta: pct(r.folha), origem: o("folha") });
   }
   if (r.preco != null) {
-    const t = ["não, o mercado define", "contratos travados", "com esforço", "tem poder de preço"][r.preco] ?? "—";
-    linhas.push({ pergunta: "Poder de renegociar preço com o cliente empresa", resposta: t, origem: o("preco") });
+    /* a SEGUNDA tabela de quatro rótulos deste arquivo — eu consertei a de
+       cima e esta passou, porque estão em funções diferentes. Foi a trava da
+       M5 que a encontrou. */
+    linhas.push({
+      pergunta: "Poder de renegociar preço com o cliente empresa",
+      resposta: rotuloPreco(Number(r.preco)),
+      origem: o("preco"),
+    });
   }
   if (r.conc != null) {
     linhas.push({

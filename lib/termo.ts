@@ -41,7 +41,7 @@
  * virar o destaque, o papel passa a parecer que quem decidiu foi o contador —
  * o oposto do objetivo. Ver a ordem em `components/FolhaTermo.tsx`.
  */
-import { ehOptar, pct, moeda, SAIDAS, type Saida } from "./motor";
+import { podeRenegociar, ehOptar, pct, moeda, SAIDAS, type Saida } from "./motor";
 import {
   condicoesDeValidade, pressaoDoLaudo, absorcaoDoLaudo, type AnaliseGravada,
 } from "./laudo";
@@ -159,7 +159,9 @@ export function pontosAObservar(a: AnaliseGravada): string[] {
   const r = a.respostas ?? {};
 
   /* PODER COMERCIAL — só quando ele é o fator que decide */
-  if (r.preco != null && Number(r.preco) <= 1) {
+  /* `podeRenegociar` e não `<= 1`: era a QUARTA cópia da divisa, e num
+     documento que o empresário assina. Ver lib/motor.ts. */
+  if (r.preco != null && !podeRenegociar({ preco: Number(r.preco) })) {
     pontos.push(
       "O poder de renegociar preço foi declarado como baixo ou inexistente. É a premissa mais " +
         "frágil desta análise: se o preço não subir, quem absorve o custo é a empresa."

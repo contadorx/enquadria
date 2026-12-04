@@ -109,6 +109,45 @@ function ok(nome, condicao, detalhe) {
 }
 let _secAtual = null, _secT0 = 0;
 const tempos = [];
+/**
+ * TIRA OS COMENTÁRIOS DE UM FONTE, DE VERDADE.
+ *
+ * NASCEU DE TRÊS TROPEÇOS NA MESMA SEMANA, todos meus. Varreduras de
+ * código-fonte que acusam o comentário que explica a remoção:
+ *
+ *   · a trava das datas do site (04/12), que perdoava data errada porque a
+ *     norma era citada 180 caracteres adiante;
+ *   · a trava do paywall (04/12), que não via as strings de HTML;
+ *   · a trava da escala de preço (04/12), que acusou o meu próprio comentário
+ *     listando os quatro rótulos antigos.
+ *
+ * As duas primeiras tentativas usaram `filter` por PREFIXO de linha — e isso
+ * falha exatamente no caso comum: comentário de bloco com várias linhas, em que
+ * só a primeira começa com o marcador. A linha "travados" (1) e "não, o mercado
+ * define" (0)" não começa com nada.
+ *
+ * Aqui os blocos saem inteiros. Não é um parser — string contendo `/*` dentro
+ * de código quebraria —, e por isso o uso é um só: procurar texto em fonte que
+ * eu mesmo escrevi. Para qualquer coisa além disso, um parser de verdade.
+ *
+ * A NUMERAÇÃO DE LINHA É PRESERVADA, e isso foi o quarto tropeço do mesmo dia.
+ * A primeira versão trocava cada bloco por UM espaço, colapsando um comentário
+ * de doze linhas numa. A trava do paywall varre por linha e reporta o número;
+ * com o colapso, ela acusou a sabotagem certa no ARQUIVO certo e na linha 40
+ * em vez da 58. Trava que mente o lugar manda a pessoa procurar defeito onde
+ * não há — e eu só vi porque fui conferir a sabotagem depois de mexer.
+ *
+ * Cada bloco é substituído pelos seus próprios `\n`, então a linha N de dentro
+ * continua sendo a linha N de fora.
+ */
+function semComentarios(fonte) {
+  const vazio = (m) => m.replace(/[^\n]/g, " ");
+  return fonte
+    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, vazio)  // {/* JSX */}
+    .replace(/\/\*[\s\S]*?\*\//g, vazio)            // /* bloco */
+    .replace(/^(\s*)\/\/.*$/gm, "$1");               // // linha
+}
+
 function secao(t) {
   if (_secAtual) tempos.push([_secAtual, Date.now() - _secT0]);
   _secAtual = t; _secT0 = Date.now();
@@ -1657,11 +1696,32 @@ secao("Primeiro acesso da empresa: a aba certa e a instrução certa");
      representativo da faixa, não medida — "92%" fingiria precisão */
   ok("...e a equivalência é declarada, não calculada do valor",
      !/Math\.round\(v \* 100\)/.test(formOpcoes));
-  /* "sim"/"não" valem 1 e 0, "com esforço" vale 2: mostrar percentual ali
-     seria pior do que não mostrar nada */
+  /* "sim"/"não" valem 1 e 0: mostrar percentual ali seria pior do que não
+     mostrar nada */
   ok("...e as perguntas que não são percentuais continuam sem número",
-     /\["sim", 1\], \["não", 0\]/.test(formOpcoes) &&
-     /\["com esforço", 2\]/.test(formOpcoes));
+     /\["sim", 1\], \["não", 0\]/.test(formOpcoes));
+  /**
+   * A ESCALA DE PREÇO VEM DO MOTOR, não escrita na tela — M5, 04/12/2026.
+   *
+   * O formulário tinha os quatro rótulos literais ("tem poder de preço",
+   * "com esforço", "contratos travados", "não, o mercado define"), e esta
+   * trava os cravava. Medido em 25.200 casos: 3 e 2 dão a MESMA saída em 100%
+   * dos casos, 1 e 0 também. O contador escolhia entre quatro e o cálculo lia
+   * duas — e a escolha ia gravada na análise como se fosse premissa.
+   *
+   * Agora as opções saem de `OPCOES_PRECO`, em lib/motor.ts, onde a divisa
+   * mora. A trava passou a exigir isso: rótulo de preço escrito à mão na tela é
+   * como a quinta cópia da escala nasce.
+   */
+  /* `semComentarios` e não filtro por prefixo de linha: a primeira versão desta
+     trava acusou o COMENTÁRIO que eu havia escrito logo acima das opções, onde
+     cito os quatro rótulos antigos para explicar por que saíram. Ver o cabeçalho
+     da função — é o terceiro tropeço desse tipo na mesma semana. */
+  const formSemC = semComentarios(formOpcoes);
+  ok("as opções de preço vêm de OPCOES_PRECO, e não escritas na tela",
+     /opcoes=\{OPCOES_PRECO\.map/.test(formSemC) &&
+     !/tem poder de preço/.test(formSemC) &&
+     !/o mercado define/.test(formSemC));
 
   ok("a razão social não é mais cortada na fila",
      !/truncate text-\[13\.5px\] font-semibold/.test(cock) &&
@@ -2189,6 +2249,130 @@ ok(`tratar pelo anexo do cadastro TROCA a decisão em ${divergem.length} cenári
    divergem.length >= 1 && divergem.includes("G12"), divergem);
 ok("G10 (um anexo a 100%) devolve o mesmo do caminho antigo",
    motor.dDASsegregado([{ anexo: 1, share: 1 }], 1200000).das === motor.dDASefetivo(1, 1200000).das);
+
+/* ========== 4d. A ESCALA DE PREÇO E AS CATEGÓRICAS — M5 ================ */
+/**
+ * O PLANO AFIRMAVA TRÊS COISAS. Aqui elas são medidas, e o que a medida mostra
+ * fica cravado — porque é a medida que autoriza reduzir a escala, e uma medida
+ * que ninguém refaz é só uma frase antiga.
+ *
+ * Medido em 25.200 casos, 04/12/2026:
+ *
+ *     preco 0 vs 1   →   0,00% das saídas diferem
+ *     preco 2 vs 3   →   0,00%
+ *     preco 1 vs 2   →  28,89%   ← a única divisa que a árvore lê
+ *     conc 0 vs 1    →   0,00% na saída  ·  13,33% no selo prioridade
+ *     exig 0 vs 1    →   0,00% na saída  ·  100%   no selo prioridade
+ *
+ * O plano dizia que `preco` responde por 15% das trocas de saída; a medição a
+ * 11,3% dá 28,89%. A divisa importa MAIS do que ele supunha, e os dois bits de
+ * ruído ao lado dela importavam zero.
+ *
+ * A grade é reduzida no modo rápido pelos mesmos motivos da 4b, mantendo `das`
+ * variando — foi o congelamento dele que produziu a medição falsa da M1.
+ */
+secao("A escala de preço tem uma divisa, e as categóricas estão fora da árvore");
+{
+  const B2B = amostra([.2, .45, .6, .75, .85, .95], 3);
+  const QUAL = amostra([.1, .35, .6, .8, .95], 3);
+  const CRED = amostra([0, .2, .35, .5, .65], 3);
+  const FOLHA = amostra([.1, .2, .28, .36], 2);
+  const RBT = amostra([360000, 1200000, 1800000, 2400000, 3000000, 3600000], 3);
+  const DAS = amostra([.010, .013679, .018449, .022819, .025104, .030386, .0365], 4);
+
+  let n = 0;
+  const dif = { "0vs1": 0, "2vs3": 0, "1vs2": 0 };
+  const saidaCE = { conc: 0, exig: 0 };
+  const prioCE = { conc: 0, exig: 0 };
+
+  for (const b2b of B2B) for (const qual of QUAL) for (const cred of CRED)
+  for (const folha of FOLHA) for (const rbt12 of RBT) for (const das of DAS) {
+    const p = { ...motor.PARAMETROS_2027, das, rbt12 };
+    const base = { b2b, qual, cred, folha, conc: 1, exig: 0 };
+    const s = (preco) => motor.decidir({ ...base, preco }, p).saida;
+    n++;
+    if (s(0) !== s(1)) dif["0vs1"]++;
+    if (s(2) !== s(3)) dif["2vs3"]++;
+    if (s(1) !== s(2)) dif["1vs2"]++;
+
+    const r0 = { b2b, qual, cred, folha, preco: 2, conc: 0, exig: 0 };
+    const d0 = motor.decidir(r0, p);
+    for (const k of ["conc", "exig"]) {
+      const d1 = motor.decidir({ ...r0, [k]: 1 }, p);
+      if (d1.saida !== d0.saida) saidaCE[k]++;
+      if (d1.prioridade !== d0.prioridade) prioCE[k]++;
+    }
+  }
+
+  /* ── a escala: os dois bits de ruído ──────────────────────────────────── */
+  ok(`preco 0 e 1 dão a MESMA saída em todos os ${n} casos`, dif["0vs1"] === 0, dif["0vs1"]);
+  ok("preco 2 e 3 também", dif["2vs3"] === 0, dif["2vs3"]);
+  /* e a divisa tem de IMPORTAR — sem isto, zerar os três passaria verde e a
+     entrada inteira seria ruído sem ninguém notar */
+  ok(`...e a divisa 1 vs 2 troca a saída em ${((100 * dif["1vs2"]) / n).toFixed(2)}% dos casos`,
+     dif["1vs2"] / n > 0.1, dif["1vs2"] / n);
+
+  /* ── as categóricas: fora da árvore, dentro do selo ───────────────────── */
+  ok("variar `conc` NÃO muda nenhuma saída S1–S5", saidaCE.conc === 0, saidaCE.conc);
+  ok("variar `exig` NÃO muda nenhuma saída S1–S5", saidaCE.exig === 0, saidaCE.exig);
+  /**
+   * E O OUTRO LADO DA MESMA MOEDA, que o plano não dizia: elas não são inertes.
+   * As duas alimentam o selo `prioridade`, que ordena a fila de trabalho da
+   * carteira. Cravar só "não mudam a saída" deixaria alguém concluir que dá
+   * para apagá-las — e apagar levaria embora a ordenação da fila.
+   */
+  ok(`...mas conc muda o selo prioridade em ${((100 * prioCE.conc) / n).toFixed(2)}% dos casos`,
+     prioCE.conc > 0, prioCE.conc);
+  ok(`...e exig liga o selo em ${((100 * prioCE.exig) / n).toFixed(0)}% — sozinha, por construção`,
+     prioCE.exig === n, { prioCE: prioCE.exig, n });
+
+  /* ── a divisa mora num lugar só ───────────────────────────────────────── */
+  /**
+   * A DIVISA MORA NUM LUGAR SÓ — e a primeira versão desta trava, que olhava
+   * apenas `lib/motor.ts`, achou zero leituras e me deu verde.
+   *
+   * O padrão estava errado (`preco <= 1`, quando o código é
+   * `Number(r.preco) >= 2`) e o alcance também. Ao corrigir os dois, apareceram
+   * TRÊS cópias da regra, não uma: duas em `lib/laudo.ts` — uma como `<= 1` e
+   * outra como `> 1`, que é a negação escrita de outro jeito. Duas formas da
+   * mesma regra no mesmo arquivo é precisamente como elas divergem.
+   *
+   * A varredura agora cobre todo o lib/ e casa qualquer comparação com o
+   * número da divisa, venha `r.preco`, `a.respostas.preco` ou `preco` solto.
+   */
+  {
+    const COMPARA = /\bpreco\s*\)?\s*(<=|>=|<|>)\s*[12]\b/g;
+    const achados = [];
+    for (const arq of fs.readdirSync(path.join(RAIZ, "lib")).filter((f) => f.endsWith(".ts"))) {
+      const fonte = semComentarios(fs.readFileSync(path.join(RAIZ, "lib", arq), "utf8"));
+      for (const m of fonte.match(COMPARA) || []) achados.push(`${arq}: ${m.trim()}`);
+    }
+    ok("a divisa de preço é comparada num lugar só, dentro de podeRenegociar()",
+       achados.length === 1 && achados[0].startsWith("motor.ts"), achados);
+    const motorSrc = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/motor.ts"), "utf8"));
+    ok("...e `podeRenegociar` é exportada, para os outros módulos não recriarem a regra",
+       /export function podeRenegociar/.test(motorSrc));
+    const laudoSrc = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/laudo.ts"), "utf8"));
+    ok("o laudo imprime o rótulo pela função, não por tabela de quatro nomes",
+       /rotuloPreco\(/.test(laudoSrc) && !/tem poder de preço/.test(laudoSrc));
+    ok("...e lê a divisa pela função também", /podeRenegociar\(/.test(laudoSrc));
+  }
+
+  /* ── e a coleta pergunta duas, não quatro ─────────────────────────────── */
+  {
+    const col = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/coleta.ts"), "utf8"));
+    const i = col.indexOf('chave: "preco"');
+    /* o recorte vai até o FECHO DO ARRAY (`],`) e não até o primeiro `},`, que
+       é o fecho da primeira OPÇÃO — a primeira versão pegava uma opção só e
+       contava 1 onde há 2. */
+    const bloco = col.slice(i, col.indexOf("],", col.indexOf("opcoes:", i)));
+    const quantas = (bloco.match(/valor:\s*\d/g) || []).length;
+    ok("a coleta com o cliente oferece DUAS alternativas de preço", quantas === 2, quantas);
+    ok("...e os valores gravados são 2 e 1, no meio de cada lado da divisa",
+       /valor:\s*2/.test(bloco) && /valor:\s*1/.test(bloco) &&
+       !/valor:\s*3/.test(bloco) && !/valor:\s*0/.test(bloco), bloco.slice(-160));
+  }
+}
 
 /* ============ 4c. A PROPRIEDADE DA SEGREGAÇÃO, VARRIDA ================= */
 /**
@@ -3106,8 +3290,10 @@ secao("A frase do produto é uma só");
       /* linha a linha, para o achado dizer ONDE — e para comentário que
          explica a remoção não contar como gate. O marcador é o código, não a
          palavra: `status: 402` e as chamadas, não a prosa sobre elas. */
-      src.split("\n").forEach((l, i) => {
-        if (/^\s*(\/\/|\*|\/\*)/.test(l)) return;
+      /* `semComentarios` preserva a numeração de linha de propósito — ver o
+         cabeçalho dele. Sem isso esta trava aponta a linha errada, o que já
+         aconteceu: acusou na 40 uma sabotagem que estava na 58. */
+      semComentarios(src).split("\n").forEach((l, i) => {
         if (/\bsituacaoPlano\s*\(|bloqueado_por_plano|status:\s*402/.test(l))
           comGate.push(`${path.relative(RAIZ, f)}:${i + 1}`);
       });

@@ -12,7 +12,7 @@ ok    suíte cnpj (47 asserções)
 ok    suíte cobranca (15 asserções)
 ok    suíte cobranca-fonte (28 asserções)
 ok    suíte cockpit (43 asserções)
-ok    suíte coleta (42 asserções)
+ok    suíte coleta (44 asserções)
 ok    suíte curso (9 asserções)
 ok    suíte deriva (45 asserções)
 ok    suíte documento (20 asserções)
@@ -286,6 +286,7 @@ ok    ...e exige a frase digitada e a conta declarada de demonstração
 ok    as opções qualitativas dizem quanto valem
 ok    ...e a equivalência é declarada, não calculada do valor
 ok    ...e as perguntas que não são percentuais continuam sem número
+ok    as opções de preço vêm de OPCOES_PRECO, e não escritas na tela
 ok    a razão social não é mais cortada na fila
 ok    premissa estimada vira TAREFA numerada, não só aviso de estado
 ok    empresa sem análise nenhuma também recebe instrução
@@ -402,6 +403,21 @@ ok    G12 dDAS ponderado = 3.039%
 ok    G12 saída segregada S3 · pelo cadastro S1
 ok    tratar pelo anexo do cadastro TROCA a decisão em 1 cenário(s)
 ok    G10 (um anexo a 100%) devolve o mesmo do caminho antigo
+
+── A escala de preço tem uma divisa, e as categóricas estão fora da árvore 
+ok    preco 0 e 1 dão a MESMA saída em todos os 25200 casos
+ok    preco 2 e 3 também
+ok    ...e a divisa 1 vs 2 troca a saída em 28.89% dos casos
+ok    variar `conc` NÃO muda nenhuma saída S1–S5
+ok    variar `exig` NÃO muda nenhuma saída S1–S5
+ok    ...mas conc muda o selo prioridade em 13.33% dos casos
+ok    ...e exig liga o selo em 100% — sozinha, por construção
+ok    a divisa de preço é comparada num lugar só, dentro de podeRenegociar()
+ok    ...e `podeRenegociar` é exportada, para os outros módulos não recriarem a regra
+ok    o laudo imprime o rótulo pela função, não por tabela de quatro nomes
+ok    ...e lê a divisa pela função também
+ok    a coleta com o cliente oferece DUAS alternativas de preço
+ok    ...e os valores gravados são 2 e 1, no meio de cada lado da divisa
 
 ── Tratar empresa mista pelo anexo do cadastro (varredura) ─────
 ok    segregar contra cadastro troca a decisão em 713 de 6480 casos (11.00%)
@@ -525,4 +541,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 445 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 459 verificações automáticas · 2 pendência(s) de ambiente
