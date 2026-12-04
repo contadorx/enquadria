@@ -480,6 +480,27 @@ export interface EstudoAbertura {
   estavel: boolean;
   /** os três eixos varridos — M4. Eixo com `viradas` vazio é estável, não ausente. */
   viradas: EixoDeVirada[];
+  /**
+   * A CONTA EM SEIS PASSOS, CONGELADA NA EMISSÃO — e este campo é o conserto de
+   * um defeito que eu mesmo introduzi uma hora antes, no commit do T2.
+   *
+   * A folha calculava `memoriaDaAbertura(estudo.entrada)` na hora de renderizar.
+   * Funciona hoje e quebra no primeiro dia em que o motor mudar: um estudo
+   * emitido em dezembro, reaberto depois de a alíquota ou a tabela mudarem,
+   * imprimiria a CONCLUSÃO congelada ao lado de uma SUBSTITUIÇÃO recalculada —
+   * e a conta deixaria de fechar com o resultado, justamente na seção que
+   * existe para ser refeita no papel.
+   *
+   * É o mesmo defeito que `lib/termo.ts` descreve ("recalcular metade da
+   * recomendação produz um documento com duas verdades, que escolhe uma por
+   * linha") e que a prop `clausulas` de FolhaTermo corrigiu em 05/08. Eu
+   * reintroduzi a forma dele num lugar novo, no mesmo dia em que consertei duas
+   * variantes dele.
+   *
+   * Ausente só nos estudos emitidos antes deste campo; aí a folha recalcula,
+   * que é o melhor disponível.
+   */
+  memoria: PassoCalculo[];
   fator_r: EstudoFatorR;
   alertas: string[];
   /**
@@ -711,6 +732,8 @@ export function estudarAbertura(
     alertas: alertasDeAbertura(e, cenarios, recomendado, decisao),
     decisao,
     viradas: pontosDeVirada(e, premissasBase),
+    /* congelada aqui, não na renderização — ver `memoria` */
+    memoria: memoriaDaAbertura(e, premissasBase),
   };
 }
 

@@ -7,7 +7,6 @@ import {
   ENTRADA_PADRAO,
   conclusaoDaAbertura,
   estudarAbertura,
-  memoriaDaAbertura,
   qualRespondido,
   fraseDaVirada,
   FATOR_R_LIMITE,
@@ -41,9 +40,10 @@ export function EstudoDeAbertura() {
   const [linkCopiado, setLinkCopiado] = useState(false);
 
   const estudo = useMemo(() => estudarAbertura(e), [e]);
-  /* a conta em seis passos, AO VIVO — T2. Mesma função do laudo de carteira,
-     via `memoriaDaAbertura`; vazia quando a premissa decisiva está em branco. */
-  const memoria = useMemo(() => memoriaDaAbertura(e), [e]);
+  /* a conta em seis passos, AO VIVO — T2. Vem do próprio estudo, que já a
+     calcula: na TELA ela é recomputada a cada tecla de propósito, e é o mesmo
+     objeto que vai congelado para o documento na emissão. */
+  const memoria = estudo.memoria;
   const base = estudo.cenarios.find((c) => c.chave === "base");
   const fr = estudo.fator_r;
 

@@ -70,7 +70,10 @@ export function FolhaAbertura({
   /* a conta em seis passos (T2) — a MESMA função do laudo de carteira, para
      não haver duas memórias divergindo. Vazia quando a premissa decisiva está
      em branco: ver `memoriaDaAbertura`. */
-  const memoria = memoriaDaAbertura(e, p);
+  /* CONGELADA no estudo. O fallback é só para os estudos emitidos antes do
+     campo: recalcular ao lado de uma conclusão congelada produz documento com
+     duas verdades. Ver `EstudoAbertura.memoria`. */
+  const memoria = estudo.memoria ?? memoriaDaAbertura(e, p);
   /* A NUMERAÇÃO DAS SEÇÕES PASSOU A SER CALCULADA. Ela era `fr.aplicavel ? "5"
      : "4"` escrito na linha do título — com duas seções opcionais (fator R e
      agora a decisão) isso viraria quatro combinações à mão, e a primeira que

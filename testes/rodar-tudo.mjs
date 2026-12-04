@@ -3851,7 +3851,28 @@ secao("A conta em seis passos, na abertura (T2)");
    */
   const tela = semComentarios(fs.readFileSync(path.join(RAIZ, "components/EstudoDeAbertura.tsx"), "utf8"));
   ok("a tela do estudo mostra a conta passo a passo",
-     /memoriaDaAbertura\(/.test(tela) && /memoria\.map\(/.test(tela));
+     /estudo\.memoria/.test(tela) && /memoria\.map\(/.test(tela));
+
+  /**
+   * A MEMÓRIA VEM CONGELADA DO ESTUDO — conserto de um defeito que eu
+   * introduzi na primeira versão do T2, horas antes.
+   *
+   * A folha calculava `memoriaDaAbertura(estudo.entrada)` ao renderizar. Hoje
+   * dá o mesmo número; no primeiro dia em que o motor mudar, um estudo emitido
+   * em dezembro imprime a CONCLUSÃO congelada ao lado de uma SUBSTITUIÇÃO
+   * recalculada — e a conta para de fechar com o resultado, na seção que existe
+   * para ser refeita no papel.
+   *
+   * É a forma exata do defeito que `lib/termo.ts` descreve e que a prop
+   * `clausulas` corrigiu em 05/08. Eu o reintroduzi num lugar novo no mesmo dia
+   * em que consertei duas variantes dele — por isso a trava, e não só o
+   * conserto.
+   */
+  ok("a folha prefere a memória CONGELADA no estudo",
+     /estudo\.memoria \?\? memoriaDaAbertura/.test(folha), );
+  ok("...e o estudo a congela na emissão",
+     /memoria: memoriaDaAbertura\(e, premissasBase\)/.test(
+       semComentarios(fs.readFileSync(path.join(RAIZ, "lib/abertura.ts"), "utf8"))));
   const iNotaT = tela.indexOf("receita anual projetada");
   const iTabT = tela.indexOf("memoria.map(");
   ok("...com a nota do RBT12 antes dos passos, como no documento",

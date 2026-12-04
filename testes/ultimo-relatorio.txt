@@ -582,6 +582,8 @@ ok    a folha imprime a conta passo a passo
 ok    ...e avisa que o RBT12 ali é receita anual projetada, ANTES da tabela
 ok    ...dizendo que não há doze meses para apurar
 ok    a tela do estudo mostra a conta passo a passo
+ok    a folha prefere a memória CONGELADA no estudo
+ok    ...e o estudo a congela na emissão
 ok    ...com a nota do RBT12 antes dos passos, como no documento
 ok    ...e a tela não recalcula a conta por fora do módulo
 ok    o controle do qual oferece 'Nenhum' — senão a resposta continua inexprimível
@@ -629,4 +631,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 535 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 537 verificações automáticas · 2 pendência(s) de ambiente
