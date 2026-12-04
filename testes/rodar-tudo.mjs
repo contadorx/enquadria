@@ -333,6 +333,172 @@ for (const suite of SUITES) {
        : saida.split("\n").filter(Boolean).slice(-6)));
 }
 
+/* ======== 1a4. O MOTOR SERVIDO É O REGISTRADO — M8 ===================== */
+/**
+ * A seção 5 do projeto promete: "um terceiro recompila a versão, confere o hash
+ * e refaz o cálculo". A promessa só vale se a compilação for determinística, o
+ * hash viajar com o repositório e houver como conferir sem confiar em quem
+ * publicou.
+ *
+ * ESTA SEÇÃO CONFERE AS TRÊS, e a primeira é a que mais escapa: build
+ * "versionado" por data produz hash novo a cada compilação, sem uma linha ter
+ * mudado, e ninguém nota porque o hash *parece* estar funcionando.
+ *
+ * PENDÊNCIA DE AMBIENTE quando não há esbuild — a ferramenta precisa dele em
+ * node_modules, e marcar isso como defeito faria a suíte ficar vermelha em
+ * container sem `npm install`.
+ */
+secao("O motor servido é o registrado (reprodutibilidade, seção 5)");
+{
+  const esb = path.join(RAIZ, "node_modules/.bin/esbuild");
+  const manif = path.join(RAIZ, "motor.manifesto.json");
+  if (!fs.existsSync(esb)) {
+    ambiente("reprodutibilidade do bundle do motor", "node_modules/.bin/esbuild");
+  } else {
+    ok("o manifesto do motor está versionado", fs.existsSync(manif));
+
+    /**
+     * O BUNDLE SERVIDO É LIDO AGORA, antes de qualquer recompilação.
+     *
+     * `--conferir` RECOMPILA e sobrescreve `public/motor/motor.js`. Se a trava
+     * de paridade lesse o arquivo depois disso, ela estaria testando o bundle
+     * recém-compilado — não o que está no disco e vai ao navegador.
+     *
+     * Descobri na sabotagem: adulterei o bundle, recalculei o manifesto para o
+     * hash conferir, e o que acusou foi a recompilação, não a paridade. A
+     * cobertura era completa por transitividade (servido == recompilado, por
+     * hash; recompilado == TypeScript, por paridade), mas a trava de paridade
+     * não afirmava o que o nome dela diz. Agora afirma.
+     */
+    const servidoAntes = fs.existsSync(path.join(RAIZ, "public/motor/motor.js"))
+      ? fs.readFileSync(path.join(RAIZ, "public/motor/motor.js"), "utf8")
+      : null;
+
+    /* 1 · A CONFERÊNCIA FECHA. É o teste de "o arquivo servido é o
+       registrado": recompila e compara com o manifesto do repositório. */
+    const r = spawnSync("node",
+      [path.join(RAIZ, "ferramentas", "empacotar-motor.mjs"), "--conferir"],
+      { encoding: "utf8", cwd: RAIZ, timeout: 120000 });
+    ok("recompilar o motor reproduz o hash registrado", r.status === 0,
+       r.status === 0 ? undefined : ((r.stdout || "") + (r.stderr || "")).split("\n").filter(Boolean).slice(-6));
+
+    const m = JSON.parse(fs.readFileSync(manif, "utf8"));
+
+    /**
+     * 2 · A VERSÃO DO esbuild ESTÁ PINADA, SEM `^`.
+     *
+     * Saída de bundler muda entre versões, inclusive em patch. Com `^0.28.2` no
+     * package.json, um terceiro que rodar `npm install` seis meses depois pega
+     * outra versão e obtém outro hash — e conclui que o motor mudou. A
+     * reprodutibilidade prometida depende desta linha, e ela é fácil de
+     * "arrumar" sem perceber.
+     */
+    const pkg = JSON.parse(fs.readFileSync(path.join(RAIZ, "package.json"), "utf8"));
+    const dec = pkg.devDependencies?.esbuild ?? "";
+    ok("o esbuild está pinado em versão exata, sem ^ nem ~",
+       /^\d+\.\d+\.\d+$/.test(dec), dec);
+    ok("...e o manifesto grava qual versão compilou", m.esbuild === dec, { manifesto: m.esbuild, pkg: dec });
+
+    /**
+     * 3 · O MANIFESTO NÃO PODE TER NADA QUE MUDE SOZINHO dentro do que ele
+     * afirma. `gerado_em` existe para leitura humana e por isso NÃO entra na
+     * comparação — a trava aqui é que a conferência passe duas vezes seguidas,
+     * que é o que prova que a data não está sendo comparada.
+     */
+    const r2 = spawnSync("node",
+      [path.join(RAIZ, "ferramentas", "empacotar-motor.mjs"), "--conferir"],
+      { encoding: "utf8", cwd: RAIZ, timeout: 120000 });
+    ok("a conferência passa DUAS vezes seguidas — a data do manifesto não entra na conta",
+       r2.status === 0);
+
+    /* 4 · o manifesto diz ONDE procurar quando divergir */
+    ok("o manifesto guarda o hash de cada fonte, não só do bundle",
+       m.fontes && Object.keys(m.fontes).length >= 1, Object.keys(m.fontes ?? {}));
+    ok("...e lib/motor.ts está entre elas", "lib/motor.ts" in (m.fontes ?? {}));
+    ok("o hash do bundle tem 64 hexadecimais (sha256)",
+       typeof m.sha256 === "string" && /^[0-9a-f]{64}$/.test(m.sha256), m.sha256?.slice(0, 20));
+
+    /* 5 · o arquivo servido existe e tem o tamanho registrado */
+    const servido = path.join(RAIZ, m.saida ?? "public/motor/motor.js");
+    ok("o bundle servido existe no caminho que o manifesto declara", fs.existsSync(servido), m.saida);
+    if (fs.existsSync(servido)) {
+      ok("...e tem exatamente o tamanho registrado",
+         fs.statSync(servido).size === m.bytes, { disco: fs.statSync(servido).size, manifesto: m.bytes });
+    }
+
+    /**
+     * 6 · O HASH ENTRA NO CARIMBO DA ANÁLISE.
+     *
+     * Sem isto o hash existe e nenhum documento aponta para ele — o terceiro
+     * recompila, obtém um hash e não tem contra o que comparar. É o elo que
+     * torna a promessa da seção 5 verificável em vez de declarada.
+     */
+    const par = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/parametros-analise.ts"), "utf8"));
+    ok("o carimbo da análise grava o hash do motor, além da versão",
+       /motor_sha:\s*motorSha\(\)/.test(par) && /motor:\s*MOTOR_VERSAO/.test(par));
+    const mh = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/motor-hash.ts"), "utf8"));
+    ok("...lendo o manifesto, não de constante gerada (que seria circular)",
+       /readFileSync/.test(mh) && !/export const MOTOR_SHA\s*=/.test(mh));
+    ok("...e sem manifesto a análise ainda sai, com null em vez de recusa",
+       /cache = null/.test(mh) && !/throw/.test(mh));
+
+    /**
+     * 7 · O BUNDLE CALCULA O MESMO QUE O TYPESCRIPT.
+     *
+     * Esta é a trava que fecha a promessa, e a que faltaria se eu tivesse
+     * parado no hash. Hash igual garante que o ARQUIVO é o mesmo; não garante
+     * que o arquivo FUNCIONA. Um bundle que carrega e devolve número diferente
+     * passaria em todas as seis travas acima.
+     *
+     * E é o caso que importa na prática: o bundle é o que vai rodar no
+     * WordPress (trilha W), e a V1 em junho compara as duas stacks exigindo
+     * resultado idêntico campo por campo. Se eles divergirem, é melhor
+     * descobrir aqui do que em junho com o campo rodando.
+     *
+     * Roda num contexto de VM porque o bundle é IIFE com `var EnqMotor` — a
+     * declaração só vira global num contexto de script de verdade. Minha
+     * primeira tentativa usou `new Function`, onde o `var` fica no escopo da
+     * função e `EnqMotor` nunca aparece; o erro parecia defeito do bundle e era
+     * do harness.
+     */
+    {
+      const vm = await import("node:vm");
+      /* o conteúdo lido ANTES do --conferir: é este que o navegador recebe */
+      const src = servidoAntes ?? fs.readFileSync(servido, "utf8");
+      const ctx = vm.createContext({});
+      vm.runInContext(src, ctx);
+      const B = vm.runInContext("EnqMotor", ctx);
+      ok("o bundle expõe EnqMotor com o motor dentro",
+         B && typeof B.decidir === "function" && typeof B.dDASefetivo === "function",
+         B ? Object.keys(B).length : null);
+
+      /* a mesma grade dos cenários, nos dois motores, exigindo saída idêntica */
+      const divergem = [];
+      for (const b2b of [.2, .5, .8, 1]) for (const qual of [.2, .6, 1])
+      for (const cred of [0, .3, .6]) for (const preco of [1, 2])
+      for (const rbt12 of [360000, 1200000, 3000000]) {
+        const r = { b2b, qual, cred, folha: .2, preco, conc: 1, exig: 0 };
+        const das = motor.dDASefetivo(1, rbt12).das;
+        const p = { ...motor.PARAMETROS_2027, das, rbt12 };
+        const ts = motor.decidir(r, p);
+        const bd = B.decidir(r, { ...B.PARAMETROS_2027, das: B.dDASefetivo(1, rbt12).das, rbt12 });
+        if (ts.saida !== bd.saida || Math.abs(ts.folga - bd.folga) > 1e-12) {
+          divergem.push({ b2b, qual, cred, preco, rbt12, ts: ts.saida, bundle: bd.saida });
+        }
+      }
+      ok(`o bundle SERVIDO e o TypeScript dão a MESMA saída nos 216 casos da grade`,
+         divergem.length === 0, divergem.slice(0, 4));
+
+      /* e as constantes que o produto afirma em documento */
+      ok("...e a mesma alíquota de trabalho",
+         B.PARAMETROS_2027.aliquota === motor.PARAMETROS_2027.aliquota,
+         { bundle: B.PARAMETROS_2027.aliquota, ts: motor.PARAMETROS_2027.aliquota });
+      ok("...e o mesmo rqMin, que a Etapa 1 e a abertura também leem",
+         B.PARAMETROS_2027.rqMin === motor.PARAMETROS_2027.rqMin);
+    }
+  }
+}
+
 /* ========= 1a3. SEM NOME NEM CNPJ — a seção 4.3, no código ============== */
 /**
  * O instrumento guarda CASOS de-identificados, não carteira de clientes. Isto

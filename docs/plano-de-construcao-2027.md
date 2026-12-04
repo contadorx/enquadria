@@ -502,12 +502,58 @@ intermitentemente. É a classe de defeito que aparece em produção e não em te
 ✅ o nome é opcional na rota, na tela e no banco; ✅ o documento se identifica
 pelo código quando não há nome; ✅ sete sabotagens conferidas.
 
-### M8 · Bundle reproduzível
-Script de build, hash gravado, e a verificação de que o arquivo servido é o
-registrado. É o que sustenta a reprodutibilidade prometida na seção 5.
+### M8 · Bundle reproduzível · ✅ FEITA em 04/12/2026
 
-*Pronto quando:* um terceiro recompila a versão, confere o hash e refaz o
-cálculo.
+`ferramentas/empacotar-motor.mjs` + `motor.manifesto.json`, ambos versionados.
+O bundle sai em `public/motor/motor.js`: **20.044 bytes, 7,2 KB gzip, 39
+exports**, e roda como IIFE com `EnqMotor` global.
+
+```
+npm run motor            compila e grava o manifesto
+npm run motor:conferir   recompila e COMPARA, sem gravar
+```
+
+**Determinismo medido:** cinco compilações seguidas, um único hash. O que o
+ameaçava, item por item: a versão do esbuild (pinada em `0.28.2`, sem `^`, e
+gravada no manifesto), o sourcemap (desligado — embute caminho absoluto), o
+caminho de entrada (relativo) e a hora (ausente do banner — é o erro clássico
+do build "versionado", que produz hash novo a cada compilação).
+
+**O manifesto guarda o hash de cada fonte, não só do bundle.** Guardar só o do
+bundle responde "mudou?" e não responde "o quê?". E separa as duas causas que
+têm a mesma aparência: trocar de bundler e alterar o cálculo produzem ambos um
+hash diferente, com consequências opostas.
+
+**O hash entra no carimbo da análise** (`parametros.motor_sha`), ao lado de
+`MOTOR_VERSAO`. Os dois, porque respondem perguntas diferentes: a versão diz o
+que mudou de propósito, o hash diz se este é mesmo aquele arquivo. Sem o
+segundo, "refaz o cálculo" da seção 5 não é verificável — o terceiro recompila,
+obtém um hash e não tem contra o que comparar.
+
+Ele é lido do manifesto em tempo de execução, não gerado como constante: uma
+constante no código seria circular (escrever o hash no fonte muda o hash). E
+sem manifesto a análise ainda sai, com `null` — recusar a emissão transformaria
+falha de build em falha de produto, no meio do atendimento.
+
+#### A trava que faltaria se eu tivesse parado no hash
+
+Hash igual garante que o **arquivo** é o mesmo; não garante que ele **funciona**.
+Um bundle que carrega e devolve número diferente passaria em todas as seis
+travas de reprodutibilidade. A sétima roda os dois motores — bundle e
+TypeScript — em 216 casos exigindo saída e folga idênticas.
+
+E ela lê o bundle **antes** do `--conferir`, porque o `--conferir` recompila e
+sobrescreve o arquivo: lendo depois, a trava testaria o bundle recém-compilado e
+não o que vai ao navegador. Descobri na sabotagem — adulterei o bundle,
+recalculei o manifesto para o hash conferir, e o que acusou foi a recompilação.
+A cobertura era completa por transitividade, mas a trava não afirmava o que o
+nome dela dizia.
+
+É também a trava que a **V1** vai usar: ela exige resultado idêntico entre as
+duas stacks, e o bundle é o que vai rodar no WordPress.
+
+*Pronto quando:* ✅ um terceiro recompila (`npm run motor:conferir`), confere o
+hash e refaz o cálculo; ✅ seis sabotagens conferidas.
 
 ---
 

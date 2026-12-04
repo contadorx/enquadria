@@ -36,6 +36,7 @@ import {
   type Respostas,
   type Resultado,
 } from "./motor";
+import { motorSha } from "./motor-hash";
 
 /** a linha de `parametros_exercicio`, como as rotas a leem */
 export interface ParametrosDoExercicio {
@@ -119,6 +120,19 @@ export function calcularEcongelar(e: EntradaParametros): {
     rqMin: base.rqMin,
     absorcaoMax: base.absorcaoMax,
     motor: MOTOR_VERSAO,
+    /**
+     * O HASH DO BUNDLE SERVIDO — M8, 04/12/2026.
+     *
+     * `motor` é a versão escrita à mão e diz o que mudou DE PROPÓSITO.
+     * `motor_sha` é derivado dos bytes e diz se este é mesmo aquele arquivo.
+     * Os dois, porque respondem perguntas diferentes — e sem o segundo o
+     * "refaz o cálculo" da seção 5 não é verificável: o terceiro recompila,
+     * obtém um hash e não tem contra o que comparar.
+     *
+     * `null` quando o manifesto não existe, que é a verdade naquele caso, e não
+     * motivo para recusar a emissão. Ver lib/motor-hash.ts.
+     */
+    motor_sha: motorSha(),
     rbt12: e.rbt12,
     anexo: e.anexo,
     ddas,

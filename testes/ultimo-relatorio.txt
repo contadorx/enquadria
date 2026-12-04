@@ -53,6 +53,25 @@ ok    suíte tabela-2027 (82 asserções)
 ok    suíte termo (128 asserções)
 ok    suíte venda (80 asserções)
 
+── O motor servido é o registrado (reprodutibilidade, seção 5) ─
+ok    o manifesto do motor está versionado
+ok    recompilar o motor reproduz o hash registrado
+ok    o esbuild está pinado em versão exata, sem ^ nem ~
+ok    ...e o manifesto grava qual versão compilou
+ok    a conferência passa DUAS vezes seguidas — a data do manifesto não entra na conta
+ok    o manifesto guarda o hash de cada fonte, não só do bundle
+ok    ...e lib/motor.ts está entre elas
+ok    o hash do bundle tem 64 hexadecimais (sha256)
+ok    o bundle servido existe no caminho que o manifesto declara
+ok    ...e tem exatamente o tamanho registrado
+ok    o carimbo da análise grava o hash do motor, além da versão
+ok    ...lendo o manifesto, não de constante gerada (que seria circular)
+ok    ...e sem manifesto a análise ainda sai, com null em vez de recusa
+ok    o bundle expõe EnqMotor com o motor dentro
+ok    o bundle SERVIDO e o TypeScript dão a MESMA saída nos 216 casos da grade
+ok    ...e a mesma alíquota de trabalho
+ok    ...e o mesmo rqMin, que a Etapa 1 e a abertura também leem
+
 ── Sem nome nem CNPJ — o registro de caso (seção 4.3) ──────────
 ok    a rota não recusa a emissão por falta de nome do negócio
 ok    ...e manda null em vez de string vazia
@@ -562,4 +581,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 476 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 493 verificações automáticas · 2 pendência(s) de ambiente

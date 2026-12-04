@@ -1,0 +1,11 @@
+{
+  "gerado_em": "2026-12-04T10:51:25.338Z",
+  "entrada": "lib/motor.ts",
+  "saida": "public/motor/motor.js",
+  "bytes": 20044,
+  "sha256": "849148b6b9630ffaa878c91cb97abfcca2f94266bcc89065119c78709bb8d298",
+  "esbuild": "0.28.2",
+  "fontes": {
+    "lib/motor.ts": "f1f216d55f24b30b2688cdf3c1c8fbc7ab936e3d1cae2ea91885dd1d30bc8b2c"
+  }
+}
