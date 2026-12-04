@@ -4108,6 +4108,25 @@ secao("A folha do termo da abertura (T4)");
 
   /* 6 — e a interface linka, só na porta do contador */
   ok("o estudo linka o termo", /termo_url/.test(estudo) && /Termo de ci[êe]ncia para assinar/.test(estudo));
+
+  /**
+   * E A TELA DE EMISSÃO TAMBÉM, que é o momento em que o termo importa.
+   *
+   * Ele existia e só era alcançável pela página do estudo emitido, a um clique
+   * de distância. O instante de imprimir o termo é logo depois de emitir, com
+   * quem está abrindo na frente — é o único em que a assinatura acontece sem
+   * remarcar nada.
+   *
+   * O BOTÃO SÓ PODE APARECER COM CÓDIGO: a rota devolve 404 sem ele (estudos
+   * anteriores a 04/12/2026), e botão que cai em 404 é pior que botão nenhum.
+   */
+  const telaEm = semComentarios(fs.readFileSync(path.join(RAIZ, "components/EstudoDeAbertura.tsx"), "utf8"));
+  ok("a caixa de emissão oferece o termo logo depois de emitir",
+     /\/doc\/abertura\/\$\{emitido\.id\}\/termo/.test(telaEm));
+  ok("...e só quando há código, porque sem ele a rota é 404",
+     /emitido\.codigo &&/.test(telaEm));
+  ok("...e o código vem da resposta da emissão, não é inventado",
+     /codigo: j\.codigo \?\? null/.test(telaEm));
   ok("...e o link não aparece na via pública",
      /!publico && dados\.termo_url/.test(estudo));
 }

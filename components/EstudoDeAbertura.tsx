@@ -34,7 +34,10 @@ export function EstudoDeAbertura() {
   const [email, setEmail] = useState("");
   const [emitindo, setEmitindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [emitido, setEmitido] = useState<{ id: string; numero: number } | null>(null);
+  /* o `codigo` entra aqui porque o TERMO depende dele: a rota do termo devolve
+     404 sem código (estudo anterior a 04/12/2026), e oferecer um botão que cai
+     em 404 é pior que não oferecer. Ver app/doc/abertura/[id]/termo. */
+  const [emitido, setEmitido] = useState<{ id: string; numero: number; codigo: string | null } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [avisoEnvio, setAvisoEnvio] = useState<{ ok: boolean; texto: string } | null>(null);
   const [linkCopiado, setLinkCopiado] = useState(false);
@@ -62,12 +65,13 @@ export function EstudoDeAbertura() {
         erro?: string;
         abertura_id?: string;
         numero?: number;
+        codigo?: string | null;
       };
       if (!r.ok || !j.abertura_id) {
         setErro(j.erro ?? "não consegui emitir o estudo");
         return;
       }
-      setEmitido({ id: j.abertura_id, numero: j.numero ?? 0 });
+      setEmitido({ id: j.abertura_id, numero: j.numero ?? 0, codigo: j.codigo ?? null });
     } finally {
       setEmitindo(false);
     }
@@ -500,7 +504,8 @@ export function EstudoDeAbertura() {
               </div>
               <p className="mt-1 text-[12.5px] leading-relaxed text-slate2">
                 Documento numerado, com a sua marca e verificação pública. Abra para salvar em PDF
-                ou copie o link para mandar a quem pediu.
+                ou copie o link para mandar a quem pediu — e, se a decisão for tomada agora, imprima
+                o termo de ciência para assinar na mesa.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <a
@@ -511,6 +516,23 @@ export function EstudoDeAbertura() {
                 >
                   Abrir e baixar em PDF
                 </a>
+                {/* O TERMO, NO MOMENTO EM QUE ELE IMPORTA — 04/12/2026.
+                    Ele existia e só era alcançável pela página do estudo
+                    emitido, a um clique de distância. O momento de imprimir o
+                    termo é AGORA, com quem está abrindo na frente: o estudo
+                    acabou de sair, a conversa está na mesa, e é o único
+                    instante em que a assinatura acontece sem remarcar nada.
+                    Só aparece com código — sem ele a rota é 404. */}
+                {emitido.codigo && (
+                  <a
+                    href={`/doc/abertura/${emitido.id}/termo`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-sm border border-ink px-3.5 py-2 text-[13px] font-semibold text-ink"
+                  >
+                    Termo de ciência para assinar
+                  </a>
+                )}
                 <button
                   // ux-ok: o aviso do envio aparece logo abaixo destes botões
                   onClick={() => void enviar()}

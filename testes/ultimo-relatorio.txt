@@ -623,6 +623,9 @@ ok    a rota do termo exige o código do caso: sem ele é 404, não termo vazio
 ok    ...e lê a mesma linha do estudo, sem tabela própria
 ok    não há porta pública para o termo — documento de assinar sem hash não promete prova
 ok    o estudo linka o termo
+ok    a caixa de emissão oferece o termo logo depois de emitir
+ok    ...e só quando há código, porque sem ele a rota é 404
+ok    ...e o código vem da resposta da emissão, não é inventado
 ok    ...e o link não aparece na via pública
 
 ── A frase do produto é uma só ─────────────────────────────────
@@ -646,4 +649,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 548 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 551 verificações automáticas · 2 pendência(s) de ambiente
