@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { rotuloDoCaso } from "@/lib/caso";
 import { createClient } from "@/lib/supabase-server";
 import { EstudoDeAbertura } from "@/components/EstudoDeAbertura";
 import { faseDaJanela } from "@/lib/janela";
@@ -25,7 +26,10 @@ export default async function Abertura() {
 
   const { data: feitos } = await supabase
     .from("aberturas")
-    .select("id, numero, nome_negocio, responsavel, emitido_em, token")
+    /* `codigo` entra aqui por dois motivos: o nome ficou OPCIONAL na M7 (seção
+       4.3, "registrar sem nome nem CNPJ") e é o código que identifica o caso; e
+       o termo da abertura precisa dele — sem código a rota é 404. */
+    .select("id, numero, nome_negocio, codigo, responsavel, emitido_em, token")
     .order("emitido_em", { ascending: false })
     .limit(20);
 
@@ -56,24 +60,49 @@ export default async function Abertura() {
           </div>
           <div className="divide-y divide-linesoft overflow-hidden rounded border border-line bg-surface">
             {lista.map((a) => (
-              <Link
+              /* A LINHA DEIXOU DE SER UM LINK SÓ — 04/12/2026, e o rótulo
+                 estava quebrado. Ela imprimia `{a.nome_negocio}` cru, e o nome
+                 ficou OPCIONAL na M7: estudo registrado sem nome saía como
+                 "nº 0007 · " e nada depois do ponto. `rotuloDoCaso` existe
+                 desde aquele dia exatamente para isto, e esta superfície não
+                 tinha sido atualizada. */
+              <div
                 key={a.id as string}
-                href={`/doc/abertura/${a.id}`}
-                target="_blank"
-                rel="noreferrer"
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-surface2"
               >
-                <div className="min-w-0">
+                <Link
+                  href={`/doc/abertura/${a.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 flex-1"
+                >
                   <div className="text-[13.5px] font-semibold">
-                    nº {String(a.numero as number).padStart(4, "0")} · {a.nome_negocio as string}
+                    nº {String(a.numero as number).padStart(4, "0")} ·{" "}
+                    {a.codigo
+                      ? rotuloDoCaso(a.codigo as string, a.nome_negocio as string | null)
+                      : ((a.nome_negocio as string | null) ?? "sem nome registrado")}
                   </div>
                   <div className="mt-0.5 font-mono text-[10.5px] text-muted">
                     {a.responsavel ? `${a.responsavel as string} · ` : ""}
                     {new Date(a.emitido_em as string).toLocaleDateString("pt-BR")}
                   </div>
-                </div>
-                <span aria-hidden className="shrink-0 text-muted">→</span>
-              </Link>
+                </Link>
+                {/* o termo alcançável DEPOIS da sessão em que o estudo saiu —
+                    sem isto, quem voltasse amanhã não tinha como imprimi-lo.
+                    Só com código: sem ele a rota é 404. */}
+                {a.codigo ? (
+                  <Link
+                    href={`/doc/abertura/${a.id}/termo`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 rounded-sm border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-slate2 hover:border-ink hover:text-ink"
+                  >
+                    Termo
+                  </Link>
+                ) : (
+                  <span aria-hidden className="shrink-0 text-muted">→</span>
+                )}
+              </div>
             ))}
           </div>
         </div>

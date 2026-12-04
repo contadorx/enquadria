@@ -4127,6 +4127,27 @@ secao("A folha do termo da abertura (T4)");
      /emitido\.codigo &&/.test(telaEm));
   ok("...e o código vem da resposta da emissão, não é inventado",
      /codigo: j\.codigo \?\? null/.test(telaEm));
+
+  /**
+   * E A LISTA DO PAINEL, que é como se alcança o termo DEPOIS da sessão.
+   *
+   * Sem isto, quem emitisse hoje e voltasse amanhã não tinha como imprimir o
+   * termo: ele existia só no caminho lista → estudo → termo, e a linha da lista
+   * nem mostrava que havia termo.
+   *
+   * E O RÓTULO DA LINHA ESTAVA QUEBRADO: imprimia `{a.nome_negocio}` cru, e o
+   * nome ficou OPCIONAL na M7 (seção 4.3). Estudo registrado sem nome saía como
+   * "nº 0007 · " e nada depois do ponto. `rotuloDoCaso` existe desde aquele dia
+   * exatamente para isto, e esta superfície não tinha sido atualizada —
+   * terceira em que a M7 mudou o modelo e a tela ficou atrás.
+   */
+  const painel = semComentarios(fs.readFileSync(path.join(RAIZ, "app/painel/abertura/page.tsx"), "utf8"));
+  ok("a lista do painel identifica o caso por rotuloDoCaso, não por nome cru",
+     /rotuloDoCaso\(/.test(painel) && !/· \{a\.nome_negocio as string\}/.test(painel));
+  ok("...e seleciona o código, senão não teria com que identificar",
+     /nome_negocio, codigo,/.test(painel));
+  ok("...e dá o termo em cada linha que tem código",
+     /\/doc\/abertura\/\$\{a\.id\}\/termo/.test(painel) && /a\.codigo \?/.test(painel));
   ok("...e o link não aparece na via pública",
      /!publico && dados\.termo_url/.test(estudo));
 }
