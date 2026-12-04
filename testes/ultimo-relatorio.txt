@@ -492,16 +492,27 @@ ok    a carteira de exemplo tem as doze empresas que a página anuncia
 ok    TODOS os CNPJs do exemplo passam no dígito verificador
 ok    nenhum deles é o CNPJ de conferência usado nos testes de CNPJ
 
+── Datas do site público (o HTML que os testes não alcançavam) ─
+ok    app/page.tsx tem a string de HTML onde procurar
+ok    app/faq/page.tsx tem a string de HTML onde procurar
+ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
+ok    app/guia/page.tsx tem a string de HTML onde procurar
+ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
+ok    a home diz até quando a janela da abertura corre
+ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
+
 ── A frase do produto é uma só ─────────────────────────────────
-ok    a home lidera pela carteira documentada, não pela triagem
-ok    /como-funciona fala do mesmo produto que a home
-ok    a manchete de home fala da carteira
-ok    a manchete de como-funciona fala da carteira
-ok    a frase canônica menciona a carteira documentada
-ok    o lead diz que a MAIORIA não precisa decidir — a parte que o mercado não vê
+ok    a manchete de home fala da escolha na abertura
+ok    a manchete de como-funciona fala da escolha na abertura
+ok    a manchete da home É a frase canônica, sem variação local
+ok    a frase canônica fala da escolha na abertura
+ok    o lead diz que a escolha pode valer desde o início da atividade — o que muda na abertura
+ok    o lead diz que é gratuito e que é instrumento de pesquisa
 ok    a distinção nomeia a categoria concorrente sem citar marca
+ok    a home diz, no alto, que é gratuita e instrumento de pesquisa
 ok    nenhuma das 53 rotas da API bloqueia por plano
 ok    nenhuma tela do painel oferece plano ou diz que algo é do PRO
+ok    nenhuma página pública vende plano, cobra preço ou marca etapa como PRO
 ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 ── Resultado ───────────────────────────────────────────────────
@@ -511,4 +522,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 435 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 444 verificações automáticas · 2 pendência(s) de ambiente

@@ -57,10 +57,39 @@
  *
  * Nada aqui promete economia, receita ou resultado: o entregável é documento, e
  * quem decide e responde tecnicamente é o contador que assina.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
+ * REESCRITO EM 04/12/2026 — A FRASE SEGUIU O SERVIÇO OUTRA VEZ
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Duas coisas mudaram debaixo desta frase, e as duas são de fato, não de gosto.
+ *
+ * 1. A JANELA DA CARTEIRA FECHOU. A Resolução CGSN 194/2026 prorrogou o prazo
+ *    geral para 30/10/2026, e ele passou. "Saia da janela com a carteira
+ *    inteira documentada" descrevia um trabalho que não cabe mais no
+ *    calendário: quem não decidiu naquela janela decide na próxima, e a
+ *    próxima não tem data publicada.
+ *
+ *    O que continua VIVO é a abertura: a mesma resolução diz que as regras
+ *    gerais de prazo não alcançam quem obteve CNPJ entre 31/10 e 31/12/2026, e
+ *    nesse caso a opção pode valer desde o início da atividade. É a única
+ *    hipótese em que a decisão ainda está em aberto — e é o objeto da pesquisa.
+ *
+ * 2. A FERRAMENTA DEIXOU DE SER VENDIDA. Ela é o instrumento de uma pesquisa
+ *    de mestrado e fica gratuita e aberta até 2033. Uma frase de produto que
+ *    disputa atenção com promessa de serviço mede a coisa errada: quem chega
+ *    precisa entender o que a ferramenta faz E que participar é participar de
+ *    uma pesquisa. Esconder a segunda metade contaminaria a primeira.
+ *
+ * O QUE NÃO MUDOU, e vale dizer porque a tentação era refazer tudo: a
+ * distinção ("simulador calcula uma empresa") segue valendo, as três provas
+ * seguem sendo as que convencem, e a regra de não prometer resultado agora
+ * importa mais, não menos — num instrumento de pesquisa, prometer economia
+ * seria enviesar a resposta que se quer medir.
  */
 
 /** o H1 das páginas públicas e a espinha do `<title>` */
-export const TITULO = "Saia da janela com a carteira inteira documentada";
+export const TITULO = "A escolha de regime na abertura, com a conta na mesa";
 
 /**
  * O parágrafo de apoio. Ele carrega o que a manchete não cabe: que a maioria
@@ -68,13 +97,14 @@ export const TITULO = "Saia da janela com a carteira inteira documentada";
  * justamente a parte que o mercado não enxerga.
  */
 export const LEAD =
-  "De 1º a 30 de setembro de 2026, parte dos seus clientes do Simples precisa decidir sobre " +
-  "IBS e CBS — e a maioria não precisa. O Enquadria separa os dois grupos, calcula a decisão " +
-  "de quem tem uma a tomar e emite o documento dos dois: laudo com a sua marca, memória de " +
-  "cálculo e termo de ciência assinado pelo cliente.";
+  "Quem abre empresa agora escolhe, já no primeiro mês, se vai recolher IBS e CBS dentro do " +
+  "documento único do Simples ou por fora dele — e a escolha pode valer desde o início da " +
+  "atividade. O Enquadria calcula essa decisão com os números do negócio, diz quando ela " +
+  "não existe, e emite o estudo e o termo de ciência que o fundador assina. É gratuito: a " +
+  "ferramenta é o instrumento de uma pesquisa de mestrado e fica aberta até 2033.";
 
 /** onde não cabe frase: menu, assunto de e-mail, muro do plano */
-export const CURTA = "A carteira inteira documentada na janela de IBS/CBS";
+export const CURTA = "A escolha de regime na abertura, calculada e documentada";
 
 /**
  * A DISTINÇÃO, para quando a página tiver espaço para uma linha a mais.
@@ -84,8 +114,9 @@ export const CURTA = "A carteira inteira documentada na janela de IBS/CBS";
  * compara é a CATEGORIA de ferramenta, não um fornecedor.
  */
 export const DISTINCAO =
-  "Simulador calcula uma empresa. O Enquadria abre a sua carteira, diz quais precisam decidir " +
-  "e documenta todas — inclusive as que ficam como estão.";
+  "Simulador devolve um número. O Enquadria diz se a escolha existe, calcula os dois caminhos " +
+  "quando ela existe, e registra por escrito quem decidiu o quê — inclusive quando a decisão " +
+  "é permanecer como está.";
 
 /**
  * As três provas que sustentam a frase, na ordem em que convencem. Usadas nas
@@ -93,18 +124,18 @@ export const DISTINCAO =
  */
 export const PROVAS = [
   {
-    titulo: "Cobre a carteira inteira",
+    titulo: "Diz quando a escolha NÃO existe",
     texto:
-      "Quem precisa decidir recebe laudo completo com memória de cálculo. Quem não precisa recebe laudo curto de permanência, com a mesma numeração e a mesma verificação pública.",
+      "Boa parte dos negócios que abrem não tem decisão a tomar — não vendem a quem aproveita crédito, ou a conta não fecha de nenhum jeito. O estudo registra isso com o número, em vez de deixar a dúvida aberta. Saber que não há escolha também é resposta.",
   },
   {
-    titulo: "Cabe na janela",
+    titulo: "Mostra a conta, não só o resultado",
     texto:
-      "A triagem separa a carteira em segundos e o laudo curto sai sem depender de reunião com o cliente. O trabalho que sobra para você é o das empresas em que há decisão de verdade.",
+      "A memória de cálculo sai em seis passos, com a alíquota usada, a fonte dela e a data. Duas estimativas oficiais divergem em 2,5 pontos, e o estudo apresenta as duas — porque é a faixa do reajuste que o fundador terá de negociar com os clientes dele.",
   },
   {
-    titulo: "Fica registrado",
+    titulo: "Fica registrado, em reais",
     texto:
-      "Cada documento sai numerado, com a marca do escritório e um código que o seu cliente confere sozinho. O termo de ciência registra quem decidiu o quê, e quando.",
+      "O termo de ciência traz os limites em reais, não em percentual: o fundador confere sozinho se a premissa continua valendo, sem precisar refazer conta nenhuma. Ele registra quem decidiu o quê, e quando.",
   },
 ] as const;

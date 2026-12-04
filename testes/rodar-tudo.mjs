@@ -2821,35 +2821,209 @@ secao("A carteira de exemplo é verificável");
    Um contador decide em cinco segundos se aquilo é para ele; sete versões
    significam que nenhuma foi testada. Isto trava a decisão: a manchete das três
    páginas passa a falar da mesma coisa, e o texto vive em lib/proposta-de-valor. */
+/* ============ 1h. AS DATAS DO SITE PÚBLICO ============================= */
+/**
+ * O SITE PUBLICAVA TRÊS DATAS REVOGADAS, e nada aqui olhava para ele.
+ *
+ * Achado em 04/12/2026, na rodada A3. `testes/janela.test.mjs` já proibia as
+ * datas velhas — mas só no que sai de `lib/janela.ts`. As páginas públicas são
+ * HTML portado, uma string gigante por arquivo, com as datas escritas à mão.
+ * Elas ficaram dizendo:
+ *
+ *   "a primeira decisão fecha em 30/09"          → fechou em 30/10 (Res. 194/2026)
+ *   "31/10/2026 · prazo para fixar a alíquota"   → é 15/12/2026
+ *   "30/11/2026 · último dia para cancelar"      → é 20/12/2026
+ *
+ * Vinte e nove ocorrências em quatro páginas, no ar, enquanto o app já estava
+ * certo. É o pior formato possível de defeito: o conserto foi feito, passou nos
+ * testes, e metade do produto continuou errada porque aquela metade não é
+ * TypeScript.
+ *
+ * A trava DERIVA as datas de `lib/janela.ts`, não repete nenhuma. Repetir aqui
+ * criaria a terceira cópia — e a terceira cópia é como as duas primeiras
+ * divergiram.
+ *
+ * O que ela proíbe é a data REVOGADA, com a norma que a revogou ao lado. O que
+ * ela exige é que a página que fala de prazo fale do prazo VIVO: hoje a janela
+ * da abertura, 31/12/2026, que é o único em que ainda se pode decidir.
+ */
+secao("Datas do site público (o HTML que os testes não alcançavam)");
+{
+  const jn = await import(path.join(TMP, "janela.js"));
+  const diaMes = (iso) => {
+    const [, m, d] = iso.split("-");
+    return `${d}/${m}`;
+  };
+
+  /**
+   * A TRAVA PROÍBE A AFIRMAÇÃO, NÃO A DATA — e isso é conserto da própria
+   * trava, feito minutos depois de escrevê-la.
+   *
+   * A primeira versão vetava as strings "30/09", "31/10/2026" e "30/11/2026"
+   * em qualquer lugar. Ela pegou o defeito real, e aí me barrou em duas frases
+   * CERTAS:
+   *
+   *   "30/10/2026 — era 30/09, prorrogado pela Resolução CGSN 194/2026"
+   *   "quem obteve CNPJ a partir de 31/10/2026"
+   *
+   * A primeira é a história, que a página deve contar em vez de esconder: o
+   * contador que leu 30/09 em algum lugar precisa descobrir aqui que mudou. A
+   * segunda é o INÍCIO da janela da abertura, que é 31/10 de verdade — a data
+   * revogada era o prazo da alíquota, não essa.
+   *
+   * Uma trava que proíbe a string obrigaria a página a calar sobre a mudança,
+   * e teria me feito apagar informação correta para ficar verde. Então ela
+   * passou a olhar o CONTEXTO: a data só é defeito quando aparece como prazo
+   * VIVO. Perto dela, dentro da mesma frase, tem de haver ou a marca de
+   * revogação, ou um assunto diferente do que foi revogado.
+   */
+  const PROIBIDAS = [
+    {
+      nome: "30/09 como fechamento da janela",
+      data: /30\/09|30 de setembro/g,
+      /* é defeito quando fala de fechar/prazo e NÃO diz que mudou */
+      viva: (ctx) => /fecha|prazo|janela|último dia|até/i.test(ctx),
+      perdao: (ctx) => /prorrog|revogad|era 30\/09|194\/2026|j[áa] (passou|fechou)/i.test(ctx),
+      agora: () => diaMes(jn.JANELA.fecha),
+    },
+    {
+      nome: "31/10/2026 como prazo da alíquota",
+      data: /31\/10\/2026|31\/10(?!\s*→)/g,
+      viva: (ctx) => /al[íi]quota|refer[êe]ncia|Senado/i.test(ctx),
+      perdao: (ctx) => /prorrog|revogad|194\/2026|abertura|obteve CNPJ/i.test(ctx),
+      agora: () => diaMes(jn.MARCOS.aliquota_ate),
+    },
+    {
+      nome: "30/11/2026 como prazo de cancelamento",
+      data: /30\/11\/2026/g,
+      viva: (ctx) => /cancel/i.test(ctx),
+      perdao: (ctx) => /prorrog|revogad|194\/2026/i.test(ctx),
+      agora: () => diaMes(jn.MARCOS.cancelavel_ate),
+    },
+  ];
+
+  const PUBLICAS = ["app/page.tsx", "app/faq/page.tsx", "app/como-funciona/page.tsx", "app/guia/page.tsx"];
+  const textoDe = (rel) => {
+    const src = fs.readFileSync(path.join(RAIZ, rel), "utf8");
+    const m = src.match(/const HTML = "([\s\S]*?)";\n/);
+    return m ? JSON.parse('"' + m[1] + '"') : "";
+  };
+
+  const sujas = [];
+  for (const rel of PUBLICAS) {
+    const html = textoDe(rel);
+    ok(`${rel} tem a string de HTML onde procurar`, html.length > 500, html.length);
+    for (const r of PROIBIDAS) {
+      r.data.lastIndex = 0;
+      let m;
+      while ((m = r.data.exec(html))) {
+        /**
+         * A FRASE, NÃO UMA JANELA DE CARACTERES — conserto da trava, 04/12/2026,
+         * encontrado por sabotagem.
+         *
+         * A primeira versão olhava 180 caracteres de cada lado. Eu sabotei a
+         * home escrevendo "A janela de opção fecha em 30/09/2026" num <h2> e a
+         * trava PASSOU: o parágrafo seguinte menciona a Resolução 194/2026
+         * legitimamente, caiu dentro dos 180, e o perdão disparou para uma
+         * afirmação que não tinha nada a ver com ele.
+         *
+         * Perdão que atravessa frase é perdão geral: bastaria citar a norma uma
+         * vez na página para liberar qualquer data errada nas redondezas. Agora
+         * o contexto é o nó de texto (entre `>` e `<`), e dentro dele a oração
+         * que contém a data. A marca de revogação tem de estar na MESMA frase
+         * que a data — que é, aliás, o único lugar onde ela ajuda quem lê.
+         */
+        const abre = html.lastIndexOf(">", m.index);
+        const fecha = html.indexOf("<", m.index);
+        const no = html.slice(abre + 1, fecha < 0 ? html.length : fecha);
+        const rel0 = m.index - (abre + 1);
+        /* a oração: até o ponto anterior e o ponto seguinte, dentro do nó */
+        const ini = Math.max(no.lastIndexOf(". ", rel0) + 2, 0);
+        const fimP = no.indexOf(". ", rel0);
+        const frase = no.slice(ini, fimP < 0 ? no.length : fimP + 1);
+
+        if (!r.viva(frase)) continue;
+        if (r.perdao(frase)) continue;
+        sujas.push(`${rel} @${m.index}: ${r.nome} (hoje: ${r.agora()}) — "${frase.replace(/\s+/g, " ").slice(0, 160)}"`);
+      }
+    }
+  }
+  ok("nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026",
+     sujas.length === 0, sujas);
+
+  /* e a página que fala de prazo tem de falar do que está VIVO. Hoje é a
+     abertura: quem obteve CNPJ a partir de 31/10 decide até 31/12. Sem esta
+     metade, passar a varredura seria fácil — bastava apagar toda data. */
+  const home = textoDe("app/page.tsx");
+  ok("a home diz até quando a janela da abertura corre",
+     home.includes(diaMes(jn.MARCOS.abertura_ate)) || home.includes("31/12/2026"),
+     diaMes(jn.MARCOS.abertura_ate));
+  ok("...e diz que na abertura o efeito pode valer desde o início da atividade",
+     /in[íi]cio da atividade/i.test(home));
+}
+
 secao("A frase do produto é uma só");
 {
   const pv = await import(path.join(TMP, "proposta-de-valor.js"));
   const home = fs.readFileSync(path.join(RAIZ, "app/page.tsx"), "utf8");
   const como = fs.readFileSync(path.join(RAIZ, "app/como-funciona/page.tsx"), "utf8");
 
-  ok("a home lidera pela carteira documentada, não pela triagem",
-     /<h1>Saia da janela com a .*carteira inteira documentada/.test(home));
-  /* A manchete de /precos saía daqui. A página foi removida em 04/12/2026
-     (A2) — "Preços" para uma ferramenta gratuita é promessa invertida. As duas
-     páginas públicas que sobram continuam travadas abaixo. */
-  ok("/como-funciona fala do mesmo produto que a home",
-     /<h1>Da carteira inteira ao documento de cada cliente/.test(como));
+  /**
+   * O SUBSTANTIVO DA PROMESSA MUDOU — reescrito em 04/12/2026 (A3).
+   *
+   * Esta trava cravava a palavra "carteira" nas manchetes e a frase "carteira
+   * inteira documentada" no TITULO. Foi a trava certa em 08/08/2026, quando o
+   * defeito era o produto ter SETE proposições de valor e nenhuma testada.
+   *
+   * O que mudou não foi gosto. A Resolução CGSN 194/2026 prorrogou o prazo
+   * geral para 30/10/2026, e ele passou. "Saia da janela com a carteira
+   * inteira documentada" passou a descrever um trabalho que não cabe no
+   * calendário — e o único prazo vivo é o da ABERTURA, que é também o objeto
+   * da pesquisa. A frase seguiu o serviço, como o comentário de
+   * lib/proposta-de-valor.ts já mandava fazer.
+   *
+   * A TRAVA NÃO FOI AFROUXADA, foi reapontada. Ela continua garantindo as duas
+   * coisas que importam, e que são o motivo de ela existir:
+   *
+   *   1. UMA frase, num lugar só. As manchetes das páginas públicas têm de
+   *      derivar do módulo canônico, não nascer escritas na página — foi assim
+   *      que as sete versões apareceram.
+   *   2. Nada promete resultado. Num instrumento de pesquisa isso pesa MAIS,
+   *      não menos: prometer economia enviesaria a resposta que se quer medir.
+   *
+   * E ganhou uma terceira, que a versão de pesquisa exige: a página tem de
+   * dizer que é pesquisa. Esconder isso para a frase ficar mais limpa seria
+   * recrutar participante sem avisar.
+   */
+  const h1De = (txt) => (txt.match(/<h1>(.*?)<\/h1>/) || [])[1] ?? "";
 
-  /* as três manchetes têm de dizer "carteira": é o substantivo da promessa, e
-     é o que estava diferente em cada página */
+  /* o substantivo agora é a ABERTURA, e tem de estar nas duas manchetes */
   for (const [nome, txt] of [["home", home], ["como-funciona", como]]) {
-    const h1 = (txt.match(/<h1>(.*?)<\/h1>/) || [])[1] ?? "";
-    ok(`a manchete de ${nome} fala da carteira`, /carteira/i.test(h1), h1.slice(0, 80));
+    const h1 = h1De(txt);
+    ok(`a manchete de ${nome} fala da escolha na abertura`,
+       /abertura|escolha de regime/i.test(h1), h1.slice(0, 90));
   }
 
-  /* e o texto canônico existe num lugar só, para a oitava versão não nascer
-     escrita direto numa página */
-  ok("a frase canônica menciona a carteira documentada",
-     /carteira inteira documentada/.test(pv.TITULO), pv.TITULO);
-  ok("o lead diz que a MAIORIA não precisa decidir — a parte que o mercado não vê",
-     /maioria não precisa/.test(pv.LEAD));
+  /* a manchete da home tem de ser a canônica, não uma variação local: é o que
+     impede a oitava versão de nascer direto na página. A comparação ignora as
+     tags de destaque que o HTML põe no meio da frase. */
+  const semTag = (s) => s.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").replace(/\.$/, "").trim();
+  ok("a manchete da home É a frase canônica, sem variação local",
+     semTag(h1De(home)) === semTag(pv.TITULO),
+     { pagina: semTag(h1De(home)), canonica: semTag(pv.TITULO) });
+
+  ok("a frase canônica fala da escolha na abertura",
+     /abertura/i.test(pv.TITULO), pv.TITULO);
+  ok("o lead diz que a escolha pode valer desde o início da atividade — o que muda na abertura",
+     /in[íi]cio da atividade/i.test(pv.LEAD));
+  ok("o lead diz que é gratuito e que é instrumento de pesquisa",
+     /gratuit/i.test(pv.LEAD) && /pesquisa/i.test(pv.LEAD), pv.LEAD.slice(-150));
   ok("a distinção nomeia a categoria concorrente sem citar marca",
-     /Simulador calcula uma empresa/.test(pv.DISTINCAO) && !/\b(SAP|Domínio|Alterdata|Contmatic)\b/i.test(pv.DISTINCAO));
+     /Simulador/.test(pv.DISTINCAO) && !/\b(SAP|Domínio|Alterdata|Contmatic)\b/i.test(pv.DISTINCAO));
+
+  /* a home tem de declarar a pesquisa — recrutar sem avisar não é opção */
+  ok("a home diz, no alto, que é gratuita e instrumento de pesquisa",
+     /pesquisa de mestrado/i.test(home) && /[Gg]ratuit/.test(home));
   /**
    * NADA PODE SER BLOQUEADO POR PLANO — invertido em 04/12/2026 (A2).
    *
@@ -2923,6 +3097,41 @@ secao("A frase do produto é uma só");
     varrerTelas(path.join(RAIZ, "components"));
     ok("nenhuma tela do painel oferece plano ou diz que algo é do PRO",
        telas.length === 0, telas);
+
+    /**
+     * E O SITE PÚBLICO TAMBÉM — lacuna da própria trava, fechada em 04/12/2026.
+     *
+     * A versão de ontem (A2) varria `components/` e as rotas da API. Passou
+     * verde, e `/como-funciona` continuou com DOIS selos "PRO" nos passos "Rode
+     * a decisão por empresa" e "Emita laudo e termo" — exatamente as duas
+     * etapas que o protocolo precisa que estejam abertas.
+     *
+     * O motivo da lacuna é o mesmo da trava das datas, logo acima: as páginas
+     * públicas não são componentes React, são uma string de HTML por arquivo.
+     * Varredura escrita para TSX não as vê. Duas travas caíram no mesmo buraco
+     * no mesmo dia, o que sugere que o buraco é o formato, não o descuido.
+     */
+    const PUB = ["app/page.tsx", "app/faq/page.tsx", "app/como-funciona/page.tsx",
+                 "app/guia/page.tsx", "app/curso/page.tsx", "app/reforma/page.tsx"];
+    const vendendo = [];
+    for (const rel of PUB) {
+      const arq = path.join(RAIZ, rel);
+      if (!fs.existsSync(arq)) continue;
+      const m = fs.readFileSync(arq, "utf8").match(/const HTML = "([\s\S]*?)";\n/);
+      if (!m) continue;
+      const html = JSON.parse('"' + m[1] + '"');
+      /* `>PRO<` e não /PRO/: "PRO" solto casaria com palavra em caixa alta no
+         meio de frase. O que interessa é o SELO e o preço. */
+      for (const [re, oque] of [[/>PRO</g, 'selo "PRO"'],
+                                [/plano pago|plano PRO|Ver os planos/gi, "oferta de plano"],
+                                [/R\$\s?47|R\$\s?470/g, "preço do plano"],
+                                [/laudos? de degusta/gi, "cota de degustação"]]) {
+        const n = (html.match(re) || []).length;
+        if (n) vendendo.push(`${rel}: ${n}× ${oque}`);
+      }
+    }
+    ok("nenhuma página pública vende plano, cobra preço ou marca etapa como PRO",
+       vendendo.length === 0, vendendo);
   }
 
   /* nada da proposta de valor pode prometer resultado */
