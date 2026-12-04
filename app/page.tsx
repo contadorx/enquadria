@@ -22,11 +22,11 @@ import { FolhaDoSite } from "@/components/FolhaDoSite";
  */
 export const metadata: Metadata = {
   title: "Enquadria \u2014 saia da janela com a carteira do Simples inteira documentada",
-  description: "De 1\u00ba a 30 de setembro de 2026, parte dos seus clientes do Simples precisa decidir sobre IBS e CBS \u2014 e a maioria n\u00e3o precisa. O Enquadria separa os dois grupos, calcula a decis\u00e3o de quem tem uma a tomar e emite o documento dos dois: laudo com a sua marca, mem\u00f3ria de c\u00e1lculo e termo de ci\u00eancia assinado. Triagem gr\u00e1tis.",
+  description: "Parte dos seus clientes do Simples precisa decidir sobre IBS e CBS \u2014 e a maioria n\u00e3o precisa. A janela geral fechou em 30/10/2026; quem obteve CNPJ a partir de 31/10 decide at\u00e9 31/12/2026. O Enquadria separa os dois grupos, calcula a decis\u00e3o de quem tem uma a tomar e emite o documento dos dois: laudo com a sua marca, mem\u00f3ria de c\u00e1lculo e termo de ci\u00eancia assinado. Triagem gr\u00e1tis.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Enquadria \u2014 saia da janela com a carteira do Simples inteira documentada",
-    description: "De 1\u00ba a 30 de setembro de 2026, parte dos seus clientes do Simples precisa decidir sobre IBS e CBS \u2014 e a maioria n\u00e3o precisa. O Enquadria separa os dois grupos, calcula a decis\u00e3o de quem tem uma a tomar e emite o documento dos dois: laudo com a sua marca, mem\u00f3ria de c\u00e1lculo e termo de ci\u00eancia assinado. Triagem gr\u00e1tis.",
+    description: "Parte dos seus clientes do Simples precisa decidir sobre IBS e CBS \u2014 e a maioria n\u00e3o precisa. A janela geral fechou em 30/10/2026; quem obteve CNPJ a partir de 31/10 decide at\u00e9 31/12/2026. O Enquadria separa os dois grupos, calcula a decis\u00e3o de quem tem uma a tomar e emite o documento dos dois: laudo com a sua marca, mem\u00f3ria de c\u00e1lculo e termo de ci\u00eancia assinado. Triagem gr\u00e1tis.",
     url: "/",
     siteName: "Enquadria",
     locale: "pt_BR",

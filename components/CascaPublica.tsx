@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { APP } from "@/lib/site";
+import { MARCOS, dataDoMarco } from "@/lib/janela";
 import { CascaMenu } from "./CascaMenu";
 import "../app/casca.css";
 
@@ -156,7 +157,8 @@ export function CascaPublica({
                 cenário, quem decide e assina é o contador */}
             <span>
               Estimativa de cenário a partir das premissas informadas. A alíquota de referência de
-              IBS/CBS só é fixada por Resolução do Senado até 31/10/2026 — a decisão e a
+              IBS/CBS só é fixada por Resolução do Senado até {dataDoMarco(MARCOS.aliquota_ate)} — a
+              decisão e a
               responsabilidade técnica são do contador que assina.
             </span>
           </div>

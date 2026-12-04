@@ -69,7 +69,7 @@ export default function Indique() {
       <AbasEscritorio />
       <h1 className="text-[19px] font-bold tracking-tight">Indique um colega</h1>
       <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-        A janela de 30 de setembro vale para a carteira do seu colega também. Quem você
+        A decisão de IBS/CBS vale para a carteira do seu colega também. Quem você
         indicar recebe um convite em nome do Enquadria, dizendo que veio de você — seu
         escritório não vira remetente de propaganda sem você combinar isso.
       </p>

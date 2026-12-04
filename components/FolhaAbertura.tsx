@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
+import { MARCOS, dataDoMarco } from "@/lib/janela";
 import { moeda, pct, SAIDAS } from "@/lib/motor";
 import { rotuloDoCaso } from "@/lib/caso";
 import { ROTULO_SETOR } from "@/lib/comparativo";
@@ -447,7 +448,8 @@ export function FolhaAbertura({
           negócio. Não constitui apuração nem garantia de resultado: não considera substituição
           tributária, benefícios setoriais, Imposto Seletivo, regimes específicos, obrigações
           acessórias nem o custo de conformidade de cada regime. A alíquota de referência de IBS/CBS
-          só é fixada por Resolução do Senado até 31/10/2026. A responsabilidade técnica é do
+          só é fixada por Resolução do Senado até {dataDoMarco(MARCOS.aliquota_ate)}. A
+          responsabilidade técnica é do
           profissional que assina.
         </div>
         <div className="sign">{assinaturaTecnica(t)}</div>

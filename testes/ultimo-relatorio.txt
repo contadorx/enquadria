@@ -557,8 +557,8 @@ ok    app/faq/page.tsx tem a string de HTML onde procurar
 ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
 ok    app/guia/page.tsx tem a string de HTML onde procurar
 ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
-ok    nenhum módulo de lib/ afirma data revogada em texto que chega ao usuário
-ok    a varredura cobriu 76 módulos de lib/
+ok    nenhum módulo de lib/, components/ ou app/ afirma data revogada em texto que chega ao usuário
+ok    a varredura cobriu 257 arquivos de lib/, components/ e app/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
 

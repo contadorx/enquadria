@@ -102,7 +102,7 @@ export const EXPLICA_FAIXA: Record<
     titulo: "Urgente",
     oQueE:
       "CNAE de perfil empresarial dominante: vende para outras empresas, que vão exigir crédito integral de IBS/CBS a partir de 2027.",
-    oQueFazer: "Analisar antes de 30/09 e registrar a decisão com laudo e termo. Comece por estas.",
+    oQueFazer: "Analisar dentro do prazo e registrar a decisão com laudo e termo. Comece por estas.",
     cobravel: true,
   },
   B: {

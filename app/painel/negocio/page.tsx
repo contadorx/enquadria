@@ -56,7 +56,7 @@ export default async function NegocioVisao() {
         </div>
         <p className="mt-1.5 text-[11px] text-accentdeep/80">
           O prazo é o motor da demanda. Enquanto ele corre, todo escritório na base tem uma razão
-          concreta para usar o produto — e depois de 30/09 a conversa muda de urgência para recorrência.
+          concreta para usar o produto — e, fechado o prazo, a conversa muda de urgência para recorrência.
         </p>
       </div>
 

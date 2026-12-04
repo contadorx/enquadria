@@ -27,7 +27,7 @@ import {
 export const metadata: Metadata = {
   title: "A decisão de setembro — curso gratuito para contadores | Enquadria",
   description:
-    "Quais clientes da sua carteira precisam optar pelo IBS/CBS fora do DAS até 30 de setembro de 2026 — e como cobrar por isso. Nove aulas curtas, gratuitas, com planilhas e modelos.",
+    "Quais clientes da sua carteira precisam optar pelo IBS/CBS fora do DAS — e como cobrar por isso. A janela geral fechou em 30/10/2026 (Resolução CGSN 194/2026); quem obteve CNPJ a partir de 31/10 decide até 31/12/2026. Nove aulas curtas, gratuitas, com planilhas e modelos.",
   /* NÃO EXISTE MAIS "a original" EM OUTRO LUGAR. O curso era uma página do
      site em HostGator e uma cópia dentro do app; depois da fusão dos dois no
      mesmo deploy, sobrou só esta — e ela estava com `noindex` apontando o
@@ -183,18 +183,21 @@ export default async function CursoPage() {
               Por que este curso existe
             </h2>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-slate2">
-              Abriu uma janela de trinta dias. De 1º a 30 de setembro de 2026, a empresa
-              optante do Simples pode escolher apurar IBS e CBS fora do documento único de
-              arrecadação, com efeito já em janeiro. Quem vende para outras empresas tem uma
-              decisão real na mesa; quem vende para o consumidor final, não tem nenhuma.
+              Abriu uma janela. A empresa optante do Simples pode escolher apurar IBS e CBS
+              fora do documento único de arrecadação, com efeito já em janeiro. A regra geral
+              fechou em 30/10/2026 — era 30/09, prorrogado pela Resolução CGSN 194/2026 — e
+              quem obteve CNPJ a partir de 31/10/2026 decide até 31/12/2026, caso em que a
+              opção pode valer desde o início da atividade. Quem vende para outras empresas
+              tem uma decisão real na mesa; quem vende para o consumidor final, não tem
+              nenhuma.
             </p>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-slate2">
               O problema não é técnico. É que ninguém abriu a carteira para ver quantos
               clientes estão de cada lado. Enquanto isso não acontece, a conversa fica em
               “a reforma vem aí” — e a conversa que fecha honorário é outra:{" "}
               <b className="text-ink">
-                “estes dezenove clientes seus precisam decidir até 30 de setembro, e eu já
-                sei qual é a conta de cada um”.
+                “estes dezenove clientes seus têm uma decisão com prazo, e eu já sei qual é
+                a conta de cada um”.
               </b>
             </p>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-slate2">
@@ -209,9 +212,10 @@ export default async function CursoPage() {
             </div>
             <ul className="mt-3 space-y-2.5 text-[14px]">
               {[
-                ["1º a 30/09/2026", "a janela de opção abre e fecha"],
-                ["31/10/2026", "prazo para fixar a alíquota de referência — depois da janela"],
-                ["30/11/2026", "último dia para cancelar a opção"],
+                ["1º/09 a 30/10/26", "a janela geral de opção abre e fecha"],
+                ["31/10 a 31/12/26", "a janela da abertura — a única ainda aberta"],
+                ["15/12/2026", "prazo do Senado para a alíquota de referência"],
+                ["03/11 a 20/12/26", "período para cancelar a opção, irretratável"],
                 ["01/01/2027", "começa o efeito, até junho"],
               ].map(([data, o]) => (
                 <li key={data} className="flex gap-3 border-b border-linesoft pb-2.5 last:border-0">

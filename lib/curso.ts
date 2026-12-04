@@ -241,7 +241,7 @@ export const MODULOS: Modulo[] = [
              a porta de novembro é só de saída e sem volta — o tópico precisa
              carregar isso, senão a aula promete "rever" onde a norma só
              permite desfazer. E março/2027 é previsão, não norma publicada. */
-          "O cancelamento até 30 de novembro — só para quem optou, e irretratável — como segunda onda cobrável",
+          "O cancelamento de 03/11 a 20/12/2026 — só para quem optou, e irretratável — como segunda onda cobrável",
           "A próxima janela (prevista para março de 2027): a mesma carteira, a mesma pergunta",
         ],
         materiais: ["calendario"],

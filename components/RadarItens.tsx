@@ -248,7 +248,7 @@ export function RadarItens({
           <div>
             <label className={rotulo}>O que fazer — a ação, não o conselho</label>
             <textarea value={r.o_que_fazer} onChange={(e) => mexer({ o_que_fazer: e.target.value })} rows={2}
-              placeholder="Ex.: abra a carteira e confira quem tem RBT12 acima de 3,6 mi antes de 30/09."
+              placeholder="Ex.: abra a carteira e confira quem tem RBT12 acima de 3,6 mi antes do fim do prazo."
               className={campo} />
             <Avisos lista={doCampo("o_que_fazer")} />
           </div>

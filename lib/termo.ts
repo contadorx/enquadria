@@ -480,6 +480,19 @@ export interface ParteDecisaoDoTermo {
    * constante viva é o melhor disponível.
    */
   clausulas: string[] | null;
+  /**
+   * O PRAZO LEGAL CONGELADO — mesma regra das cláusulas, e pelo mesmo motivo.
+   *
+   * O cabeçalho do termo dizia "1 a 30 de setembro de 2026", cravado no JSX.
+   * Revogado pela 194/2026. Trocar a string por constante viva consertaria a
+   * data e criaria o defeito do lado oposto: termo assinado em setembro
+   * passaria a IMPRIMIR a janela de hoje, e o hash dele cobre a de ontem.
+   *
+   * Então o prazo entra no snapshot da emissão, como as cláusulas. `null` só
+   * para os termos anteriores a este campo — aí a constante viva é o que há, e
+   * é melhor que uma data revogada.
+   */
+  prazo: string | null;
 }
 
 export function decisaoDoSnapshot(snapshot: unknown): ParteDecisaoDoTermo {
@@ -490,6 +503,7 @@ export function decisaoDoSnapshot(snapshot: unknown): ParteDecisaoDoTermo {
     motivo_divergencia?: unknown;
     laudo?: { token?: string | null; numero?: number | null } | null;
     clausulas?: unknown;
+    prazo?: unknown;
   };
   const rec = s.recomendacao;
   const clausulas = Array.isArray(s.clausulas)
@@ -506,6 +520,7 @@ export function decisaoDoSnapshot(snapshot: unknown): ParteDecisaoDoTermo {
     pontos: Array.isArray(s.pontos) ? s.pontos.filter((x): x is string => typeof x === "string") : [],
     laudo_url: s.laudo?.token ? `/laudo/${s.laudo.token}` : null,
     laudo_numero: typeof s.laudo?.numero === "number" ? s.laudo.numero : null,
+    prazo: typeof s.prazo === "string" && s.prazo.trim() ? s.prazo : null,
   };
 }
 

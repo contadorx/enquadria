@@ -75,7 +75,7 @@ const CORES: Record<string, string> = {
 };
 
 const EXPLICA: Record<string, string> = {
-  A: "precisa decidir até 30/09",
+  A: "precisa decidir, e dentro do prazo",
   B: "avaliar — depende do perfil de cliente",
   C: "provável permanência",
   D: "permanência documentada",
@@ -113,8 +113,8 @@ export default function ExemploPage() {
         O que sai do Enquadria, sem precisar acreditar em mim
       </h1>
       <p className="mt-2 max-w-[68ch] text-[14px] leading-relaxed text-slate2">
-        Duas coisas: o <b>mapa da carteira</b>, que separa quem precisa decidir até 30 de setembro
-        de quem não precisa, e o <b>laudo completo</b> de uma dessas empresas — com memória de
+        Duas coisas: o <b>mapa da carteira</b>, que separa quem precisa decidir de quem não
+        precisa, e o <b>laudo completo</b> de uma dessas empresas — com memória de
         cálculo, cenários e condições de validade. Os dois foram gerados agora, pelo mesmo motor
         que atende quem já usa o sistema.
       </p>

@@ -94,6 +94,31 @@ export const MARCOS = {
  * Fica como constante, e não como texto solto na tela, porque o laudo e o termo
  * precisam dizer a mesma coisa que a interface.
  */
+/**
+ * A DATA COMO O DOCUMENTO A ESCREVE — "2026-10-30" vira "30/10/2026".
+ *
+ * Mora aqui porque é aqui que as datas moram. Cada folha que formatava por
+ * conta própria era uma cópia a mais para reapontar quando a norma mudasse —
+ * e foi exatamente o que aconteceu em 04/12/2026: nove módulos e oito
+ * componentes afirmando prazo revogado, cada um com a sua string.
+ */
+export function dataDoMarco(iso: string): string {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/**
+ * O PRAZO LEGAL EM UMA LINHA — o cabeçalho do termo e do relatório.
+ *
+ * DERIVADO, e isto é o conserto. `components/FolhaTermo.tsx` imprimia
+ * "1 a 30 de setembro de 2026" cravado no JSX, no cabeçalho do documento que o
+ * cliente ASSINA — a data que a Resolução CGSN 194/2026 revogou. A trava de
+ * datas que eu escrevi horas antes varria `lib/` e o HTML do site público;
+ * `components/` ficou de fora, e era lá que estava o documento.
+ */
+export const PRAZO_LEGAL =
+  `${dataDoMarco(JANELA.abre)} a ${dataDoMarco(JANELA.fecha)} · efeito ${JANELA.efeito}`;
+
 export const EFEITO_NA_ABERTURA =
   "Na abertura, a opção pode produzir efeito desde o início da atividade — e não " +
   "a partir de janeiro, como na janela da carteira.";

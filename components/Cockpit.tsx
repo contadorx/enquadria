@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { mascararCnpj } from "@/lib/cnpj";
-import type { FaseAtual } from "@/lib/janela";
+import { MARCOS, dataDoMarco, type FaseAtual } from "@/lib/janela";
 import { moeda, pct } from "@/lib/motor";
 import { ROTULO_FAIXA, type Faixa } from "@/lib/triagem";
 import { EXPLICA_FAIXA, HONORARIO_PADRAO, ORIGEM_HONORARIO } from "@/lib/potencial";
@@ -1414,7 +1414,8 @@ export function Cockpit({
           tela de trabalho ele é ruído: o contador já sabe, e leu ontem. Fica a
           versão curta, com os três fatos que mudam decisão. */}
       <p className="mt-3 max-w-[80ch] text-[11px] leading-relaxed text-muted">
-        Estimativa de cenário. A alíquota de referência só é fixada até 31/10/2026. Quem assina
+        Estimativa de cenário. A alíquota de referência só é fixada até{" "}
+        {dataDoMarco(MARCOS.aliquota_ate)}. Quem assina
         decide.
       </p>
 

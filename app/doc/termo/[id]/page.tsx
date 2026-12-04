@@ -131,6 +131,7 @@ export default async function TermoDoc({ params }: { params: { id: string } }) {
         motivo_divergencia={parte.motivo_divergencia}
         pontos={parte.pontos}
         clausulas={parte.clausulas}
+        prazo={parte.prazo}
         laudo_url={parte.laudo_url}
         laudo_numero={parte.laudo_numero}
         assinado={assinado}

@@ -1,6 +1,7 @@
 import { formatarCnpj } from "@/lib/cnpj";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
+import { PRAZO_LEGAL } from "@/lib/janela";
 import {
   CIENCIA_DOS_EFEITOS, ROTULO_TIPO, fraseDaDecisao, nomeCorrompido, AVISO_NOME_CORROMPIDO,
   AGUARDANDO_DECISAO,
@@ -52,6 +53,12 @@ export interface DadosFolhaTermo {
    * Ausente só em termos anteriores ao snapshot; aí a constante é o que há.
    */
   clausulas?: string[] | null;
+  /**
+   * O PRAZO LEGAL, congelado no snapshot — ver `ParteDecisaoDoTermo.prazo`.
+   * Ausente nos termos anteriores ao campo; aí vale a constante viva, que é
+   * melhor que a data revogada que estava cravada aqui.
+   */
+  prazo?: string | null;
   assinado: boolean;
   assinante_nome?: string | null;
   assinado_em?: string | null;
@@ -71,6 +78,7 @@ export function FolhaTermo({
   laudo_numero,
   pontos = [],
   clausulas,
+  prazo,
   assinado,
   assinante_nome,
   assinado_em,
@@ -103,8 +111,8 @@ export function FolhaTermo({
 
         <h1>Termo de ciência e decisão</h1>
         <div className="meta">
-          {empresa?.razao_social} · {empresa?.cnpj ? formatarCnpj(empresa.cnpj) : ""} · prazo legal:
-          1 a 30 de setembro de 2026 · efeito a partir de 2027
+          {empresa?.razao_social} · {empresa?.cnpj ? formatarCnpj(empresa.cnpj) : ""} · prazo legal:{" "}
+          {prazo ?? PRAZO_LEGAL}
         </div>
 
         {/* O nome entra no conteúdo que é HASHEADO. Sair assinado com acento

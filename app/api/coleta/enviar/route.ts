@@ -103,7 +103,10 @@ export async function POST(req: Request) {
   const r = await enviarEmail({
     para,
     nome: nome || undefined,
-    assunto: `${empresa.razao_social}: preciso de alguns dados até 30/09`,
+    /* sem data no assunto — o prazo aplicável depende do caso (a janela geral
+       fechou em 30/10/2026, a da abertura corre até 31/12), e as datas vivas
+       estão no corpo, derivadas de lib/janela.ts */
+    assunto: `${empresa.razao_social}: preciso de alguns dados para a decisão de IBS/CBS`,
     html: htmlPedidoColeta({
       empresa: empresa.razao_social,
       escritorio,

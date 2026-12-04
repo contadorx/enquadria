@@ -208,7 +208,8 @@ export async function POST(req: Request) {
       const envio = await enviarEmail({
         para: e.contato_email,
         nome: e.contato_nome,
-        assunto: `${e.razao_social} — decisão de IBS/CBS até 30 de setembro`,
+        /* sem data no assunto — ver a nota em app/api/termo/route.ts */
+        assunto: `${e.razao_social} — decisão de IBS/CBS para 2027`,
         html: htmlConviteAssinatura({
           empresa: e.razao_social,
           escritorio,

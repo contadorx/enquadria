@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MARCOS, dataDoMarco } from "@/lib/janela";
 
 /**
  * O FORMULÁRIO DA ALÍQUOTA.
@@ -240,7 +241,8 @@ export function ParametrosExercicio({
           />
           <span>
             <b>A Resolução do Senado já foi publicada.</b> Marcar isto muda o texto impresso em
-            todo laudo novo: ele deixa de dizer “estimativa de trabalho, com prazo até 31/10/2026”
+            todo laudo novo: ele deixa de dizer “estimativa de trabalho, com prazo até{" "}
+            {dataDoMarco(MARCOS.aliquota_ate)}”
             e passa a afirmar que o número decorre de norma. Só marque com a norma na mão.
           </span>
         </label>

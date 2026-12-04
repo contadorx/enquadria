@@ -6,6 +6,7 @@ import { CSS_IMPRESSAO } from "@/lib/impressao";
 import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { pct, SAIDAS, type Saida } from "@/lib/motor";
 import { ROTULO_FAIXA, type Faixa } from "@/lib/triagem";
+import { PRAZO_LEGAL } from "@/lib/janela";
 
 const ORDEM: Faixa[] = ["A", "B", "C", "D", "MEI", "FORA"];
 
@@ -143,7 +144,7 @@ export default async function Relatorio() {
 
         <h1>Diagnóstico da carteira — enquadramento IBS/CBS 2027</h1>
         <div className="meta">
-          Janela de opção: 1 a 30 de setembro de 2026 · {total} empresas na carteira
+          Janela de opção: {PRAZO_LEGAL} · {total} empresas na carteira
         </div>
 
         <div className="sec">Triagem da carteira</div>

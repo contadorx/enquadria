@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { conteudoDaProposta, sha256, novoToken, CLAUSULAS_CIENCIA } from "@/lib/esign";
 import { enviarEmail, htmlConviteAssinatura } from "@/lib/email";
 import { blocoDoTermo } from "@/lib/termo";
+import { PRAZO_LEGAL } from "@/lib/janela";
 import { garantirAnaliseCoerente } from "@/lib/recalculo-server";
 import type { AnaliseGravada } from "@/lib/laudo";
 import { erroDeBanco } from "@/lib/erro-banco";
@@ -230,6 +231,9 @@ export async function POST(req: Request) {
            são estas, mesmo que a decisão só apareça semanas depois */
         hash_proposta: hashProposta,
         clausulas: CLAUSULAS_CIENCIA,
+        /* o prazo legal como ele é HOJE: o cabeçalho do documento não pode
+           mudar de data quando a norma mudar — ver lib/termo.ts, `prazo` */
+        prazo: PRAZO_LEGAL,
         /* o texto inteiro da recomendação e dos pontos, como saiu HOJE. Guardar
            só a saída obrigaria a página a recalcular na hora de imprimir — e aí
            o termo de agosto mudaria de conteúdo quando o motor mudasse. */
@@ -282,7 +286,12 @@ export async function POST(req: Request) {
     const envio = await enviarEmail({
       para: signatario.email,
       nome: signatario.nome,
-      assunto: `${empresa?.razao_social ?? corpo.empresa ?? "Sua empresa"} — decisão de IBS/CBS até 30 de setembro`,
+      /* O ASSUNTO NÃO CRAVA DATA — 04/12/2026. Dizia "até 30 de setembro",
+         revogado pela 194/2026, e o prazo aplicável depende do caso: a janela
+         geral fechou em 30/10, a da abertura corre até 31/12. Data errada no
+         assunto é a primeira coisa que o cliente lê; as datas vivas estão no
+         corpo, derivadas de lib/janela.ts. */
+      assunto: `${empresa?.razao_social ?? corpo.empresa ?? "Sua empresa"} — decisão de IBS/CBS para 2027`,
       html: htmlConviteAssinatura({
         empresa: empresa?.razao_social ?? corpo.empresa ?? "sua empresa",
         escritorio,

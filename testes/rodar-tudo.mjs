@@ -3532,38 +3532,125 @@ secao("Datas do site público (o HTML que os testes não alcançavam)");
    * ═══════════════════════════════════════════════════════════════════════
    */
   {
+    /**
+     * ───────────────────────────────────────────────────────────────────────
+     * A VARREDURA PASSOU A COBRIR `components/` E `app/` — 04/12/2026, horas
+     * depois de eu a escrever, e foi assim que o pior caso apareceu.
+     *
+     * A versão da manhã lia três coisas: o `const HTML` de quatro páginas
+     * públicas e os arquivos do TOPO de `lib/`. Ficaram fora:
+     *
+     *   components/FolhaTermo.tsx:107   "prazo legal: 1 a 30 de setembro de
+     *                                    2026" — CRAVADO no cabeçalho do
+     *                                    documento que o cliente ASSINA
+     *   components/LaudoFolha.tsx       a janela e o cancelamento, no laudo
+     *   components/PropostaFolha.tsx    o prazo da proposta
+     *   components/FolhaAbertura.tsx    o prazo da alíquota, no estudo
+     *   CascaPublica, FormAnalise, Cockpit, ParametrosExercicio
+     *   app/api/termo{,/lote}/route.ts  o ASSUNTO do e-mail ao cliente
+     *   app/doc/relatorio, app/curso, app/exemplo, app/page.tsx (metadata),
+     *   app/painel/indique, app/painel/negocio/emails
+     *   lib/mailer/templates.ts         SUBDIRETÓRIO — `readdirSync` sem
+     *                                    recursão não entra, e lá estavam
+     *                                    dois e-mails com o prazo velho
+     *
+     * E O PADRÃO TINHA BURACO: `/30 de novembro de 2026/` exigia o ano, e
+     * `lib/curso.ts` dizia "o cancelamento até 30 de novembro", sem ele.
+     *
+     * Eu havia consertado `lib/termo.ts` — o TEXTO das cláusulas — e deixado
+     * a FOLHA que imprime o termo. Metade do documento certa, metade afirmando
+     * prazo revogado, porque a varredura parou onde o defeito tinha aparecido
+     * primeiro em vez de onde ele podia estar.
+     *
+     * O PERDÃO É ESCOPADO À ORAÇÃO, não à linha. Uma linha deste projeto pode
+     * ser um HTML inteiro (`app/page.tsx` tem uma de 40 mil caracteres): perdão
+     * por linha ali é perdão geral, e é exatamente o defeito que a sabotagem da
+     * manhã pegou na versão de 180 caracteres.
+     * ───────────────────────────────────────────────────────────────────────
+     */
     const REVOGADAS = [
-      { re: /31\/10\/2026/g, era: "prazo da alíquota", agora: diaMes(jn.MARCOS.aliquota_ate) },
-      { re: /30\/11\/2026|30 de novembro de 2026/g, era: "prazo do cancelamento", agora: diaMes(jn.MARCOS.cancelavel_ate) },
-      { re: /30\/09\/2026|30 de setembro/g, era: "fechamento da janela geral", agora: diaMes(jn.JANELA.fecha) },
+      {
+        re: /31\/10\/2026/g,
+        era: "prazo da alíquota",
+        agora: diaMes(jn.MARCOS.aliquota_ate),
+        /* 31/10 é também o INÍCIO da janela da abertura, e aí é data viva */
+        perdao: /prorrog|revogad|194\/2026|abertura|obteve CNPJ|a partir de/i,
+      },
+      {
+        re: /30\/11\/2026|30 de novembro/g,
+        era: "prazo do cancelamento",
+        agora: diaMes(jn.MARCOS.cancelavel_ate),
+        perdao: /prorrog|revogad|194\/2026/i,
+      },
+      {
+        re: /30\/09\/2026|30\/09(?!\/)|30 de setembro/g,
+        era: "fechamento da janela geral",
+        agora: diaMes(jn.JANELA.fecha),
+        perdao: /prorrog|revogad|194\/2026|era 30\/09|j[áa] (passou|fechou)|fechou em/i,
+      },
     ];
+
+    /**
+     * A ORAÇÃO EM VOLTA DA DATA. Corta em `<`, `>`, aspas, acento grave e fim
+     * de linha — as fronteiras de nó de JSX e de literal de string — e em ". ".
+     * Cortar demais torna a trava mais severa, nunca mais frouxa: é o lado
+     * seguro para errar.
+     */
+    const fraseEm = (txt, idx) => {
+      const corta = (c) => c === undefined || "<>\"`\n".includes(c);
+      let i = idx;
+      while (i > 0 && !corta(txt[i - 1]) && !(txt[i - 1] === " " && txt[i - 2] === ".")) i--;
+      let j = idx;
+      while (j < txt.length && !corta(txt[j]) && !(txt[j] === "." && (txt[j + 1] ?? " ") === " ")) j++;
+      return txt.slice(i, j);
+    };
+
+    const arquivosDe = (dir) => {
+      const fora = [];
+      for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) {
+        const rel = `${dir}/${e.name}`;
+        if (e.isDirectory()) fora.push(...arquivosDe(rel));
+        else if (/\.tsx?$/.test(e.name)) fora.push(rel);
+      }
+      return fora;
+    };
+
+    const ALVOS = [...arquivosDe("lib"), ...arquivosDe("components"), ...arquivosDe("app")]
+      /* lib/janela.ts é A FONTE das datas e cita as revogadas de propósito, no
+         comentário que explica a prorrogação — e comentário já é ignorado, mas
+         o arquivo fica fora por declaração, não por acidente */
+      .filter((r) => r !== "lib/janela.ts");
+
     const sujos = [];
-    const dirLib = path.join(RAIZ, "lib");
-    for (const arq of fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts"))) {
-      /* lib/janela.ts é A FONTE das datas e cita as revogadas de propósito,
-         no comentário que explica a prorrogação */
-      if (arq === "janela.ts") continue;
-      const src = semComentarios(fs.readFileSync(path.join(dirLib, arq), "utf8"));
-      src.split("\n").forEach((l, i) => {
+    for (const rel of ALVOS) {
+      const src = semComentarios(fs.readFileSync(path.join(RAIZ, rel), "utf8"));
+      src.split("\n").forEach((linha, i) => {
         /* o agente de venda guarda "30 de setembro" como GATILHO de busca: é o
            que a pessoa digita, e a resposta é que corrige. Linha de `algum:` é
            lista de termos de busca, não afirmação. */
-        if (/^\s*algum:\s*\[/.test(l)) return;
+        if (/^\s*algum:\s*\[/.test(linha)) return;
         for (const r of REVOGADAS) {
           r.re.lastIndex = 0;
-          if (r.re.test(l)) {
-            sujos.push(`lib/${arq}:${i + 1} — ${r.era}, hoje ${r.agora}: "${l.trim().slice(0, 90)}"`);
-            break;
+          let m;
+          while ((m = r.re.exec(linha))) {
+            const frase = fraseEm(linha, m.index);
+            if (r.perdao.test(frase)) continue;
+            sujos.push(
+              `${rel}:${i + 1} — ${r.era}, hoje ${r.agora}: "${frase.replace(/\s+/g, " ").trim().slice(0, 100)}"`
+            );
           }
         }
       });
     }
-    ok("nenhum módulo de lib/ afirma data revogada em texto que chega ao usuário",
-       sujos.length === 0, sujos.slice(0, 8));
+    ok("nenhum módulo de lib/, components/ ou app/ afirma data revogada em texto que chega ao usuário",
+       sujos.length === 0, sujos.slice(0, 10));
 
-    /* e a varredura tem de estar olhando algo */
-    ok(`a varredura cobriu ${fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts")).length} módulos de lib/`,
-       fs.readdirSync(dirLib).filter((f) => f.endsWith(".ts")).length > 40);
+    /* e a varredura tem de estar olhando algo — sem isto, apagar um diretório
+       do caminho deixaria a trava verde e cega */
+    ok(`a varredura cobriu ${ALVOS.length} arquivos de lib/, components/ e app/`,
+       ALVOS.length > 200 && ALVOS.some((r) => r.startsWith("components/"))
+         && ALVOS.some((r) => r.startsWith("app/api/")) && ALVOS.some((r) => r.includes("/mailer/")),
+       ALVOS.length)
   }
 
   /* e a página que fala de prazo tem de falar do que está VIVO. Hoje é a

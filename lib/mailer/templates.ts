@@ -117,7 +117,7 @@ export function tplTriagemPronta(
              <td style="padding:10px 0;text-align:right;font-weight:700;color:#047857">${total - urgentes}</td></tr>
        </table>
        <p>As ${urgentes} da lista de atenção são as que valem uma análise cobrada antes
-          da janela de 30 de setembro.</p>
+          do fim do prazo.</p>
        ${botao(link, "Ver a lista de atenção")}`
     ),
   };
@@ -150,7 +150,7 @@ export function tplJanelaProxima(nome: string, dias: number, pendentes: number, 
     html: moldura(
       "A janela está fechando",
       `<p>Olá, ${escapar(nome || "tudo bem")}.</p>
-       <p>Faltam <strong>${dias} dias</strong> para 30 de setembro, e a sua lista de
+       <p>Faltam <strong>${dias} dias</strong> para o fim do prazo, e a sua lista de
           atenção ainda tem <strong>${pendentes} empresas</strong> sem laudo emitido.</p>
        ${botao(link, "Ver as pendentes")}
        <p style="font-size:13px;color:#6b7280">Depois da janela a decisão volta —

@@ -26,6 +26,7 @@ import {
   OPCOES_PRECO,
 } from "@/lib/motor";
 import { projetarRBT12, decidirComProjecao } from "@/lib/projecao";
+import { MARCOS, dataDoMarco } from "@/lib/janela";
 import { mascaraMoeda, valorDaMascara, moedaParaMascara } from "@/lib/mascaras";
 import { anexoPorCnae } from "@/lib/triagem";
 import { leituraDoDinheiro } from "@/lib/roteiro";
@@ -1207,7 +1208,8 @@ export function FormAnalise({
             </tbody>
           </table>
           <p className="mt-1.5 text-[11px] text-muted">
-            A alíquota de referência só é fixada por Resolução do Senado até 31/10/2026 — depois do
+            A alíquota de referência só é fixada por Resolução do Senado até{" "}
+            {dataDoMarco(MARCOS.aliquota_ate)} — depois do
             fechamento desta janela. O cenário de {pct(ALIQUOTA_ALTERNATIVA)} é sensibilidade
             declarada, não norma publicada.
           </p>

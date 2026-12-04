@@ -26,7 +26,7 @@ const GRUPOS = [
     chave: "janela",
     titulo: "Janela",
     explica:
-      "A urgência é do calendário, não do marketing: 30 de setembro é lei. Só vai para quem tem carteira importada — avisar do prazo quem nunca subiu nada é ruído.",
+      "A urgência é do calendário, não do marketing: o prazo é lei, não argumento de venda. Só vai para quem tem carteira importada — avisar do prazo quem nunca subiu nada é ruído.",
   },
   {
     chave: "cobranca",

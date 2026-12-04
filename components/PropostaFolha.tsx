@@ -1,6 +1,7 @@
 import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { formatarCnpj } from "@/lib/cnpj";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
+import { JANELA, dataDoMarco } from "@/lib/janela";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { moeda } from "@/lib/motor";
 import { dataBR, type Proposta } from "@/lib/proposta";
@@ -139,7 +140,7 @@ export function PropostaFolha({ dados, publico = false }: { dados: DadosProposta
           {p.validadeLimitadaPelaJanela && (
             <>
               {" "}
-              O prazo acompanha o encerramento da janela de opção em 30 de setembro de 2026 — depois
+              O prazo acompanha o encerramento da janela de opção em {dataDoMarco(JANELA.fecha)} — depois
               dessa data a decisão desta janela não pode mais ser exercida.
             </>
           )}

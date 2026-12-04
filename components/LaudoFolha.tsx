@@ -3,6 +3,7 @@ import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { formatarCnpj } from "@/lib/cnpj";
 import { leituraDoDinheiro } from "@/lib/roteiro";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
+import { JANELA, MARCOS, dataDoMarco } from "@/lib/janela";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { pct, moeda } from "@/lib/motor";
 import { type Faixa } from "@/lib/triagem";
@@ -187,9 +188,9 @@ export function LaudoFolha({ dados, publico = false }: { dados: DadosLaudo; publ
         ) : (
           <>
             Este laudo analisa se <b>{empresa?.razao_social}</b> deve optar por apurar IBS e CBS fora do
-            documento único de arrecadação do Simples Nacional, na janela de 1º a 30 de setembro de
-            2026, com efeito de janeiro a junho de 2027 e cancelamento admitido até o último dia de
-            novembro de 2026.
+            documento único de arrecadação do Simples Nacional, na janela de{" "}
+            {dataDoMarco(JANELA.abre)} a {dataDoMarco(JANELA.fecha)}, com efeito de{" "}
+            {JANELA.efeito} e cancelamento admitido até {dataDoMarco(MARCOS.cancelavel_ate)}.
           </>
         )}
       </p>
