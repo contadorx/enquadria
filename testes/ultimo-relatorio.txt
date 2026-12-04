@@ -3,7 +3,7 @@
 ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
-ok    48 suítes encontradas na pasta
+ok    49 suítes encontradas na pasta
 ok    suíte abertura (100 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
@@ -51,6 +51,7 @@ ok    suíte roteiro (42 asserções)
 ok    suíte slug (21 asserções)
 ok    suíte tabela-2027 (82 asserções)
 ok    suíte termo (130 asserções)
+ok    suíte termo-abertura (64 asserções)
 ok    suíte venda (80 asserções)
 
 ── O motor servido é o registrado (reprodutibilidade, seção 5) ─
@@ -89,7 +90,7 @@ ok    ...e tolera o registro antigo, que não tem código
 
 ── Asserção invertida (o teste que sempre passa) ───────────────
 ok    nenhuma asserção com a condição e a mensagem trocadas (0 achada(s))
-ok    a varredura cobriu 45 suítes de condição-primeiro
+ok    a varredura cobriu 46 suítes de condição-primeiro
 
 ── Auditoria de UX (percepção, não estética) ───────────────────
 ok    auditoria de UX (7 regras limpas)
@@ -558,7 +559,7 @@ ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
 ok    app/guia/page.tsx tem a string de HTML onde procurar
 ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
 ok    nenhum módulo de lib/, components/ ou app/ afirma data revogada em texto que chega ao usuário
-ok    a varredura cobriu 257 arquivos de lib/, components/ e app/
+ok    a varredura cobriu 258 arquivos de lib/, components/ e app/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
 
@@ -583,4 +584,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 495 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 496 verificações automáticas · 2 pendência(s) de ambiente

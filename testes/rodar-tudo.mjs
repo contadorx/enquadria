@@ -207,7 +207,11 @@ try {
   const ARQUIVOS = [
     // esign entra aqui porque `conteudoCanonico()` é o que vira HASH e vira
     // assinatura: se ele mudar de forma sem querer, o dano é silencioso
-    "lib/motor.ts", "lib/laudo.ts", "lib/termo.ts", "lib/esign.ts", "lib/triagem.ts", "lib/cockpit.ts",
+    "lib/motor.ts", "lib/laudo.ts", "lib/termo.ts",
+    /* o termo da ABERTURA — T4. Separado do de carteira porque o prazo é outro,
+       os números são projeção e não apuração, e quem assina não tem histórico
+       com que conferir. As cláusulas compartilhadas vêm por importação. */
+    "lib/termo-abertura.ts", "lib/esign.ts", "lib/triagem.ts", "lib/cockpit.ts",
     /* a Etapa 1 do protocolo: é ela que define o DENOMINADOR da pesquisa */
     "lib/etapa1.ts",
     /* o código de caso: a chave que identifica sem identificar (seção 4.3) */
