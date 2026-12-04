@@ -56,7 +56,6 @@ export function PedirDados({
 }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [bloqueio, setBloqueio] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState<string | null>(null);
@@ -164,7 +163,6 @@ export function PedirDados({
       });
       const json = await resp.json();
       if (resp.ok) aoMudar();
-      else if (json.bloqueado_por_plano) setBloqueio(json.erro as string);
       else setErro(json.erro ?? "Não consegui abrir o pedido.");
     } finally {
       setOcupado(false);
@@ -223,8 +221,6 @@ export function PedirDados({
             Usar estas respostas na análise
           </button>
           <button
-            // ux-ok: `bloqueio` esconde o bloco inteiro que contém este botão
-            // ({!bloqueio && ...}) e põe a mensagem no lugar — o botão some junto
             onClick={abrir}
             disabled={ocupado}
             className="rounded-sm border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-slate2"
@@ -355,26 +351,13 @@ export function PedirDados({
         mesmo no formulário abaixo. Uma coisa não trava a outra.
       </p>
       {erro && <p className="mt-2 text-[12px] text-vermelho">{erro}</p>}
-      {bloqueio && (
-        <div className="mt-3 rounded-sm border border-accent bg-accentwash p-3.5">
-          <p className="text-[12.5px] text-slate2">{bloqueio}</p>
-          <a
-            href="/painel/planos"
-            className="mt-2 inline-block rounded-sm bg-accent px-3.5 py-2 text-[12.5px] font-bold text-[#04212B]"
-          >
-            Ver o PRO — R$ 47/mês
-          </a>
-        </div>
-      )}
-      {!bloqueio && (
-        <button
-          onClick={abrir}
-          disabled={ocupado}
-          className="mt-3 rounded-sm bg-ink px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-40"
-        >
-          {ocupado ? "Abrindo…" : "Gerar o link para a empresa"}
-        </button>
-      )}
+      <button
+        onClick={abrir}
+        disabled={ocupado}
+        className="mt-3 rounded-sm bg-ink px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-40"
+      >
+        {ocupado ? "Abrindo…" : "Gerar o link para a empresa"}
+      </button>
     </div>
   );
 }

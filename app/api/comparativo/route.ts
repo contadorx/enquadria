@@ -6,7 +6,6 @@ import {
   type EntradaComparativo,
   type Premissas,
 } from "@/lib/comparativo";
-import { situacaoPlano, type Assinatura } from "@/lib/plano";
 
 /**
  * Emite o comparativo de regimes como documento numerado e arquivado.
@@ -32,20 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ erro: "informe ao menos a receita anual" }, { status: 400 });
   }
 
-  // gate: documento é do plano pago
-  const { data: assinRaw } = await supabase.rpc("assinatura_ativa");
-  const assinatura = (Array.isArray(assinRaw) ? assinRaw[0] : assinRaw) as Assinatura | null;
-  const { count } = await supabase.from("laudos").select("id", { count: "exact", head: true });
-  const situacao = situacaoPlano(assinatura, count ?? 0);
-  if (!situacao.ilimitado) {
-    return NextResponse.json(
-      {
-        erro: "O comparativo impresso faz parte do plano PRO. Na versão gratuita ele fica disponível na tela.",
-        bloqueado_por_plano: true,
-      },
-      { status: 402 }
-    );
-  }
+  /* gate removido em 04/12/2026 (A2) — ver app/api/laudo/route.ts */
 
   const premissas = { ...PREMISSAS_PADRAO, ...(corpo.premissas ?? {}) };
   const resultado = compararRegimes(corpo.entrada, premissas);

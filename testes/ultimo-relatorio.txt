@@ -3,7 +3,7 @@
 ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
-ok    51 suítes encontradas na pasta
+ok    50 suítes encontradas na pasta
 ok    suíte abertura (34 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
@@ -31,7 +31,6 @@ ok    suíte gateway-limpeza (29 asserções)
 ok    suíte janela (31 asserções)
 ok    suíte laudo-fundamentacao (41 asserções)
 ok    suíte motor (80 asserções)
-ok    suíte muro (12 asserções)
 ok    suíte negocio (20 asserções)
 ok    suíte normas (30 asserções)
 ok    suíte novidade (27 asserções)
@@ -554,12 +553,8 @@ ok    a manchete de como-funciona fala da carteira
 ok    a frase canônica menciona a carteira documentada
 ok    o lead diz que a MAIORIA não precisa decidir — a parte que o mercado não vê
 ok    a distinção nomeia a categoria concorrente sem citar marca
-ok    o gate do plano existe e é do servidor
-ok    a lista do PRO não anuncia o relatório do escritório, que não tem gate
-ok    ...nem o dossiê por empresa
-ok    ...nem o radar da transição
-ok    a lista do PRO lidera pelo entregável que o gate protege
-ok    o comparativo e a abertura são vendidos como IMPRESSOS, que é o que muda
+ok    nenhuma das 56 rotas da API bloqueia por plano
+ok    nenhuma tela do painel oferece plano ou diz que algo é do PRO
 ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 ── Resultado ───────────────────────────────────────────────────
@@ -569,4 +564,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 493 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 488 verificações automáticas · 2 pendência(s) de ambiente

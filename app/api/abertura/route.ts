@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { estudarAbertura, type EntradaAbertura } from "@/lib/abertura";
 import { PREMISSAS_PADRAO, type Premissas } from "@/lib/comparativo";
-import { situacaoPlano, type Assinatura } from "@/lib/plano";
 import { COLUNAS_ESCRITORIO, type Escritorio } from "@/lib/escritorio";
 import { responsavelDoTenant } from "@/lib/escritorio-server";
 
@@ -47,22 +46,15 @@ export async function POST(req: Request) {
     );
   }
 
-  // gate do documento: igual ao comparativo
-  const { data: assinRaw } = await supabase.rpc("assinatura_ativa");
-  const assinatura = (Array.isArray(assinRaw) ? assinRaw[0] : assinRaw) as Assinatura | null;
-  const { count } = await supabase.from("laudos").select("id", { count: "exact", head: true });
-  const situacao = situacaoPlano(assinatura, count ?? 0);
-  if (!situacao.ilimitado) {
-    return NextResponse.json(
-      {
-        erro:
-          "O estudo impresso faz parte do plano PRO. Na versão gratuita ele continua disponível na tela, para você usar na conversa.",
-        bloqueado_por_plano: true,
-      },
-      { status: 402 }
-    );
-  }
-
+  /**
+   * O GATE SAIU AQUI EM 04/12/2026 (A2), e esta rota era a pior das cinco.
+   *
+   * O bloqueio era `if (!situacao.ilimitado)` — ou seja, no plano grátis o
+   * estudo impresso NUNCA saía, não é que saísse duas vezes. Esta é a rota do
+   * estudo de abertura, que é o objeto da pesquisa: sem documento não há termo
+   * de ciência, e sem termo não há proposição 3. O instrumento não rodava
+   * completo para quem não pagava.
+   */
   const resultado = estudarAbertura(entrada, { ...PREMISSAS_PADRAO, ...(corpo.premissas ?? {}) });
 
   // a identidade do escritório é congelada aqui: a via pública lê só o snapshot

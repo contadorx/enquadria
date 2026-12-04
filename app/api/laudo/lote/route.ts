@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { situacaoPlano, type Assinatura } from "@/lib/plano";
 import { ORIGEM_LOTE } from "@/lib/premissas-padrao";
 import { erroDeBanco } from "@/lib/erro-banco";
 
@@ -119,14 +118,12 @@ export async function POST(req: Request) {
   const jaTem = new Set((laudosExistentes ?? []).map((l) => l.analise_id));
   const pendentes = confirmadas.filter((a) => !jaTem.has(a.id));
 
-  // quanto ainda cabe no plano
-  const { data: assinRaw } = await supabase.rpc("assinatura_ativa");
-  const assinatura = (Array.isArray(assinRaw) ? assinRaw[0] : assinRaw) as Assinatura | null;
-  const { count } = await supabase.from("laudos").select("id", { count: "exact", head: true });
-  const situacao = situacaoPlano(assinatura, count ?? 0);
-
-  const cabem = situacao.ilimitado ? pendentes.length : Math.min(situacao.restantes, pendentes.length);
-  const bloqueados = pendentes.length - cabem;
+  // SEM TETO desde 04/12/2026 (A2): emite todas as pendentes. `bloqueados`
+  // continua no corpo da resposta, sempre 0, porque a tela do lote o lê — a
+  // coluna vira a verdade ("nada foi barrado") em vez de desaparecer e
+  // quebrar o componente.
+  const cabem = pendentes.length;
+  const bloqueados = 0;
 
   const emitidos: { analise_id: string; laudo_id: string; numero: number }[] = [];
   const falhas: { analise_id: string; erro: string }[] = [];

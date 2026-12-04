@@ -27,8 +27,6 @@ import {
   type FiltroDeFila,
   type Linha,
 } from "@/lib/cockpit";
-import { MuroPlano } from "@/components/MuroPlano";
-import type { Muro as MuroDoPlano } from "@/lib/plano";
 import { PainelEmpresa } from "@/components/PainelEmpresa";
 import { Trilha, type EstadoTrilha, type AcaoDaFila } from "@/components/Trilha";
 import { PassosEmpresa } from "@/components/PassosEmpresa";
@@ -132,7 +130,6 @@ export function Cockpit({
   const [honorario, setHonorario] = useState(HONORARIO_PADRAO);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [recado, setRecado] = useState<string | null>(null);
-  const [muro, setMuro] = useState<MuroDoPlano | null>(null);
   const [mostrar, setMostrar] = useState(PAGINA);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [avisosLidos, setAvisosLidos] = useState<Set<string>>(new Set());
@@ -334,7 +331,6 @@ export function Cockpit({
   async function chamar(url: string, corpo: unknown, chave: string, sucesso: (j: unknown) => string) {
     setOcupado(chave);
     setRecado(null);
-    setMuro(null);
     try {
       const resp = await fetch(url, {
         method: "POST",
@@ -343,14 +339,7 @@ export function Cockpit({
       });
       const json = await lerResposta(resp);
       if (!resp.ok) {
-        /* O MURO É O CORPO DO 402, E ELE ERA JOGADO FORA AQUI. A API devolve a
-           conta montada com o honorário DESTA empresa e o preço real do banco;
-           a tela mostrava só `erro`, uma linha de bloqueio sem conta, sem link
-           e sem a garantia de que o já emitido continua válido. O caminho da
-           fila é o mais usado do produto — era o muro certo na porta errada. */
-        const m = (json as { muro?: MuroDoPlano }).muro;
-        if (m) setMuro(m);
-        else setRecado((json.erro as string) ?? "não foi possível concluir");
+        setRecado((json.erro as string) ?? "não foi possível concluir");
         return;
       }
       setRecado(sucesso(json));
@@ -434,10 +423,9 @@ export function Cockpit({
         { analise_id: l.analise_id },
         `linha-${l.id}`,
         (j) => {
-          const r = j as { laudo_id?: string; aviso_plano?: string | null };
+          const r = j as { laudo_id?: string };
           if (r.laudo_id) window.open(`/doc/laudo/${r.laudo_id}`, "_blank");
-          /* o aviso de cota vem junto com a boa notícia, não como interrupção */
-          return `Laudo emitido para ${l.razao_social}.${r.aviso_plano ? ` ${r.aviso_plano}` : ""}`;
+          return `Laudo emitido para ${l.razao_social}.`;
         }
       );
     }
@@ -538,7 +526,6 @@ export function Cockpit({
         const r = j as {
           emitidos: number;
           ja_tinham: number;
-          bloqueados: number;
           sem_confirmar?: number;
         };
         /* O QUE FICOU DE FORA É A PARTE IMPORTANTE DESTE RECADO. O lote não
@@ -546,9 +533,7 @@ export function Cockpit({
            ficaram, o contador conclui que emitiu a carteira inteira. */
         return comFalhas(
           j,
-          `${r.emitidos} laudos emitidos${r.ja_tinham ? `, ${r.ja_tinham} já existiam` : ""}${
-            r.bloqueados ? `, ${r.bloqueados} bloqueados pelo limite do plano gratuito` : ""
-          }.` +
+          `${r.emitidos} laudos emitidos${r.ja_tinham ? `, ${r.ja_tinham} já existiam` : ""}.` +
             (r.sem_confirmar
               ? ` ${r.sem_confirmar} ficaram de fora porque as premissas ainda são estimadas — abra cada uma, confira e salve.`
               : "")
@@ -1172,12 +1157,6 @@ export function Cockpit({
                 para agir sobre elas, ou clique em cancelar.
               </span>
             )}
-          </div>
-        )}
-
-        {muro && (
-          <div className="border-b border-linesoft p-3">
-            <MuroPlano muro={muro} aoFechar={() => setMuro(null)} />
           </div>
         )}
 

@@ -76,7 +76,6 @@ export function Comparativo({
   const [p, setP] = useState<Premissas>(PREMISSAS_PADRAO);
   const [mostrarPremissas, setMostrarPremissas] = useState(false);
   const [emitindo, setEmitindo] = useState(false);
-  const [bloqueio, setBloqueio] = useState<string | null>(null);
   const [emitido, setEmitido] = useState<string | null>(null);
   const [numeroEmitido, setNumeroEmitido] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -108,7 +107,6 @@ export function Comparativo({
 
   async function emitir() {
     setEmitindo(true);
-    setBloqueio(null);
     try {
       const resp = await fetch("/api/comparativo", {
         method: "POST",
@@ -121,8 +119,6 @@ export function Comparativo({
         setNumeroEmitido((json.numero as number) ?? null);
         setAviso(null);
         window.open(`/doc/comparativo/${json.comparativo_id}`, "_blank");
-      } else if (json.bloqueado_por_plano) {
-        setBloqueio(json.erro as string);
       } else {
         alert("Não foi possível emitir: " + (json.erro ?? "erro desconhecido"));
       }
@@ -245,18 +241,6 @@ export function Comparativo({
               {aviso.texto}
             </p>
           )}
-        </div>
-      )}
-
-      {bloqueio && (
-        <div className="mt-4 rounded-sm border border-accent bg-accentwash p-3.5">
-          <p className="text-[13px] text-slate2">{bloqueio}</p>
-          <a
-            href="/painel/planos"
-            className="mt-2 inline-block rounded-sm bg-accent px-3.5 py-2 text-[13px] font-bold text-[#04212B]"
-          >
-            Ver o PRO — R$ 47/mês
-          </a>
         </div>
       )}
 

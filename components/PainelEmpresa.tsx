@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MuroPlano } from "@/components/MuroPlano";
 import { PropostaEmpresa, type PropostaResumo } from "@/components/PropostaEmpresa";
-import type { Muro } from "@/lib/plano";
 import { useRouter } from "next/navigation";
 import { formatarCnpj } from "@/lib/cnpj";
 import { pct, moeda, SAIDAS, ehOptar, type Saida, type Respostas } from "@/lib/motor";
@@ -178,7 +176,6 @@ export function PainelEmpresa({
 
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [bloqueio, setBloqueio] = useState<string | null>(null);
-  const [muro, setMuro] = useState<Muro | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   /**
    * O BLOCO DA COLETA — destino do primeiro dos três caminhos.
@@ -190,27 +187,29 @@ export function PainelEmpresa({
    */
   const coletaRef = useRef<HTMLDivElement>(null);
   /**
-   * O MURO NASCE FORA DA VISTA — e por isso o botão "não funcionava".
+   * O AVISO NASCE FORA DA VISTA — e por isso o botão "não funcionava".
    *
-   * O bloco do limite de plano fica ACIMA das abas, porque precisa aparecer
-   * venha o clique de onde vier. Só que quem clica em "Emitir laudo" está lá
-   * embaixo — no fim da aba Analisar ou dentro do dossiê — e a resposta explode
-   * a duas telas de distância, fora do campo de visão. O relato que chega é
+   * O bloco de erro fica ACIMA das abas, porque precisa aparecer venha o
+   * clique de onde vier. Só que quem clica em "Emitir laudo" está lá embaixo —
+   * no fim da aba Analisar ou dentro do dossiê — e a resposta explode a duas
+   * telas de distância, fora do campo de visão. O relato que chega é
    * exatamente este: "o botão não funcionou, e não disse por quê".
    *
    * A ref leva o olho até lá. É a mesma correção dos dois botões que nasceram
-   * "quebrados" e não estavam.
+   * "quebrados" e não estavam. Valia para o muro do plano, que saiu em
+   * 04/12/2026, e continua valendo para o erro de emissão — que é o que resta
+   * e é o caso em que a mensagem importa mais.
    */
   const avisoRef = useRef<HTMLDivElement>(null);
 
   /* levar o olho até a resposta: ver o comentário de `avisoRef` */
   useEffect(() => {
-    if (muro || bloqueio) {
+    if (bloqueio) {
       requestAnimationFrame(() =>
         avisoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
       );
     }
-  }, [muro, bloqueio]);
+  }, [bloqueio]);
 
   const [aplicado, setAplicado] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -432,7 +431,6 @@ export function PainelEmpresa({
     }
     setOcupado("laudo");
     setBloqueio(null);
-    setMuro(null);
     try {
       const resp = await fetch("/api/laudo", {
         method: "POST",
@@ -458,9 +456,6 @@ export function PainelEmpresa({
         setEmitido({ id: json.laudo_id as string, numero: json.numero as number, abriu: !!janela });
         if (json.recalculada) setRecalculada(json.recalculada);
         mudou();
-      } else if (json.bloqueado_por_plano) {
-        if (json.muro) setMuro(json.muro as Muro);
-        else setBloqueio(json.erro as string);
       } else {
         setBloqueio(json.erro ?? "não foi possível emitir o laudo");
       }
@@ -716,27 +711,13 @@ export function PainelEmpresa({
         ))}
       </div>
 
-      {/* O muro vem do servidor com o preço REAL do banco. O bloco de baixo é
-          o fallback para erro que não é de plano — e não cita cifra nenhuma,
-          porque preço escrito à mão na tela é preço que um dia diverge da
-          página de planos sem ninguém perceber. */}
+      {/* Erro de emissão, e só. O muro do plano saiu em 04/12/2026 (A2); este
+          bloco não cita cifra nenhuma, porque nenhuma existe mais. */}
       <div ref={avisoRef} />
-      {muro ? (
-        <div className="mb-3">
-          <MuroPlano muro={muro} aoFechar={() => setMuro(null)} />
+      {bloqueio && (
+        <div className="mb-3 rounded-sm border border-accent bg-accentwash p-3.5">
+          <p className="text-[12.5px] text-slate2">{bloqueio}</p>
         </div>
-      ) : (
-        bloqueio && (
-          <div className="mb-3 rounded-sm border border-accent bg-accentwash p-3.5">
-            <p className="text-[12.5px] text-slate2">{bloqueio}</p>
-            <a
-              href="/painel/planos"
-              className="mt-2 inline-block rounded-sm bg-accent px-3.5 py-2 text-[12.5px] font-bold text-[#04212B]"
-            >
-              Ver os planos
-            </a>
-          </div>
-        )
       )}
 
       {/* ------------------------------------------------------------ DECISÃO */}

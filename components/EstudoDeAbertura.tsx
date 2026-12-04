@@ -22,8 +22,9 @@ import {
  * OS CAMPOS SÃO MENSAIS porque é assim que quem abre empresa pensa. O motor
  * trabalha em valores anuais; a conversão é problema nosso, não dele.
  *
- * O DOCUMENTO É O PRODUTO PAGO. A simulação é livre — inclusive para o plano
- * gratuito, de propósito: é ela que faz o contador querer emitir.
+ * O DOCUMENTO E A SIMULAÇÃO SÃO LIVRES. Até 04/12/2026 o documento era o
+ * produto pago e a simulação a isca. Na versão de pesquisa não há pago: sem o
+ * documento não há termo de ciência, e o termo é a proposição 3 do protocolo.
  */
 export function EstudoDeAbertura() {
   const [e, setE] = useState<EntradaAbertura>(ENTRADA_PADRAO);
@@ -31,7 +32,6 @@ export function EstudoDeAbertura() {
   const [email, setEmail] = useState("");
   const [emitindo, setEmitindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [bloqueado, setBloqueado] = useState(false);
   const [emitido, setEmitido] = useState<{ id: string; numero: number } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [avisoEnvio, setAvisoEnvio] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -46,7 +46,6 @@ export function EstudoDeAbertura() {
   async function emitir() {
     setEmitindo(true);
     setErro(null);
-    setBloqueado(false);
     try {
       const r = await fetch("/api/abertura", {
         method: "POST",
@@ -55,13 +54,11 @@ export function EstudoDeAbertura() {
       });
       const j = (await r.json().catch(() => ({}))) as {
         erro?: string;
-        bloqueado_por_plano?: boolean;
         abertura_id?: string;
         numero?: number;
       };
       if (!r.ok || !j.abertura_id) {
         setErro(j.erro ?? "não consegui emitir o estudo");
-        setBloqueado(!!j.bloqueado_por_plano);
         return;
       }
       setEmitido({ id: j.abertura_id, numero: j.numero ?? 0 });
@@ -403,14 +400,6 @@ export function EstudoDeAbertura() {
           {erro && (
             <div className="mt-3 rounded-sm border border-amarelo bg-amarelowash p-2.5">
               <p className="text-[12.5px] leading-relaxed text-slate2">{erro}</p>
-              {bloqueado && (
-                <a
-                  href="/painel/planos"
-                  className="mt-2 inline-block rounded-sm bg-accent px-3 py-1.5 text-[12.5px] font-bold text-[#04212B]"
-                >
-                  Ver os planos
-                </a>
-              )}
             </div>
           )}
         </div>

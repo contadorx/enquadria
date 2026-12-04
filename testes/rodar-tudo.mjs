@@ -3094,39 +3094,79 @@ secao("A frase do produto é uma só");
   ok("a distinção nomeia a categoria concorrente sem citar marca",
      /Simulador calcula uma empresa/.test(pv.DISTINCAO) && !/\b(SAP|Domínio|Alterdata|Contmatic)\b/i.test(pv.DISTINCAO));
   /**
-   * O PRO NÃO PODE VENDER O QUE JÁ É GRÁTIS — 08/08/2026.
+   * NADA PODE SER BLOQUEADO POR PLANO — invertido em 04/12/2026 (A2).
    *
-   * A lista do plano pago anunciava "Relatório do escritório", "Dossiê por
-   * empresa" e "Radar da transição". Nenhum dos três tem gate: `situacaoPlano`
-   * só é consultado na emissão de laudo, na coleta, no comparativo impresso e
-   * no estudo de abertura impresso — as outras telas abrem para qualquer conta.
-   * Vender o que a pessoa já tem não converte ninguém e queima a lista inteira
-   * no dia em que ela percebe.
+   * Até aqui esta trava EXIGIA que o paywall existisse. Ela cravava
+   * `/export function situacaoPlano/` em lib/plano.ts e conferia se a lista do
+   * PRO em /precos anunciava só o que o servidor de fato cobrava — uma regra
+   * boa para um produto que vende, e exatamente a regra errada para um
+   * instrumento de pesquisa.
    *
-   * O teste lê as ROTAS, não a página: se alguém criar o gate de verdade, o
-   * item volta a poder ser anunciado, e este teste passa a permitir.
+   * A inversão é o conserto da rodada, não a remoção dela. Apagar a trava
+   * deixaria o repositório sem nada que impedisse um gate de voltar — e um
+   * gate que volte depois do congelamento de julho de 2027 muda quem entra na
+   * amostra, calado. Quem revisar este repositório precisa poder VERIFICAR que
+   * nada é cobrado, não acreditar.
+   *
+   * Então a asserção virou: nenhuma rota da API pode bloquear por plano, e o
+   * sinal é o próprio vocabulário que o produto usava — `bloqueado_por_plano`,
+   * `situacaoPlano`, o 402. O 402 é "Payment Required": num instrumento
+   * gratuito ele não tem significado possível.
+   *
+   * POR QUE ISSO É DE MÉTODO, e está escrito aqui para não parecer zelo:
+   * o protocolo classifica "a escolha existe?" em TODOS os casos da carteira,
+   * e é esse registro que dá o denominador (seção 4.2 do projeto). Com teto de
+   * emissão, o denominador passa a ser a cota, não a carteira. E os
+   * escritórios que esbarrariam no teto primeiro são os menores — o viés tem
+   * nome e direção.
    */
-  /* o anchor evita as aspas escapadas do HTML dentro da string do .tsx:
-     casar `\\"` em regex de arquivo lido como texto é a receita de teste
-     que passa a não testar nada */
-  const listaPro = (precos.match(/plan pro[\s\S]*?<\/ul>/) || [""])[0];
-  const gates = fs.readFileSync(path.join(RAIZ, "lib/plano.ts"), "utf8");
-  const temGate = (rota) => {
-    const arq = path.join(RAIZ, rota);
-    return fs.existsSync(arq) && /situacaoPlano|bloqueado_por_plano/.test(fs.readFileSync(arq, "utf8"));
-  };
-  ok("o gate do plano existe e é do servidor", /export function situacaoPlano/.test(gates));
-  ok("a lista do PRO não anuncia o relatório do escritório, que não tem gate",
-     !/Relatório do escritório/.test(listaPro) || temGate("app/doc/relatorio/page.tsx"));
-  ok("...nem o dossiê por empresa",
-     !/Dossiê por empresa/.test(listaPro) || temGate("app/api/dossie/route.ts"));
-  ok("...nem o radar da transição",
-     !/Radar da transição/.test(listaPro) || temGate("app/api/radar/route.ts"));
-  /* e o que ela anuncia tem de ser o que o servidor realmente cobra */
-  ok("a lista do PRO lidera pelo entregável que o gate protege",
-     /Laudos ilimitados/.test(listaPro), listaPro.slice(0, 120));
-  ok("o comparativo e a abertura são vendidos como IMPRESSOS, que é o que muda",
-     /impressos/.test(listaPro));
+  {
+    const rotas = [];
+    const varrerRotas = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) varrerRotas(f);
+        else if (e.name === "route.ts") rotas.push(f);
+      }
+    };
+    varrerRotas(path.join(RAIZ, "app/api"));
+
+    const comGate = [];
+    for (const f of rotas) {
+      const src = fs.readFileSync(f, "utf8");
+      /* linha a linha, para o achado dizer ONDE — e para comentário que
+         explica a remoção não contar como gate. O marcador é o código, não a
+         palavra: `status: 402` e as chamadas, não a prosa sobre elas. */
+      src.split("\n").forEach((l, i) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(l)) return;
+        if (/\bsituacaoPlano\s*\(|bloqueado_por_plano|status:\s*402/.test(l))
+          comGate.push(`${path.relative(RAIZ, f)}:${i + 1}`);
+      });
+    }
+    ok(`nenhuma das ${rotas.length} rotas da API bloqueia por plano`,
+       comGate.length === 0, comGate);
+
+    /* e o mesmo nas telas: botão "Ver os planos" numa tela de erro é gate com
+       outra roupa, porque ensina o contador que existe coisa paga. */
+    const telas = [];
+    const varrerTelas = (dir) => {
+      if (!fs.existsSync(dir)) return;
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) { varrerTelas(f); continue; }
+        if (!/\.tsx$/.test(e.name)) continue;
+        const src = fs.readFileSync(f, "utf8");
+        src.split("\n").forEach((l, i) => {
+          if (/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)) return;
+          if (/bloqueado_por_plano|plano PRO|Ver os planos|Ver o PRO/.test(l))
+            telas.push(`${path.relative(RAIZ, f)}:${i + 1}`);
+        });
+      }
+    };
+    varrerTelas(path.join(RAIZ, "components"));
+    ok("nenhuma tela do painel oferece plano ou diz que algo é do PRO",
+       telas.length === 0, telas);
+  }
 
   /* nada da proposta de valor pode prometer resultado */
   const tudo = [pv.TITULO, pv.LEAD, pv.CURTA, pv.DISTINCAO, ...pv.PROVAS.map((p) => p.texto)].join(" ");

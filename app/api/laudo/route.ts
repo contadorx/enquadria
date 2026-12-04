@@ -1,15 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import {
-  situacaoPlano,
-  mensagemBloqueio,
-  montarMuro,
-  avisoLimite,
-  type Assinatura,
-} from "@/lib/plano";
 import { garantirAnaliseCoerente } from "@/lib/recalculo-server";
-import { HONORARIO_PADRAO } from "@/lib/potencial";
-import { honorarioSugerido } from "@/lib/proposta";
 import { COLUNAS_ESCRITORIO, type Escritorio } from "@/lib/escritorio";
 import { responsavelDoTenant } from "@/lib/escritorio-server";
 import { ORIGEM_LOTE } from "@/lib/premissas-padrao";
@@ -85,76 +76,25 @@ export async function POST(req: Request) {
     );
   }
 
-  // reemitir um laudo que já existe nunca consome cota
-  const { data: jaExiste } = await supabase
-    .from("laudos")
-    .select("id")
-    .eq("analise_id", corpo.analise_id)
-    .maybeSingle();
-
-  if (!jaExiste) {
-    const { data: assinRaw } = await supabase.rpc("assinatura_ativa");
-    const assinatura = (Array.isArray(assinRaw) ? assinRaw[0] : assinRaw) as Assinatura | null;
-
-    const { count } = await supabase
-      .from("laudos")
-      .select("id", { count: "exact", head: true });
-
-    const situacao = situacaoPlano(assinatura, count ?? 0);
-    if (situacao.bloqueado) {
-      // O PREÇO VEM DO BANCO, não de constante no código. O muro cita um valor
-      // ao lado do honorário do contador; se essa cifra divergir da página de
-      // planos, o argumento inteiro perde a força — e é o tipo de divergência
-      // que ninguém percebe até um cliente apontar. Pego o plano público mais
-      // caro, que é o anual.
-      const { data: plano } = await supabase
-        .from("planos")
-        .select("preco_centavos")
-        .eq("ativo", true)
-        .eq("publico", true)
-        .gt("preco_centavos", 0)
-        .order("preco_centavos", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      /**
-       * O HONORÁRIO DO MURO É O DESTA EMPRESA — conserto de 08/08/2026.
-       *
-       * O muro dizia "Referência da sua tela: R$ 600,00 por empresa" usando
-       * HONORARIO_PADRAO, que é a média da CARTEIRA usada no mapa. Só que a
-       * proposta que o contador acabou de emitir para aquele cliente podia
-       * dizer R$ 250 — e o argumento comercial virava contra o produto: a tela
-       * seguinte inflava o número da tela anterior para justificar a assinatura.
-       *
-       * Agora o valor sai de `honorarioSugerido()`, a mesma função que a
-       * proposta usa: mesma faixa, mesma RBT12, mesma saída. Se não der para
-       * saber (empresa desconhecida), cai na média — e a média é honesta ali,
-       * porque não há um número específico para contradizer.
-       */
-      const { data: alvo } = await supabase
-        .from("analises")
-        .select("saida, empresas(faixa, rbt12)")
-        .eq("id", corpo.analise_id)
-        .maybeSingle();
-      const emp = (alvo?.empresas ?? null) as { faixa?: string | null; rbt12?: number | null } | null;
-      const honorario = emp
-        ? honorarioSugerido(emp.faixa, emp.rbt12 != null ? Number(emp.rbt12) : null, alvo?.saida as never)
-            .projeto
-        : HONORARIO_PADRAO;
-
-      return NextResponse.json(
-        {
-          erro: mensagemBloqueio(situacao),
-          bloqueado_por_plano: true,
-          usados: situacao.usados,
-          limite: situacao.limite,
-          muro: montarMuro(situacao, honorario, plano?.preco_centavos ?? null),
-        },
-        { status: 402 }
-      );
-    }
-  }
-
+  /**
+   * NÃO HÁ COTA, E NÃO HÁ MURO — removido em 04/12/2026 (rodada A2).
+   *
+   * Aqui havia o gate do freemium: dois laudos de degustação e, no terceiro,
+   * uma tela de conversão que punha o honorário do contador ao lado do preço
+   * do plano anual. Saiu inteiro, com a maquinaria de preço que o alimentava
+   * (consulta à tabela `planos`, honorário sugerido, `montarMuro`).
+   *
+   * A razão não é comercial, é de método. A ferramenta é o instrumento de uma
+   * pesquisa, e o protocolo exige que o fundador receba o DOCUMENTO: o estudo
+   * e o termo de ciência assinado são a proposição 3. Um teto de emissão
+   * decidiria quais casos entram na amostra por capacidade de pagar — e isso
+   * não é ruído, é viés com nome: os escritórios menores sairiam primeiro.
+   *
+   * Também havia uma consequência que eu não tinha visto até mapear: em
+   * `abertura` e `comparativo` o gate bloqueava o documento no plano grátis de
+   * forma TOTAL, não após duas emissões. Quem não pagasse nunca recebia o
+   * estudo impresso — ou seja, o instrumento nunca rodava completo.
+   */
   /**
    * ANTES DE CONGELAR, CONFERE SE A ANÁLISE AINDA SE SUSTENTA.
    *
@@ -221,34 +161,10 @@ export async function POST(req: Request) {
     console.error("[laudo] identidade não entrou no snapshot:", e instanceof Error ? e.message : e);
   }
 
-  /**
-   * O AVISO ANTES DO MURO — 08/08/2026.
-   *
-   * `avisoLimite()` estava escrita em lib/plano.ts desde sempre e não era
-   * importada em lugar nenhum: código morto. O contador emitia o 1º e o 2º
-   * laudo sem um único sinal de que a conta estava andando e batia no muro de
-   * surpresa. Surpresa no momento da compra não vende, assusta — e a conta do
-   * muro ("uma análise paga o ano") funciona muito melhor quando ele já sabia
-   * que ela vinha.
-   *
-   * Sai só quando falta pouco, e só para quem tem teto: assinante nunca vê.
-   */
-  let aviso: string | null = null;
-  try {
-    const { data: assinRaw } = await supabase.rpc("assinatura_ativa");
-    const { count } = await supabase.from("laudos").select("id", { count: "exact", head: true });
-    aviso = avisoLimite(
-      situacaoPlano((Array.isArray(assinRaw) ? assinRaw[0] : assinRaw) as Assinatura | null, count ?? 0)
-    );
-  } catch {
-    /* o aviso é cortesia; falhar aqui não pode derrubar a emissão */
-  }
-
   return NextResponse.json({
     ok: true,
     laudo_id: laudo.id,
     numero: laudo.numero,
     recalculada,
-    aviso_plano: aviso,
   });
 }
