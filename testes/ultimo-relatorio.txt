@@ -559,9 +559,28 @@ ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
 ok    app/guia/page.tsx tem a string de HTML onde procurar
 ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
 ok    nenhum módulo de lib/, components/ ou app/ afirma data revogada em texto que chega ao usuário
-ok    a varredura cobriu 258 arquivos de lib/, components/ e app/
+ok    a varredura cobriu 260 arquivos de lib/, components/ e app/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
+
+── A folha do termo da abertura (T4) ───────────────────────────
+ok    a folha monta o termo por termoDaAbertura(), sem rededuzir
+ok    ...e não chama o motor nem decide por conta própria
+ok    a folha tem a recusa por impedimento
+ok    ...e ela vem ANTES das cláusulas e das caixas de decisão
+ok    ...e o ramo da recusa não imprime cláusula nem assinatura
+ok    as três decisões aparecem como caixas a marcar
+ok    ...e nenhuma vem marcada: o papel não decide pelo signatário
+ok    ...e há linha para o motivo escrito à mão
+ok    a folha diz que a razão é de quem decide, não do contador
+ok    os gatilhos em reais são impressos
+ok    as cláusulas de ciência são impressas
+ok    o custo de não decidir nesta janela está no papel
+ok    a rota do termo exige o código do caso: sem ele é 404, não termo vazio
+ok    ...e lê a mesma linha do estudo, sem tabela própria
+ok    não há porta pública para o termo — documento de assinar sem hash não promete prova
+ok    o estudo linka o termo
+ok    ...e o link não aparece na via pública
 
 ── A frase do produto é uma só ─────────────────────────────────
 ok    a manchete de home fala da escolha na abertura
@@ -584,4 +603,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 496 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 513 verificações automáticas · 2 pendência(s) de ambiente

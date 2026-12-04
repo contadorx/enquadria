@@ -3668,6 +3668,81 @@ secao("Datas do site público (o HTML que os testes não alcançavam)");
      /in[íi]cio da atividade/i.test(home));
 }
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * A FOLHA DO TERMO DA ABERTURA — T4, 04/12/2026.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * A suíte pura (testes/termo-abertura.test.mjs) prova o CONTEÚDO. Estas travas
+ * provam o que só se vê no componente, e são três coisas que já deram defeito
+ * neste projeto:
+ *
+ *  1. QUE A FOLHA SE RECUSE A IMPRIMIR com impedimento, e que a recusa venha
+ *     ANTES do markup. Um `if` que devolve o aviso depois de montar o documento
+ *     é um `if` que não protege nada.
+ *
+ *  2. QUE A DECISÃO SAIA EM BRANCO. É o defeito que o termo de carteira levou
+ *     meses para corrigir: o cliente assinava embaixo de uma decisão que nunca
+ *     declarou. Três caixas vazias, nenhuma marcada.
+ *
+ *  3. QUE A ROTA SEJA ALCANÇÁVEL. Rota que a interface não linka é código que
+ *     apodrece — e aqui o custo é a proposição 3 da pesquisa não acontecer em
+ *     campo porque ninguém achou o botão.
+ */
+secao("A folha do termo da abertura (T4)");
+{
+  const folha = semComentarios(fs.readFileSync(path.join(RAIZ, "components/FolhaTermoAbertura.tsx"), "utf8"));
+  const rota = semComentarios(fs.readFileSync(path.join(RAIZ, "app/doc/abertura/[id]/termo/page.tsx"), "utf8"));
+  const estudo = semComentarios(fs.readFileSync(path.join(RAIZ, "components/FolhaAbertura.tsx"), "utf8"));
+
+  /* 1 — o conteúdo vem do módulo, não é rededuzido na folha */
+  ok("a folha monta o termo por termoDaAbertura(), sem rededuzir",
+     /termoDaAbertura\(/.test(folha) && /from "@\/lib\/termo-abertura"/.test(folha));
+  ok("...e não chama o motor nem decide por conta própria",
+     !/\bdecidir\(/.test(folha) && !/ehOptar\(/.test(folha));
+
+  /* 2 — a recusa vem ANTES do documento */
+  const iRecusa = folha.indexOf("if (termo.impedimento)");
+  const iClausulas = folha.indexOf("termo.clausulas.map");
+  const iCaixas = folha.indexOf('className="box"');
+  ok("a folha tem a recusa por impedimento", iRecusa > 0, iRecusa);
+  ok("...e ela vem ANTES das cláusulas e das caixas de decisão",
+     iRecusa < iClausulas && iRecusa < iCaixas, { iRecusa, iClausulas, iCaixas });
+  ok("...e o ramo da recusa não imprime cláusula nem assinatura",
+     !/clausulas|rubrica|assinaturaTecnica/.test(folha.slice(iRecusa, iClausulas)),
+     folha.slice(iRecusa, iClausulas).replace(/\s+/g, " ").slice(0, 160));
+
+  /* 3 — a decisão sai em branco */
+  ok("as três decisões aparecem como caixas a marcar",
+     /\["seguir", "divergir", "adiar"\] as const/.test(folha) && iCaixas > 0);
+  ok("...e nenhuma vem marcada: o papel não decide pelo signatário",
+     !/checked|defaultChecked|aria-checked="true"/.test(folha));
+  ok("...e há linha para o motivo escrito à mão",
+     /className="linha"/.test(folha) && /suas palavras/.test(folha));
+  ok("a folha diz que a razão é de quem decide, não do contador",
+     /n[ãa]o a interpreta[çc][ãa]o do contador/.test(folha));
+
+  /* 4 — os gatilhos em reais e as cláusulas chegam ao papel */
+  ok("os gatilhos em reais são impressos", /termo\.gatilhos\.map/.test(folha));
+  ok("as cláusulas de ciência são impressas", iClausulas > 0);
+  ok("o custo de não decidir nesta janela está no papel",
+     /custoDeAdiarNaAbertura\(\)/.test(folha));
+
+  /* 5 — a rota existe, exige código e não tem porta pública */
+  ok("a rota do termo exige o código do caso: sem ele é 404, não termo vazio",
+     /if \(!codigo\) notFound\(\)/.test(rota));
+  ok("...e lê a mesma linha do estudo, sem tabela própria",
+     /from\("aberturas"\)/.test(rota) && !/from\("termos/.test(rota));
+  const publicas = fs.existsSync(path.join(RAIZ, "app/abertura/[token]/termo"));
+  ok("não há porta pública para o termo — documento de assinar sem hash não promete prova",
+     publicas === false);
+
+  /* 6 — e a interface linka, só na porta do contador */
+  ok("o estudo linka o termo", /termo_url/.test(estudo) && /Termo de ci[êe]ncia para assinar/.test(estudo));
+  ok("...e o link não aparece na via pública",
+     /!publico && dados\.termo_url/.test(estudo));
+}
+
 secao("A frase do produto é uma só");
 {
   const pv = await import(path.join(TMP, "proposta-de-valor.js"));

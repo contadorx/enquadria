@@ -28,6 +28,8 @@ export default async function AberturaDoc({ params }: { params: { id: string } }
         responsavel: (doc.responsavel as string | null) ?? null,
         estudo: doc.resultado as unknown as EstudoAbertura,
         escritorio: (doc.escritorio as Escritorio | null) ?? null,
+        /* só aqui, na porta do contador — ver `termo_url` na folha */
+        termo_url: doc.codigo ? `/doc/abertura/${params.id}/termo` : null,
       }}
     />
   );

@@ -45,6 +45,14 @@ export interface DadosAbertura {
   responsavel?: string | null;
   estudo: EstudoAbertura;
   escritorio: Escritorio | null;
+  /**
+   * O LINK PARA O TERMO — só na porta do contador, e por isso é prop.
+   *
+   * Sem ele a rota do termo é inalcançável pela interface, e rota que ninguém
+   * encontra é código que apodrece. Na porta PÚBLICA ele não vem: o estudo é
+   * peça de convencimento e o termo é para imprimir e assinar na mesa.
+   */
+  termo_url?: string | null;
 }
 
 export function FolhaAbertura({
@@ -76,7 +84,14 @@ export function FolhaAbertura({
     <div className="doc">
       <div className="no-print mb-4 flex items-center justify-between">
         {publico ? <span /> : <Link href="/painel/abertura" className="text-sm text-accentdeep">← voltar</Link>}
-        <BotaoImprimir />
+        <span className="flex items-center gap-3">
+          {!publico && dados.termo_url && (
+            <Link href={dados.termo_url} className="text-sm font-semibold text-accentdeep">
+              Termo de ciência para assinar →
+            </Link>
+          )}
+          <BotaoImprimir />
+        </span>
       </div>
 
       <div className="sheet">
