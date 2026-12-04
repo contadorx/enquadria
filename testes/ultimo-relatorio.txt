@@ -4,7 +4,7 @@ ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
 ok    46 suítes encontradas na pasta
-ok    suíte abertura (34 asserções)
+ok    suíte abertura (49 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
 ok    suíte apontamentos (19 asserções)
@@ -64,7 +64,7 @@ ok    auditoria de schema (27 tabelas com proveniência)
 ok    auditoria de upsert (19 conferidos)
 
 ── A cadeia de migrations aplica, e reaplica ───────────────────
-AMB   cadeia de migrations em Postgres real → pulada no modo rápido — use npm run completo
+ok    as 52 migrations aplicam num banco vazio e reaplicam (52/52 e 52/52)
 
 ── Cópias silenciosas do texto do documento ────────────────────
 ok    um texto, um dono (4 conferências, com sabotagem)
@@ -404,11 +404,13 @@ ok    tratar pelo anexo do cadastro TROCA a decisão em 1 cenário(s)
 ok    G10 (um anexo a 100%) devolve o mesmo do caminho antigo
 
 ── Tratar empresa mista pelo anexo do cadastro (varredura) ─────
-ok    segregar contra cadastro troca a decisão em 86 de 720 casos (11.94%)
+ok    segregar contra cadastro troca a decisão em 713 de 6480 casos (11.00%)
+ok    a fração bate com a citada na nota de G12 (11,00%) — hoje 11.00%
 
 ── A banda de alíquota (8,8% da Fazenda contra 11,3% do TCU) ───
-ok    a alíquota TROCA a saída em 120 de 2268 casos (5.29%)
+ok    a alíquota TROCA a saída em 1940 de 50400 casos (3.85%)
 ok    e toda troca é para a saída MAIS conservadora — alíquota maior nunca melhora a recomendação
+ok    a fração medida bate com a citada em lib/motor.ts (3,85%) — hoje 3.85%
 ok    nenhuma tela carrega cópia literal da alíquota — o motor é a única fonte
 
 ── Memória de cálculo do laudo com receita segregada ───────────
@@ -520,8 +522,7 @@ ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 PENDENTE DE AMBIENTE — não é defeito de código, é recurso que falta nesta
 máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
-  · cadeia de migrations em Postgres real — falta: pulada no modo rápido — use npm run completo
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 442 verificações automáticas · 3 pendência(s) de ambiente
+TUDO PASSOU — 445 verificações automáticas · 2 pendência(s) de ambiente

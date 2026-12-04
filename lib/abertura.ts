@@ -62,8 +62,31 @@ export interface EntradaAbertura {
   compras_credito: number;
   /** lucro esperado como fração da receita */
   margem_lucro: number;
-  /** o cliente final é empresa? muda tudo a partir de 2027 */
-  vende_para_pj: boolean;
+  /**
+   * FRAÇÃO da receita vendida a outras empresas (PJ), de 0 a 1.
+   *
+   * ERA UM BOOLEANO ATÉ 04/12/2026 (`vende_para_pj`), e o booleano era a
+   * entrada errada para esta pergunta. Quem abre uma oficina que atende 60%
+   * frota de empresa e 40% carro de pessoa física não é nem "vende para PJ" nem
+   * "vende para consumidor final" — e era obrigado a escolher um dos dois.
+   *
+   * Pior: a escolha mudava o ALERTA do documento e nada mais. O estudo
+   * recomendava o mesmo regime nos dois casos, porque o comparador só pesa
+   * carga própria (é o que a M3 conserta). O contador lia dois documentos
+   * diferentes com a mesma conta.
+   *
+   * O LIMIAR DE 0,30 NÃO FOI INVENTADO AQUI. O motor trata `rq = b2b × qual`
+   * abaixo de `rqMin = 0,30` como "não há a quem repassar" (lib/motor.ts). Como
+   * `qual ≤ 1`, uma parcela de PJ abaixo de 0,30 força `rq < 0,30` seja qual for
+   * o aproveitamento de crédito dos clientes — é aritmética, não convenção
+   * nova. Acima de 0,30 a decisão PODE existir, e aí depende do `qual`, que a
+   * M3 vai perguntar.
+   *
+   * Registros antigos não têm este campo. Use `fracaoPJ()`, nunca `e.venda_pj`
+   * direto: documento emitido é prova, e prova que muda de forma ao ser reaberta
+   * não é prova.
+   */
+  venda_pj: number;
 }
 
 export const ENTRADA_PADRAO: EntradaAbertura = {
@@ -74,7 +97,16 @@ export const ENTRADA_PADRAO: EntradaAbertura = {
   prolabore_mensal: 3000,
   compras_credito: 0.15,
   margem_lucro: 0.25,
-  vende_para_pj: true,
+  /**
+   * 0,75 e não 0,70, e a diferença não é estética.
+   *
+   * 0,70 é EXATAMENTE o corte entre a faixa mista e a faixa de
+   * competitividade. Um padrão em cima da divisa significa que qualquer ajuste
+   * mínimo troca o texto do documento — e que o comportamento do padrão depende
+   * de o corte ser `<` ou `<=`, detalhe que ninguém lembra ao mexer na faixa
+   * depois. O padrão fica dentro da faixa que ele pretende representar.
+   */
+  venda_pj: 0.75,
 };
 
 /**
@@ -109,6 +141,46 @@ export function anexoDeAbertura(setor: Setor, receitaAnual: number, folhaAnual: 
   return fatorR(receitaAnual, folhaAnual) >= FATOR_R_LIMITE ? 3 : 5;
 }
 
+/**
+ * A PARCELA DE PJ, lendo registro novo OU antigo.
+ *
+ * Esta função existe por causa de uma coisa que quase passou: o estudo é
+ * gravado como JSONB em `public.aberturas` e o DOCUMENTO é renderizado a partir
+ * desse JSON, não recalculado. Um estudo emitido antes de 04/12/2026 traz
+ * `vende_para_pj: true|false` e nenhum `venda_pj`.
+ *
+ * Se o leitor olhasse só o campo novo, todo documento já emitido passaria a
+ * imprimir vazio na linha "Quem compra desta empresa" — calado, sem erro, num
+ * papel que alguém assinou. Num instrumento de pesquisa isso é pior que um bug:
+ * é o registro mudando de conteúdo depois de coletado.
+ *
+ * A conversão do legado é deliberadamente grosseira — `true` vira 1 e `false`
+ * vira 0 — porque é exatamente o que o booleano afirmava. Não há informação para
+ * inferir 0,7; inventar um número intermediário seria fabricar precisão que o
+ * registro nunca teve.
+ */
+export function fracaoPJ(e: Partial<EntradaAbertura> & { vende_para_pj?: boolean }): number {
+  if (typeof e.venda_pj === "number" && isFinite(e.venda_pj)) {
+    return Math.min(1, Math.max(0, e.venda_pj));
+  }
+  if (typeof e.vende_para_pj === "boolean") return e.vende_para_pj ? 1 : 0;
+  /* nem um nem outro: o estudo não respondeu. 0 é o lado conservador — assume
+     que não há a quem repassar crédito, que é a hipótese que NÃO recomenda o
+     híbrido. Errar para o lado de não recomendar é o erro que não vira
+     documento recomendando o que não se mediu. */
+  return 0;
+}
+
+/**
+ * O PISO ABAIXO DO QUAL A DECISÃO NÃO EXISTE, derivado e não arbitrado.
+ *
+ * `rqMin` do motor é 0,30 sobre `rq = b2b × qual`. Com `qual ≤ 1`, qualquer
+ * `b2b < 0,30` produz `rq < 0,30`. Então abaixo deste piso o híbrido não tem a
+ * quem entregar crédito, e isso vale para o melhor caso possível de
+ * aproveitamento pelos clientes.
+ */
+export const PJ_MINIMO = 0.3;
+
 /** converte a entrada mensal (como o sócio pensa) na entrada anual do motor */
 export function entradaAnual(e: EntradaAbertura, fator = 1): EntradaComparativo {
   const receita = e.receita_mensal * 12 * fator;
@@ -120,6 +192,11 @@ export function entradaAnual(e: EntradaAbertura, fator = 1): EntradaComparativo 
     folha,
     compras_credito: e.compras_credito,
     margem_lucro: e.margem_lucro,
+    /* vai adiante mesmo sem o comparador usar HOJE: é a entrada que a M3 passa
+       para `decidir()` como `b2b`. Deixá-la fora obrigaria a M3 a mexer na
+       assinatura de novo, e assinatura que muda duas vezes é onde um chamador
+       fica para trás. */
+    venda_pj: fracaoPJ(e),
   };
 }
 
@@ -299,15 +376,29 @@ export function alertasDeAbertura(
     );
   }
 
-  if (e.vende_para_pj && recomendado?.regime === "simples_puro") {
-    alertas.push(
-      "Os clientes são empresas: a partir de 2027, o Simples unificado entrega crédito de IBS/CBS quase zero a quem compra desta empresa, e isso vira pressão por desconto. Reveja a opção pelo recolhimento por fora do DAS na primeira janela após a abertura."
-    );
-  }
+  /**
+   * OS TRÊS CASOS DA PARCELA DE PJ — eram dois, e o do meio é o que faltava.
+   *
+   * Com o booleano, uma empresa 50/50 recebia o alerta de "vende para empresas"
+   * ou o de "vende para consumidor final", e os dois textos afirmavam coisas
+   * que não eram verdade sobre ela. O terceiro caso não é meio-termo
+   * diplomático: é a situação em que a decisão do híbrido vale para PARTE da
+   * receita, e o contador precisa saber que parte.
+   */
+  const pj = fracaoPJ(e);
+  const pjPct = `${Math.round(pj * 100)}%`;
 
-  if (!e.vende_para_pj) {
+  if (pj < PJ_MINIMO) {
     alertas.push(
-      "Venda a consumidor final: o crédito de IBS/CBS não pesa na decisão, porque quem compra não aproveita crédito. A conta aqui é de carga, não de competitividade."
+      `Só ${pjPct} da receita vai para outras empresas. Abaixo de 30% o crédito de IBS/CBS não pesa na decisão: mesmo que TODOS esses clientes aproveitassem crédito integralmente, a receita qualificada ficaria abaixo do piso que o cálculo exige para o repasse fazer sentido. A conta aqui é de carga, não de competitividade.`
+    );
+  } else if (pj < 0.7) {
+    alertas.push(
+      `${pjPct} da receita vai para outras empresas e o resto, não. A decisão sobre recolher IBS/CBS por fora do DAS vale para essa parcela — e o custo de apurar por fora incide sobre a receita INTEIRA. É o caso em que a escolha depende de quanto desses clientes realmente aproveita crédito, e vale perguntar antes de decidir.`
+    );
+  } else if (recomendado?.regime === "simples_puro") {
+    alertas.push(
+      `${pjPct} da receita vai para outras empresas: a partir de 2027, o Simples unificado entrega crédito de IBS/CBS quase zero a quem compra desta empresa, e isso vira pressão por desconto. Reveja a opção pelo recolhimento por fora do DAS na primeira janela após a abertura.`
     );
   }
 

@@ -198,11 +198,30 @@ todos calculados a 8,8% e ficaram inconsistentes com a ferramenta.
 cada um; ✅ nenhuma data revogada no motor; ✅ a suíte verde (495 verificações);
 ✅ quatro sabotagens conferidas.
 
-### M2 · `% de vendas a empresas`
-`vende_para_pj: boolean` vira fração. Toca `abertura.ts` e `comparativo.ts`.
+### M2 · `% de vendas a empresas` · ✅ FEITA em 04/12/2026
 
-*Pronto quando:* a entrada aceita a parcela e um teste crava que 0,49 e 0,51 não
-produzem o mesmo estudo — hoje produzem.
+`vende_para_pj: boolean` virou `venda_pj: number`. Cinco faixas na tela ("quase
+nada" a "quase tudo"), o número gravado e impresso, e três alertas em vez de
+dois — o do meio é a razão da rodada: com o booleano, a empresa 50/50 recebia um
+dos dois textos extremos e os dois mentiam sobre ela.
+
+**O piso de 30% é derivado, não arbitrado.** `PJ_MINIMO` é o mesmo `rqMin` do
+motor, e há uma trava cravando a igualdade. A aritmética: `rq = b2b × qual` com
+`qual ≤ 1`, então `b2b < 0,30` força `rq < 0,30` em qualquer caso — abaixo disso
+o crédito não pesa nem no melhor cenário de aproveitamento pelos clientes.
+
+**O que a M2 NÃO entrega, e é importante não confundir:** a 0,49 e a 0,51 o
+estudo difere no TEXTO, não na recomendação. A recomendação sai de
+`compararRegimes()`, que pesa carga própria e ignora a parcela de PJ. Fazer a
+parcela mudar a DECISÃO é a M3. A M2 entrega a entrada, o texto honesto e o
+transporte: `venda_pj` já viaja em `EntradaComparativo` para a M3 não precisar
+mexer na assinatura outra vez.
+
+*Pronto quando:* ✅ a entrada aceita a parcela; ✅ o teste crava que 0,49 e 0,51
+não produzem o mesmo estudo; ✅ registro antigo (booleano) continua legível —
+o documento é renderizado do JSONB gravado, e ler só o campo novo faria todo
+estudo já emitido imprimir vazio na linha da parcela; ✅ cinco sabotagens
+conferidas.
 
 ### M3 · **A abertura chama `decidir()`**
 A rodada central. Hoje o estudo de abertura usa o comparador de carga, que

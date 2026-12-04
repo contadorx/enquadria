@@ -40,6 +40,24 @@ export interface EntradaComparativo {
   compras_credito: number;
   /** lucro contábil como fração da receita — base do Lucro Real */
   margem_lucro: number;
+  /**
+   * Fração da receita vendida a outras empresas (PJ), de 0 a 1.
+   *
+   * OPCIONAL E NÃO USADA AQUI, de propósito, e isto é a parte que precisa estar
+   * escrita. `compararRegimes()` pesa CARGA PRÓPRIA: quanto a empresa paga em
+   * cada regime. A parcela de PJ não muda a carga própria de ninguém — ela
+   * determina se existe alguém do outro lado que aproveita o crédito, que é uma
+   * pergunta de COMPETITIVIDADE.
+   *
+   * Entrou em 04/12/2026 (M2) porque é a entrada que a M3 vai passar como `b2b`
+   * para `decidir()`, o motor que de fato pondera as duas coisas. Deixá-la fora
+   * agora obrigaria a M3 a mudar esta assinatura outra vez — e assinatura que
+   * muda duas vezes é onde um chamador fica para trás sem ninguém notar.
+   *
+   * Enquanto `decidir()` não é chamado aqui, este campo é carga transportada, e
+   * é melhor ser transportada visivelmente do que recalculada depois.
+   */
+  venda_pj?: number;
 }
 
 export interface Premissas {

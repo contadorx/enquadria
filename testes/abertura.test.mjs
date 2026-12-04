@@ -22,8 +22,11 @@ import {
   estudarFatorR,
   estudarAbertura,
   conclusaoDaAbertura,
+  fracaoPJ,
+  PJ_MINIMO,
 } from "./abertura.js";
 import { PREMISSAS_PADRAO, premissasDoSetor, TETOS } from "./comparativo.js";
+import { PARAMETROS_2027 } from "./motor.js";
 
 let f = 0;
 const ok = (c, m, e) => {
@@ -100,13 +103,107 @@ ok(anexoDeAbertura("construcao", 360000, 999999) === 4, "construção vai para o
   ok(est.cenarios[2].receita_anual > TETOS.simples, "o cenário alto realmente estoura o teto");
   ok(est.alertas.some((a) => /teto do Simples/.test(a)), "e o estouro é avisado antes de acontecer", est.alertas);
 }
+/* ═══════════════════ A PARCELA DE PJ — M2, 04/12/2026 ═══════════════════
+ *
+ * `vende_para_pj: boolean` virou `venda_pj: number`. O booleano forçava quem
+ * atende 60% frota de empresa e 40% pessoa física a escolher um dos dois lados
+ * e ler um documento que afirmava o contrário da empresa dele.
+ */
 {
-  const pj = estudarAbertura(com({ vende_para_pj: true, setor: "comercio", receita_mensal: 20000 }));
-  const pf = estudarAbertura(com({ vende_para_pj: false, setor: "comercio", receita_mensal: 20000 }));
+  const base = { setor: "comercio", receita_mensal: 20000 };
   const temCredito = (e) => e.alertas.some((a) => /crédito/.test(a));
-  ok(temCredito(pj) && temCredito(pf), "os dois casos falam de crédito — em sentidos opostos");
-  ok(pf.alertas.some((a) => /consumidor final/.test(a)), "quem vende a PF é dispensado da preocupação");
-  ok(!pf.alertas.some((a) => /pressão por desconto/.test(a)), "e não recebe o alerta de competitividade");
+  const pouco = estudarAbertura(com({ ...base, venda_pj: 0.1 }));
+  const meio  = estudarAbertura(com({ ...base, venda_pj: 0.5 }));
+  const muito = estudarAbertura(com({ ...base, venda_pj: 0.95 }));
+
+  ok(temCredito(pouco) && temCredito(meio) && temCredito(muito),
+     "as três faixas falam de crédito — em sentidos diferentes");
+  ok(pouco.alertas.some((a) => /não pesa na decisão/.test(a)),
+     "abaixo do piso, o crédito é declarado irrelevante", pouco.alertas);
+  ok(!pouco.alertas.some((a) => /pressão por desconto/.test(a)),
+     "e não recebe o alerta de competitividade");
+  ok(muito.alertas.some((a) => /pressão por desconto/.test(a)),
+     "quase toda a receita em PJ recebe o alerta de competitividade", muito.alertas);
+
+  /* O CASO DO MEIO É A RAZÃO DESTA RODADA. Com o booleano ele não existia: a
+     empresa 50/50 recebia um dos dois textos, e os dois mentiam sobre ela. */
+  ok(meio.alertas.some((a) => /vale para essa parcela/.test(a)),
+     "o caso misto tem alerta PRÓPRIO, e não o de um dos extremos", meio.alertas);
+  ok(!meio.alertas.some((a) => /não pesa na decisão/.test(a) || /pressão por desconto/.test(a)),
+     "...e não recebe nenhum dos dois textos dos extremos");
+
+  /* O NÚMERO SAI NO ALERTA. Sem ele o contador lê "uma parte" e não tem o que
+     levar para a conversa — e é a conversa que o protocolo mede. */
+  ok(meio.alertas.some((a) => /50%/.test(a)), "o alerta imprime a parcela", meio.alertas);
+
+  /* ─────────────── O CRITÉRIO DE PRONTO DA M2, LITERAL ───────────────────
+   * O plano exige: "um teste crava que 0,49 e 0,51 não produzem o mesmo
+   * estudo — hoje produzem". Com o booleano, os dois caíam no mesmo lado. */
+  const a49 = estudarAbertura(com({ ...base, venda_pj: 0.49 }));
+  const a51 = estudarAbertura(com({ ...base, venda_pj: 0.51 }));
+  ok(JSON.stringify(a49.alertas) !== JSON.stringify(a51.alertas),
+     "0,49 e 0,51 NÃO produzem o mesmo estudo — era o defeito que a M2 conserta",
+     { a49: a49.alertas.find((x) => /%/.test(x)), a51: a51.alertas.find((x) => /%/.test(x)) });
+
+  /* ─────────── O PISO É DERIVADO, NÃO ARBITRADO ─────────────────────────
+   * `PJ_MINIMO` tem de ser o MESMO `rqMin` do motor. Se alguém mexer num e não
+   * no outro, a tela passa a dizer que o crédito não pesa num ponto diferente
+   * daquele em que o cálculo o descarta — e as duas afirmações do produto
+   * divergem sem ninguém notar.
+   *
+   * A aritmética que justifica o piso: rq = b2b × qual, com qual ≤ 1, logo
+   * b2b < 0,30 força rq < 0,30 em QUALQUER caso. */
+  ok(PJ_MINIMO === PARAMETROS_2027.rqMin,
+     "o piso da parcela de PJ é o mesmo rqMin do motor, não um número novo",
+     { PJ_MINIMO, rqMin: PARAMETROS_2027.rqMin });
+
+  /* ─────────── REGISTRO ANTIGO CONTINUA LEGÍVEL ─────────────────────────
+   * Esta é a trava que impede o pior defeito possível aqui: o estudo é gravado
+   * como JSONB e o DOCUMENTO é renderizado desse JSON, não recalculado. Um
+   * estudo emitido antes da M2 traz `vende_para_pj` e nenhum `venda_pj`. Ler o
+   * campo novo direto faria todo documento já emitido imprimir vazio na linha
+   * da parcela — calado, num papel assinado. */
+  ok(fracaoPJ({ vende_para_pj: true }) === 1 && fracaoPJ({ vende_para_pj: false }) === 0,
+     "registro antigo (booleano) ainda é lido, e converte para 1 e 0");
+  ok(fracaoPJ({ venda_pj: 0.42 }) === 0.42, "registro novo é lido como está");
+  ok(fracaoPJ({ venda_pj: 0.5, vende_para_pj: false }) === 0.5,
+     "com os dois campos, o novo manda — é ele que o estudo calculou");
+  ok(fracaoPJ({}) === 0,
+     "sem nenhum dos dois, assume 0: errar para o lado de NÃO recomendar o híbrido");
+  ok(fracaoPJ({ venda_pj: 1.7 }) === 1 && fracaoPJ({ venda_pj: -3 }) === 0,
+     "fora da faixa, prende em 0 e 1 em vez de propagar absurdo");
+
+  /* ─────────── O PADRÃO NÃO PODE SENTAR EM CIMA DE UM CORTE ─────────────
+   * Eu havia posto `venda_pj: 0.7` no ENTRADA_PADRAO, que é EXATAMENTE a divisa
+   * entre a faixa mista e a de competitividade. Padrão sobre a divisa faz o
+   * texto do documento depender de o corte ser `<` ou `<=` — detalhe que
+   * ninguém lembra ao mexer na faixa meses depois — e qualquer ajuste mínimo
+   * troca a conclusão escrita.
+   *
+   * A trava mede o que importa: o padrão tem de estar a uma distância
+   * confortável dos dois cortes, e o alerta dele não pode mudar com um empurrão
+   * de um ponto percentual. */
+  for (const corte of [PJ_MINIMO, 0.7]) {
+    ok(Math.abs(ENTRADA_PADRAO.venda_pj - corte) > 0.02,
+       `o padrão (${ENTRADA_PADRAO.venda_pj}) não senta no corte de ${corte}`,
+       ENTRADA_PADRAO.venda_pj);
+  }
+  {
+    const alertaDe = (v) =>
+      estudarAbertura(com({ ...base, venda_pj: v })).alertas
+        .find((x) => /receita vai para outras empresas|não pesa na decisão/.test(x)) ?? "";
+    const faixa = (s) => s.replace(/\d+%/, "N%");
+    ok(faixa(alertaDe(ENTRADA_PADRAO.venda_pj - 0.01)) === faixa(alertaDe(ENTRADA_PADRAO.venda_pj + 0.01)),
+       "um ponto para cada lado do padrão não troca o texto do documento");
+  }
+
+  /* e o estudo do registro antigo tem de sair igual ao do equivalente novo:
+     é o que garante que a conversão não mudou conclusão de documento emitido */
+  const legado = estudarAbertura(com({ ...base, vende_para_pj: true, venda_pj: undefined }));
+  const novo = estudarAbertura(com({ ...base, venda_pj: 1 }));
+  ok(JSON.stringify(legado.alertas) === JSON.stringify(novo.alertas),
+     "estudo de registro antigo = estudo com a fração equivalente",
+     { legado: legado.alertas.length, novo: novo.alertas.length });
 }
 {
   const est = estudarAbertura(com({ margem_lucro: 0.03 }));

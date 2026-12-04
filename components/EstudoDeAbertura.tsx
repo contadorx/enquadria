@@ -174,20 +174,34 @@ export function EstudoDeAbertura() {
           />
         </label>
 
-        {/* a pergunta que nenhuma calculadora de regime faz — e que decide a
-            competitividade da empresa a partir de 2027 */}
+        {/* A PERGUNTA QUE NENHUMA CALCULADORA DE REGIME FAZ, e que em 04/12/2026
+            parou de ser sim-ou-não.
+            Eram dois botões: "Outras empresas" e "Consumidor final". Quem abre
+            oficina que atende 60% frota e 40% carro de pessoa física tinha de
+            escolher uma das duas e ler um documento que afirmava o contrário da
+            empresa dele.
+            O controle é uma faixa, não um campo livre, porque ninguém que está
+            abrindo sabe dizer "47%" — sabe dizer "mais da metade". Cada faixa
+            grava o ponto médio dela, e o número gravado aparece ao lado para a
+            conversa não ficar sobre o rótulo. */}
         <div>
-          <span className="mb-1 block text-[12.5px] font-semibold">Quem vai comprar dele?</span>
+          <span className="mb-1 block text-[12.5px] font-semibold">
+            Quanto da receita vai para outras empresas?{" "}
+            <span className="font-mono font-normal text-muted">{Math.round(e.venda_pj * 100)}%</span>
+          </span>
           <div className="flex gap-1.5">
             {[
-              { v: true, r: "Outras empresas" },
-              { v: false, r: "Consumidor final" },
+              { v: 0, r: "Quase nada" },
+              { v: 0.15, r: "Uma parte" },
+              { v: 0.5, r: "Metade" },
+              { v: 0.85, r: "A maior parte" },
+              { v: 1, r: "Quase tudo" },
             ].map((o) => (
               <button
-                key={String(o.v)}
-                onClick={() => setE({ ...e, vende_para_pj: o.v })}
-                className={`flex-1 rounded-sm border px-2 py-2 text-[12.5px] font-semibold ${
-                  e.vende_para_pj === o.v
+                key={o.v}
+                onClick={() => setE({ ...e, venda_pj: o.v })}
+                className={`flex-1 rounded-sm border px-1.5 py-2 text-[11.5px] font-semibold leading-tight ${
+                  e.venda_pj === o.v
                     ? "border-ink bg-ink text-white"
                     : "border-line bg-surface text-slate2"
                 }`}
@@ -196,6 +210,10 @@ export function EstudoDeAbertura() {
               </button>
             ))}
           </div>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+            Abaixo de 30% o crédito de IBS/CBS não pesa na decisão — nem no melhor caso de
+            aproveitamento pelos clientes.
+          </p>
         </div>
 
         <div className="border-t border-linesoft pt-3">

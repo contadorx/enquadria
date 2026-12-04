@@ -4,7 +4,7 @@ import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/es
 import { CSS_IMPRESSAO } from "@/lib/impressao";
 import { moeda, pct } from "@/lib/motor";
 import { ROTULO_SETOR } from "@/lib/comparativo";
-import { conclusaoDaAbertura, FATOR_R_LIMITE, type EstudoAbertura } from "@/lib/abertura";
+import { conclusaoDaAbertura, fracaoPJ, FATOR_R_LIMITE, type EstudoAbertura } from "@/lib/abertura";
 
 /**
  * A FOLHA DO ESTUDO DE ABERTURA — a peça que ganha o cliente.
@@ -113,8 +113,16 @@ export function FolhaAbertura({
               <td className="r">{pct(e.margem_lucro)} da receita</td>
             </tr>
             <tr>
-              <td>Quem compra desta empresa</td>
-              <td className="r">{e.vende_para_pj ? "outras empresas (PJ)" : "consumidor final"}</td>
+              <td>Quanto da receita vai para outras empresas</td>
+              {/* `fracaoPJ` e não `e.venda_pj`: este documento é renderizado a
+                  partir do JSON gravado, e estudo emitido antes de 04/12/2026
+                  traz o booleano `vende_para_pj`. Ler o campo novo direto faria
+                  todo documento já emitido imprimir vazio nesta linha —
+                  calado, num papel assinado. */}
+              {/* inteiro, e não `pct()`: ele imprime "75,0%", e a casa decimal
+                  afirma uma precisão que a entrada não tem — quem está abrindo
+                  escolheu "a maior parte" numa faixa, não mediu 75,0. */}
+              <td className="r">{Math.round(fracaoPJ(e) * 100)}% da receita</td>
             </tr>
           </tbody>
         </table>
