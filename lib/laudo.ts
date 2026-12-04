@@ -12,6 +12,7 @@ import {
   moeda,
   SAIDAS,
   ANEXOS_SIMPLES,
+  anexoNoExercicio,
   type Saida,
   type DDAS,
   type SegmentoCalculado as SegmentoImpresso,
@@ -1205,15 +1206,59 @@ export function riscosELimites(a: AnaliseGravada): string[] {
 }
 
 /** Seção 10 — a tabela do anexo usada, com a faixa da empresa destacada. */
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * A TABELA DO ANEXO, E A DIVERGÊNCIA DECLARADA — 04/12/2026.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * ESTA FUNÇÃO LIA `ANEXOS_SIMPLES` CRU, a constante VIVA — a dois parágrafos
+ * de distância do comentário de `memoriaDeCalculo` que explica por que isso é
+ * defeito:
+ *
+ *   "Isto ia buscar a linha em ANEXOS_SIMPLES na hora de renderizar, e a tabela
+ *    é constante viva (mudou na 6ª faixa em 05/08). Um laudo de julho reaberto
+ *    hoje imprimia a nominal de hoje dentro de uma conta cuja alíquota foi
+ *    congelada ontem."
+ *
+ * O conserto de 08/08 foi aplicado à SUBSTITUIÇÃO e não à TABELA impressa logo
+ * abaixo dela. Resultado: no laudo de julho reaberto, a memória de cálculo
+ * mostra a célula congelada e a tabela mostra a de hoje — duas respostas para a
+ * mesma célula no mesmo documento, e quem confere encontra a divergência sem
+ * saber que ela é histórica.
+ *
+ * DOIS CONSERTOS, e o segundo é o que importa:
+ *
+ *  1. A tabela passa a sair do EXERCÍCIO congelado em `d.exercicio`, por
+ *     `anexoNoExercicio`, e não do padrão de hoje.
+ *
+ *  2. A linha da PRÓPRIA FAIXA da análise é comparada com as células
+ *     congeladas (`d.nominal`, `d.deduzir`). Quando diverge, a função devolve
+ *     `divergencia` — e o documento DIZ que a tabela foi corrigida depois da
+ *     emissão, em vez de calar.
+ *
+ * Por que declarar em vez de congelar a tabela inteira: o DDAS grava as células
+ * da faixa da análise, não as nove linhas. Reconstruir a tabela de julho a
+ * partir dele seria adivinhar as outras oito. Declarar a divergência na linha
+ * que o produto REALMENTE congelou é o que dá para afirmar com honestidade.
+ */
 export function tabelaDoAnexo(a: AnaliseGravada): {
   anexo: number;
   faixaAtual: number;
   linhas: { faixa: number; ate: string; nominal: string; deduzir: string; sharePC: string }[];
+  /** não-nulo = a tabela mudou depois da emissão, na faixa desta análise */
+  divergencia: string | null;
 } | null {
   const d = a.parametros?.ddas;
   if (!d) return null;
-  const tabela = ANEXOS_SIMPLES[d.anexo];
-  if (!tabela) return null;
+  const tabela = anexoNoExercicio(d.anexo, d.exercicio);
+  if (!tabela?.length) return null;
+
+  const hoje = tabela[d.faixa - 1];
+  const mudou =
+    hoje != null &&
+    ((d.nominal != null && Math.abs(hoje.nominal - d.nominal) > 1e-9) ||
+      (d.deduzir != null && Math.abs(hoje.deduzir - d.deduzir) > 0.005));
+
   return {
     anexo: d.anexo,
     faixaAtual: d.faixa,
@@ -1224,6 +1269,12 @@ export function tabelaDoAnexo(a: AnaliseGravada): {
       deduzir: moeda(f.deduzir),
       sharePC: pct(f.sharePC, 2),
     })),
+    divergencia: mudou
+      ? `A tabela desta faixa foi corrigida depois da emissão deste laudo. A conta acima usa as ` +
+        `células congeladas na emissão — alíquota nominal de ${pct(d.nominal as number, 2)} e ` +
+        `parcela a deduzir de ${moeda(d.deduzir as number)} —, e é ela que fecha com o resultado. ` +
+        `A tabela abaixo é a vigente hoje.`
+      : null,
   };
 }
 

@@ -3799,6 +3799,51 @@ secao("Comparador × motor na abertura: a fronteira do S5 é derivada");
      est.decisao?.saida === "S4" || est.decisao?.saida === "S5", est.decisao?.saida);
 }
 
+/**
+ * A TABELA DO ANEXO NO LAUDO: exercício congelado e divergência declarada.
+ *
+ * `tabelaDoAnexo` lia `ANEXOS_SIMPLES` cru — a constante VIVA — a dois
+ * parágrafos do comentário que explica por que isso é defeito. O conserto de
+ * 08/08 foi aplicado à SUBSTITUIÇÃO da memória de cálculo e não à TABELA
+ * impressa abaixo dela: num laudo anterior à correção da 6ª faixa, as duas
+ * seções mostravam células diferentes para a mesma linha.
+ */
+secao("A tabela do anexo no laudo não é a de hoje por acidente");
+{
+  const ld = await import(path.join(TMP, "laudo.js"));
+  const mt = await import(path.join(TMP, "motor.js"));
+
+  const base = (ddas) => ({ saida: "S1", rq: 0.5, ch: 0.09, cl: 0.06, re: 0.12, fc: 0.08,
+                            respostas: {}, parametros: { ddas } });
+  const vivo = mt.dDASefetivo(3, 900000);
+  const t1 = ld.tabelaDoAnexo(base(vivo));
+  ok("a tabela do anexo sai", t1 != null && t1.linhas.length > 0, t1?.linhas?.length);
+  ok("...e sem divergência quando as células congeladas são as de hoje",
+     t1?.divergencia === null, t1?.divergencia);
+
+  /* célula congelada diferente da de hoje = laudo anterior à correção */
+  const t2 = ld.tabelaDoAnexo(base({ ...vivo, nominal: vivo.nominal + 0.01 }));
+  ok("célula congelada divergente é DECLARADA, não calada", t2?.divergencia != null);
+  ok("...e o aviso diz que a conta acima usa a congelada",
+     /c[ée]lulas congeladas na emiss[ãa]o/.test(t2?.divergencia ?? ""), t2?.divergencia);
+  ok("...e que a tabela impressa é a de hoje",
+     /vigente hoje/.test(t2?.divergencia ?? ""));
+
+  /* e a função não volta a ler a constante viva por padrão */
+  const fonte = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/laudo.ts"), "utf8"));
+  const i = fonte.indexOf("export function tabelaDoAnexo");
+  /* o corpo vai até a PRÓXIMA declaração exportada: cortar no primeiro "\n}"
+     caía dentro da chave de fechamento do tipo de retorno, e a trava media
+     a assinatura em vez da implementação — passando a acusar o que não devia */
+  const corpo = fonte.slice(i, fonte.indexOf("\nexport ", i + 10));
+  ok("tabelaDoAnexo lê o exercício congelado, não ANEXOS_SIMPLES",
+     /anexoNoExercicio\(d\.anexo, d\.exercicio\)/.test(corpo) && !/ANEXOS_SIMPLES/.test(corpo),
+     corpo.replace(/\s+/g, " ").slice(0, 160));
+
+  const folha = semComentarios(fs.readFileSync(path.join(RAIZ, "components/LaudoFolha.tsx"), "utf8"));
+  ok("e a folha imprime a divergência quando existe", /anexoTab\.divergencia &&/.test(folha));
+}
+
 secao("A conta em seis passos, na abertura (T2)");
 {
   const ab = await import(path.join(TMP, "abertura.js"));

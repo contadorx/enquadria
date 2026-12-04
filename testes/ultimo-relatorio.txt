@@ -570,6 +570,15 @@ ok    ...e também os outros casos, senão a trava seria vazia
 ok    num caso de optar, o comparador ainda indica o Simples unificado
 ok    ...e o motor manda optar — é a divergência que o produto existe para ver
 
+── A tabela do anexo no laudo não é a de hoje por acidente ─────
+ok    a tabela do anexo sai
+ok    ...e sem divergência quando as células congeladas são as de hoje
+ok    célula congelada divergente é DECLARADA, não calada
+ok    ...e o aviso diz que a conta acima usa a congelada
+ok    ...e que a tabela impressa é a de hoje
+ok    tabelaDoAnexo lê o exercício congelado, não ANEXOS_SIMPLES
+ok    e a folha imprime a divergência quando existe
+
 ── A conta em seis passos, na abertura (T2) ────────────────────
 ok    a memória da abertura sai com os passos do laudo
 ok    ...cada passo com fórmula, substituição e resultado
@@ -631,4 +640,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 537 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 544 verificações automáticas · 2 pendência(s) de ambiente

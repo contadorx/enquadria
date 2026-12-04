@@ -742,6 +742,16 @@ export function LaudoFolha({ dados, publico = false }: { dados: DadosLaudo; publ
                   123/2006. A faixa desta empresa está destacada; a coluna de partilha indica a
                   fatia da carga do Simples correspondente a CBS e IBS no regime híbrido.
                 </p>
+                {/* A DIVERGÊNCIA DECLARADA. A tabela abaixo é a vigente hoje; a
+                    conta acima usa as células congeladas na emissão. Quando as
+                    duas diferem, o documento diz — calar produziria dois números
+                    para a mesma célula e um contador que conclui que a conta
+                    está errada. Ver `tabelaDoAnexo`. */}
+                {anexoTab.divergencia && (
+                  <p className="txt" style={{ background: "#FEF3C7", borderLeft: "3px solid #B45309", padding: "8px 10px" }}>
+                    {anexoTab.divergencia}
+                  </p>
+                )}
                 <table className="quadro">
                   <thead>
                     <tr>
