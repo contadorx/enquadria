@@ -255,7 +255,7 @@ ok    a tela de planos tem onde mostrar o erro da contratação
 ok    e trata o pop-up bloqueado, que também parece clique perdido
 
 ── Massa de empresas no parser do app ──────────────────────────
-FALHA CSV da massa encontrado → "/root/work/Enquadria_Massa_Empresas_Teste.csv"
+AMB   massa de empresas no parser → /root/work/Enquadria_Massa_Empresas_Teste.csv
 ok    'Anexo Simples Nacional' cai em ANEXO, não em regime (a carteira sumia)
 ok    qualquer cabeçalho que comece com 'anexo' é anexo
 ok    ...e o valor vira o anexo da empresa
@@ -460,7 +460,7 @@ ok    a fração bate com a citada na nota de G12 (11,00%) — hoje 11.00%
 ok    a alíquota TROCA a saída em 1940 de 50400 casos (3.85%)
 ok    e toda troca é para a saída MAIS conservadora — alíquota maior nunca melhora a recomendação
 ok    a fração medida bate com a citada em lib/motor.ts (3,85%) — hoje 3.85%
-FALHA nenhuma tela carrega cópia literal da alíquota — o motor é a única fonte → ["app/painel/negocio/registros/page.tsx:312"]
+ok    nenhuma tela carrega cópia literal da alíquota — o motor é a única fonte
 
 ── Memória de cálculo do laudo com receita segregada ───────────
 ok    imprime um passo por anexo
@@ -472,7 +472,7 @@ ok    condição sobre o fator R (há serviço no mix)
 ok    análise de um anexo só mantém o passo 1 de sempre
 
 ── Navegador — curso estático e formulário da coleta ───────────
-FALHA playwright disponível → "instale para rodar as checagens de navegador"
+AMB   checagens de navegador → /root/work/enquadria-site (site estático)
 
 ── Depois da janela — a frase, o carimbo e a segunda rodada ────
 ok    na janela aberta, a frase cita 30 de outubro
@@ -564,4 +564,9 @@ ok    nenhuma peça da proposta promete economia, ganho ou garantia
 
 ── Resultado ───────────────────────────────────────────────────
 
-3 FALHA(S) em 495 verificações
+PENDENTE DE AMBIENTE — não é defeito de código, é recurso que falta nesta
+máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
+  · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
+  · checagens de navegador — falta: /root/work/enquadria-site (site estático)
+
+TUDO PASSOU — 493 verificações automáticas · 2 pendência(s) de ambiente

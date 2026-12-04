@@ -40,6 +40,42 @@ puro, com 80 asserções, no repositório atual. Pode começar hoje.
 
 ---
 
+## Como se roda cada rodada
+
+Medido em 04/12/2026, porque a intuição apontava para o lugar errado. Uma
+verificação completa custa 42 s, repartidos assim:
+
+| etapa | tempo | o que pega |
+|---|---|---|
+| `tsc --noEmit` | 2,1 s | tipo |
+| a suíte inteira (493 verificações) | 6,7 s | comportamento, texto, schema, UX |
+| `next build` | **32,9 s** | prerender, fronteira servidor ↔ cliente, import do Next |
+
+Cortar teste para ganhar tempo economizaria ~1 s de 42 e custaria cobertura. O
+que custa é o build. Então:
+
+```
+npm run rodada     decide pelo diff: build só se a rodada tocou app/ ou components/
+npm run completo   tudo, inclusive o build — no fim de cada bloco
+npm run rapido     força pular o build
+```
+
+Numa rodada da trilha **M**, que toca só `lib/` e `testes/`, isso dá **8 s em
+vez de 42**. Nas trilhas **W** e **T**, que tocam tela, o build roda sempre.
+
+**O limite da regra, escrito porque ele existe:** uma função de `lib/` que
+estoure ao ser importada por uma página só aparece no `next build`. A regra
+aposta que isso é raro e que a rodada completa do fim do bloco pega. É aposta,
+não teorema — e é por isso que `npm run completo` fecha cada bloco.
+
+O modo rápido **não desliga seção nenhuma**. Ele encolhe as duas varreduras de
+grade grande (4b e 4c), mantendo a dimensão `dDAS` variando — era o
+congelamento dela que produziu a medição falsa da M1, e encolher pela dimensão
+errada recriaria o mesmo defeito com a suíte passando. Conferido por sabotagem
+nos dois modos.
+
+---
+
 ## As quatro trilhas
 
 | trilha | onde roda | depende de |

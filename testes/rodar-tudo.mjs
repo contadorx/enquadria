@@ -42,9 +42,58 @@ const RAIZ = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const TMP = path.join(RAIZ, ".tmp-rodar");
 const CSV = process.env.MASSA_CSV || "/root/work/Enquadria_Massa_Empresas_Teste.csv";
 
+/**
+ * MODO RÁPIDO — `RAPIDO=1 node testes/rodar-tudo.mjs`.
+ *
+ * Decidido em 04/12/2026, DEPOIS de medir, porque a intuição estava errada: a
+ * suíte inteira custa 6,7 s de uma rodada de 42 s. O que custa é o
+ * `next build`, com 33 s. Cortar teste para "terminar mais rápido" seria
+ * economizar no lugar errado — e perder cobertura de graça.
+ *
+ * Então o modo rápido NÃO desliga seção nenhuma. Ele só encolhe as duas
+ * varreduras que varrem grade grande (4b e 4c), que juntas são ~1 s. O ganho é
+ * pequeno de propósito; quem dá o ganho de verdade é `npm run rapido`, que
+ * pula o build.
+ *
+ * E ele encolhe mantendo a DIMENSÃO QUE IMPORTA. A grade reduzida continua
+ * variando `das` — era o congelamento do `das` que produziu a medição falsa de
+ * 03/12/2026 (ver seção 4b). Encolher pela dimensão errada recriaria
+ * exatamente o defeito que a trava existe para pegar, e a suíte passaria.
+ *
+ * Conferido por sabotagem no modo rápido, não só no completo.
+ */
+const RAPIDO = process.env.RAPIDO === "1";
+const amostra = (arr, n) => (RAPIDO ? arr.filter((_, i) => i % Math.ceil(arr.length / n) === 0) : arr);
+
 let falhas = 0;
 let passou = 0;
+let pendentes = 0;
 const linhas = [];
+const pendenciasAmbiente = [];
+
+/**
+ * AMBIENTE — recurso que não está NESTA máquina, e não é defeito de código.
+ *
+ * Criado em 04/12/2026. Antes, a massa de CSV (`/root/work/...`) e o diretório
+ * do site estático contavam como FALHA, e a suíte saía com código 1 em
+ * qualquer container que não os tivesse. O efeito prático era o pior possível:
+ * a saída vermelha passou a ser o normal, e o normal não se lê. Falha que
+ * sempre aparece deixa de ser sinal.
+ *
+ * A REGRA, estreita de propósito: `ambiente()` só vale para recurso FORA do
+ * repositório, cuja ausência não diz nada sobre o código. Não serve para
+ * silenciar asserção que quebrou. Quando o recurso existe, as asserções de
+ * verdade rodam, e rodam estritas.
+ *
+ * E ele não emudece: cada pendência sai na tela e no relatório, com o caminho
+ * que falta, para a lista ser curta e conferível em vez de crescer calada.
+ */
+function ambiente(nome, oQueFalta) {
+  pendentes++;
+  pendenciasAmbiente.push(`${nome} — falta: ${oQueFalta}`);
+  linhas.push(`AMB   ${nome} → ${oQueFalta}`);
+  console.log("\\x1b[33mAMB  \\x1b[0m", nome, "→", oQueFalta);
+}
 
 function ok(nome, condicao, detalhe) {
   if (condicao) {
@@ -58,10 +107,22 @@ function ok(nome, condicao, detalhe) {
     console.log("FALHA", nome + d);
   }
 }
+let _secAtual = null, _secT0 = 0;
+const tempos = [];
 function secao(t) {
+  if (_secAtual) tempos.push([_secAtual, Date.now() - _secT0]);
+  _secAtual = t; _secT0 = Date.now();
   linhas.push("", `── ${t} ${"─".repeat(Math.max(0, 60 - t.length))}`);
   console.log(`\n── ${t} ${"─".repeat(Math.max(0, 60 - t.length))}`);
 }
+process.on("exit", () => {
+  if (_secAtual) tempos.push([_secAtual, Date.now() - _secT0]);
+  if (process.env.TEMPOS) {
+    console.log("\n── tempo por seção (ms) ─────────────");
+    for (const [n, ms] of tempos.sort((a, b) => b[1] - a[1]).slice(0, 14))
+      console.log(String(ms).padStart(6), n);
+  }
+});
 
 /* ====================================================== 0. COMPILAR ===== */
 secao("Compilando o TypeScript das funções puras");
@@ -1381,7 +1442,7 @@ const GOLDEN_IMPORT = { lidas: 47, importadas: 45, duplicadas: 1, descartadas: 1
 const GOLDEN_FAIXAS = { A: 23, B: 6, C: 1, D: 9, MEI: 2, FORA: 4 };
 
 if (!fs.existsSync(CSV)) {
-  ok("CSV da massa encontrado", false, CSV);
+  ambiente("massa de empresas no parser", CSV);
 } else {
   const r = csvlib.parsearCarteira(fs.readFileSync(CSV, "utf8"));
   ok(`lê ${GOLDEN_IMPORT.lidas} linhas`, r.total_lidas === GOLDEN_IMPORT.lidas, r.total_lidas);
@@ -2349,9 +2410,9 @@ ok("G10 (um anexo a 100%) devolve o mesmo do caminho antigo",
  */
 secao("Tratar empresa mista pelo anexo do cadastro (varredura)");
 {
-  const PARES = [[2, 1], [3, 1], [5, 1], [5, 2], [3, 5], [4, 3], [2, 5], [1, 5], [3, 2], [4, 1]];
-  const SH = [.3, .5, .7], RBT = [1200000, 1800000, 2400000, 3000000];
-  const B2B = [.5, .7, .85], QUAL = [.6, .8, .9], CRED = [.3, .45, .6], PRECO = [1, 2];
+  const PARES = amostra([[2, 1], [3, 1], [5, 1], [5, 2], [3, 5], [4, 3], [2, 5], [1, 5], [3, 2], [4, 1]], 5);
+  const SH = [.3, .5, .7], RBT = amostra([1200000, 1800000, 2400000, 3000000], 2);
+  const B2B = amostra([.5, .7, .85], 2), QUAL = amostra([.6, .8, .9], 2), CRED = [.3, .45, .6], PRECO = [1, 2];
   let n = 0, div = 0;
   for (const [x, y] of PARES) for (const sh of SH) for (const rbt12 of RBT)
   for (const b2b of B2B) for (const qual of QUAL) for (const cred of CRED) for (const preco of PRECO) {
@@ -2373,8 +2434,11 @@ secao("Tratar empresa mista pelo anexo do cadastro (varredura)");
      div > 0, { div, n });
   /* ...e a ordem de grandeza, com folga larga, para o comentário de G12 não
      envelhecer calado. */
-  ok(`a fração bate com a citada na nota de G12 (11,00%) — hoje ${pct}%`,
-     Math.abs(div / n - 0.1100) < 0.02, pct);
+  /* Mesmo motivo da 4b: o número citado é da grade cheia. */
+  if (!RAPIDO) {
+    ok(`a fração bate com a citada na nota de G12 (11,00%) — hoje ${pct}%`,
+       Math.abs(div / n - 0.1100) < 0.02, pct);
+  }
 }
 
 /* ======================= 4b. A BANDA DE ALÍQUOTA, MEDIDA =============== */
@@ -2406,9 +2470,9 @@ secao("A banda de alíquota (8,8% da Fazenda contra 11,3% do TCU)");
   /* S1 … S5 em ordem de favorabilidade à opção. É a escala que dá sentido a
      "mesma direção" — sem ela, "mudou" é só "ficou diferente". */
   const ORDEM = { S1: 0, S2: 1, S3: 2, S4: 3, S5: 4 };
-  const B2B = [.2, .45, .6, .75, .85, .95], QUAL = [.1, .35, .6, .8, .95];
-  const CRED = [0, .2, .35, .5, .65], FOLHA = [.1, .2, .28, .36];
-  const RBT = [360000, 1200000, 1800000, 2400000, 3000000, 3600000];
+  const B2B = amostra([.2, .45, .6, .75, .85, .95], 3), QUAL = amostra([.1, .35, .6, .8, .95], 3);
+  const CRED = amostra([0, .2, .35, .5, .65], 3), FOLHA = amostra([.1, .2, .28, .36], 2);
+  const RBT = amostra([360000, 1200000, 1800000, 2400000, 3000000, 3600000], 3);
   /* `das` VARIA — é a dimensão cuja ausência produziu o zero falso. Os valores
      são dDAS reais, tirados dos cenários de segregação acima. */
   const DAS = [0.010, 0.013679, 0.018449, 0.022819, 0.025104, 0.030386, 0.0365];
@@ -2438,8 +2502,19 @@ secao("A banda de alíquota (8,8% da Fazenda contra 11,3% do TCU)");
   /* O número do comentário do motor, cravado. Não é tautologia: é o que faz uma
      mudança na árvore que mexa na sensibilidade aparecer aqui, em vez de deixar
      o comentário mentindo por meses. A folga é de um décimo de ponto. */
-  ok(`a fração medida bate com a citada em lib/motor.ts (3,85%) — hoje ${pct}%`,
-     Math.abs(mudam / n - 0.0385) < 0.001, pct);
+  /* A FRAÇÃO EXATA SÓ VALE NA GRADE CHEIA, e isto é decisão, não desleixo.
+     No modo rápido a amostragem dá 5,29% em vez de 3,85% — não porque o motor
+     mudou, mas porque a grade é outra. Eu abri a folga para um ponto primeiro,
+     vi que não cabia, e a saída errada seria alargar até caber: uma asserção
+     com folga de dois pontos e meio não afirma nada.
+     Então aqui ela não roda. As duas travas ACIMA rodam nos dois modos — são
+     elas que pegam o defeito (contagem zerada, direção invertida). Esta pega
+     outra coisa: o comentário de lib/motor.ts envelhecendo calado, e isso é
+     trabalho da rodada completa. */
+  if (!RAPIDO) {
+    ok(`a fração medida bate com a citada em lib/motor.ts (3,85%) — hoje ${pct}%`,
+       Math.abs(mudam / n - 0.0385) < 0.001, pct);
+  }
 }
 
 /**
@@ -2523,11 +2598,27 @@ secao("Memória de cálculo do laudo com receita segregada");
 secao("Navegador — curso estático e formulário da coleta");
 const SITE = process.env.SITE_DIR || "/root/work/enquadria-site";
 let chromium = null;
+/**
+ * O PLAYWRIGHT É CARREGADO PELO `require`, NÃO PELO `import`, e isso é conserto
+ * de 04/12/2026, não gosto pessoal.
+ *
+ * `await import("playwright")` falhava com ERR_MODULE_NOT_FOUND e a suíte
+ * concluía "playwright disponível: false — instale". Estava errado: o pacote
+ * ESTÁ instalado, globalmente. A resolução de ESM não percorre o caminho global
+ * de módulos; a de CommonJS percorre. Ou seja, a suíte pedia instalação de algo
+ * já instalado, e eu teria instalado uma segunda cópia que não encontra o
+ * navegador deste container.
+ *
+ * `createRequire` resolve pelas regras do CJS e acha a cópia global.
+ */
 try {
-  ({ chromium } = await import("playwright"));
+  const { createRequire } = await import("module");
+  ({ chromium } = createRequire(import.meta.url)("playwright"));
 } catch {
-  ok("playwright disponível", false, "instale para rodar as checagens de navegador");
+  try { ({ chromium } = await import("playwright")); } catch { /* nem global, nem local */ }
 }
+if (!chromium) ambiente("checagens de navegador", "playwright (nem global, nem em node_modules)");
+else if (!fs.existsSync(SITE)) ambiente("checagens de navegador", `${SITE} (site estático)`);
 
 if (chromium && fs.existsSync(SITE)) {
   const navegador = await chromium.launch({
@@ -2630,9 +2721,9 @@ if (chromium && fs.existsSync(SITE)) {
   }
 
   await navegador.close();
-} else if (chromium) {
-  ok("pasta do site encontrada", false, SITE);
 }
+/* A pendência do site já foi registrada onde o `chromium` é resolvido — este
+   ramo era uma segunda contagem da mesma ausência, e contava como FALHA. */
 
 /* ===================================================== RELATÓRIO ======== */
 function montarPreviaColeta() {
@@ -3047,9 +3138,21 @@ function fim() {
   secao("Resultado");
   const total = passou + falhas;
   const resumo = falhas === 0
-    ? `TUDO PASSOU — ${passou} verificações automáticas`
-    : `${falhas} FALHA(S) em ${total} verificações`;
+    ? `TUDO PASSOU — ${passou} verificações automáticas` +
+      (pendentes ? ` · ${pendentes} pendência(s) de ambiente` : "")
+    : `${falhas} FALHA(S) em ${total} verificações` +
+      (pendentes ? ` · ${pendentes} pendência(s) de ambiente` : "");
   console.log("\n" + resumo);
+  if (pendentes) {
+    /* A lista sai SEMPRE, e inteira. Pendência de ambiente que não se vê é
+       cobertura perdida fingindo de verde — e a lista curta é o que mantém a
+       distinção honesta: se ela crescer, a suíte está medindo menos do que diz. */
+    const bloco = "\nPENDENTE DE AMBIENTE — não é defeito de código, é recurso que falta nesta\n" +
+      "máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:\n" +
+      pendenciasAmbiente.map((l) => `  · ${l}`).join("\n");
+    console.log(bloco);
+    linhas.push(bloco);
+  }
   console.log(
     "\nO que este executor NÃO cobre, e continua na sua lista:\n" +
     "  · importar de verdade, RLS, emitir laudo/termo, assinar, gravar coleta,\n" +

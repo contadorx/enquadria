@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node testes/rodar-tudo.mjs"
+    "test": "node testes/rodar-tudo.mjs",
+    "rodada": "node testes/rodada.mjs",
+    "completo": "node testes/rodada.mjs --completo",
+    "rapido": "node testes/rodada.mjs --rapido"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
