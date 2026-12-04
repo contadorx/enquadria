@@ -3956,6 +3956,92 @@ secao("A tabela do anexo no laudo não é a de hoje por acidente");
   ok("e a folha imprime a divergência quando existe", /anexoTab\.divergencia &&/.test(folha));
 }
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * W2 — AS QUATRO TABELAS E A CLASSE DE ACESSO (WordPress + MySQL).
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * O porte para WordPress existe por uma razão de pesquisa, não de engenharia: a
+ * seção 5 do projeto promete manutenção até 2033 e entrega a não-especialistas.
+ * Quem mantém Next + Supabase em 2031 contrata especialista; PHP + MySQL em
+ * hospedagem compartilhada, qualquer freelancer do país mantém.
+ *
+ * O PREÇO DISSO É A RLS. No Postgres o isolamento entre escritórios morava no
+ * BANCO: consulta sem filtro de tenant não devolvia linha. O MySQL não tem
+ * isso, e o isolamento passa a ser propriedade do CÓDIGO — que se perde na
+ * terceira alteração, feita por quem não escreveu o código, se ninguém
+ * verificar.
+ *
+ * A W2 está pronta quando "o teste do SQL fora da classe existe e passa". Ele
+ * é a seção 1 da suíte PHP. As outras seis existem porque aquela sozinha não
+ * basta: proibir SQL fora da classe não diz nada sobre o SQL de dentro.
+ *
+ * O QUE ESTA SUÍTE NÃO PROVA, e é dito em vez de simulado: não há MySQL neste
+ * ambiente nem candidato no apt, então não existe aqui o teste que põe duas
+ * linhas de dois escritórios num banco e mostra que um não lê a do outro. O que
+ * ela prova é ONDE O ESCOPO MORA — que o id do escritório entra no SQL final
+ * como literal vindo de `get_current_user_id()`, que trocar o usuário troca o
+ * literal, e que nenhuma consulta sai sem ele. Banco simulado em SQLite daria
+ * passe falso: ENUM, INET6_ATON, SHA2 e UPDATE multi-tabela não existem lá, e
+ * eu estaria testando a tradução.
+ */
+secao("W2 · as quatro tabelas e a classe de acesso (PHP/MySQL)");
+{
+  const DIR = path.join(RAIZ, "wordpress/enquadria-abertura");
+  const temPhp = (() => {
+    try { return spawnSync("php", ["-v"], { encoding: "utf8" }).status === 0; } catch { return false; }
+  })();
+
+  if (!fs.existsSync(DIR)) {
+    ok("o plugin da W2 existe", false, DIR);
+  } else if (!temPhp) {
+    ambiente("suíte da W2 (classe de acesso)", "php não encontrado no PATH");
+  } else {
+    /* 1 — o lint de verdade, em todos os arquivos. `php -l` é parser real:
+       pega o que varredura de texto não pega. */
+    const phps = [];
+    const varrer = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) varrer(p);
+        else if (e.name.endsWith(".php")) phps.push(p);
+      }
+    };
+    varrer(DIR);
+    const quebrados = phps.filter(
+      (p) => spawnSync("php", ["-l", p], { encoding: "utf8" }).status !== 0
+    );
+    ok(`os ${phps.length} arquivos PHP do plugin compilam`, quebrados.length === 0,
+       quebrados.map((p) => path.relative(RAIZ, p)));
+    ok("e há arquivo PHP para compilar", phps.length >= 4, phps.length);
+
+    /* 2 — a suíte PHP, contada como as outras: pelo número de asserções que
+       ela imprimiu, não pelo código de saída só */
+    const r = spawnSync("php", [path.join(DIR, "testes/teste-acesso.php")],
+      { encoding: "utf8", cwd: DIR });
+    const saida = (r.stdout || "") + (r.stderr || "");
+    const total = (saida.match(/^ok:/gm) || []).length;
+    ok(`suíte da W2 (${total} asserções)`, r.status === 0,
+       r.status === 0 ? undefined : saida.split("\n").filter((l) => l.startsWith("FALHOU")).slice(0, 6));
+    /* e ela tem de ter rodado de verdade: suíte que morre no require imprime
+       zero asserções e sairia como "0 asserções" sem ninguém notar */
+    ok("...e ela imprimiu asserções, em vez de morrer no require", total >= 100, total);
+
+    /* 3 — o "pronto quando" da W2, conferido daqui também: a trava do SQL fora
+       da classe tem de EXISTIR no arquivo de teste. Sem esta linha, alguém que
+       apagasse aquela seção deixaria a suíte verde e a W2 sem a peça dela. */
+    const suite = fs.readFileSync(path.join(DIR, "testes/teste-acesso.php"), "utf8");
+    /* A ASSERÇÃO ANTERIOR AQUI ERA REGEX QUE EU NÃO CONSEGUIA GARANTIR QUE
+       MEDIA ALGO: três alternativas de escape, e bastava uma casar por acidente
+       para ela ficar verde para sempre. Trocada pela mensagem da própria
+       asserção, que é texto literal e sabotável. */
+    ok("a suíte da W2 contém a trava do SQL fora da classe",
+       suite.includes("nenhum \\$wpdb-> fora da classe de acesso"));
+    ok("...e a trava confere quantos arquivos varreu, para não passar cega",
+       /passe cego/.test(suite));
+  }
+}
+
 secao("A conta em seis passos, na abertura (T2)");
 {
   const ab = await import(path.join(TMP, "abertura.js"));

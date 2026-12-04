@@ -585,6 +585,14 @@ ok    ...e que a tabela impressa é a de hoje
 ok    tabelaDoAnexo lê o exercício congelado, não ANEXOS_SIMPLES
 ok    e a folha imprime a divergência quando existe
 
+── W2 · as quatro tabelas e a classe de acesso (PHP/MySQL) ─────
+ok    os 5 arquivos PHP do plugin compilam
+ok    e há arquivo PHP para compilar
+ok    suíte da W2 (131 asserções)
+ok    ...e ela imprimiu asserções, em vez de morrer no require
+ok    a suíte da W2 contém a trava do SQL fora da classe
+ok    ...e a trava confere quantos arquivos varreu, para não passar cega
+
 ── A conta em seis passos, na abertura (T2) ────────────────────
 ok    a memória da abertura sai com os passos do laudo
 ok    ...cada passo com fórmula, substituição e resultado
@@ -654,4 +662,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 556 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 562 verificações automáticas · 2 pendência(s) de ambiente

@@ -562,7 +562,7 @@ hash e refaz o cálculo; ✅ seis sabotagens conferidas.
 ### W1 · WordPress e o site público
 Tema, home, guia, FAQ. O curso entra no plugin de cursos que já existe.
 
-### W2 · As quatro tabelas e **a classe de acesso**
+### W2 · As quatro tabelas e **a classe de acesso** · ✅ FEITA em 04/12/2026
 `casos`, `estudos`, `termos`, `revisoes`. E a peça de segurança inteira: uma
 classe única, com `escritorio_id` vindo de `get_current_user_id()` e **nenhuma
 forma de passá-lo por parâmetro**, mais um teste que falha se achar `$wpdb->`
@@ -570,7 +570,56 @@ fora dela.
 
 É o que, em PHP, substitui o que a RLS fazia de graça no Postgres.
 
-*Pronto quando:* o teste do SQL fora da classe existe e passa.
+Em `wordpress/enquadria-abertura/`: o esqueleto do plugin, `inc/class-schema.php`
+com o DDL das quatro tabelas, `inc/class-acesso.php` com as ~20 consultas, e
+`testes/teste-acesso.php` com 131 asserções, rodada pela suíte principal.
+
+**Três decisões que divergiram do roadmap, com motivo.**
+
+1. **Cinco categorias, não um booleano.** O roadmap previa `escolha_existe
+   (bool)`. A M6 estabeleceu cinco, e o booleano perderia exatamente a
+   distinção que ela existe para preservar: `falta_dado` é pergunta em aberto e
+   `escolha_obvia` é achado. Colapsar as duas INFLA a taxa de "a escolha não
+   existe", que é um dos números que a pesquisa relata.
+
+2. **Sem `dbDelta()`, que é o idiomático do WordPress.** Ele compara o CREATE
+   declarado com o schema real por expressão regular, sob regras de formatação
+   não documentadas (dois espaços depois de `PRIMARY KEY`, tipo em minúscula,
+   `KEY` e não `INDEX`). Quebrada uma delas, ele não falha: reemite o mesmo
+   ALTER a cada carregamento, em silêncio, para sempre. Falha silenciosa num
+   instrumento que roda até 2033, mantido por quem não o escreveu, é o pior
+   defeito disponível. DDL idempotente explícito mais opção de versão é
+   auditável: dá para ler o SQL e saber o que ele faz. O preço, declarado:
+   alterar coluna exige escrever a migração.
+
+3. **Inserção em tabela-filha é `INSERT … SELECT`.** A forma óbvia seria
+   conferir o dono e então inserir — duas linhas, duas chances: quem acrescentar
+   método esquece a primeira e nada reclama, a inserção funciona e grava no caso
+   de outro escritório. Com o escopo no `WHERE` do `SELECT`, `caso_id` forjado
+   seleciona zero linhas e insere zero linhas. O escopo deixa de ser disciplina
+   e passa a ser estrutura. Mesma razão para a trava da medida "antes"
+   (`antes_registrado_em IS NULL`) e para o barramento de reaceite
+   (`tm.aceite_em IS NULL`) morarem no `WHERE`.
+
+**O que esta suíte NÃO prova, e está dito em vez de simulado.** Não há MySQL
+neste ambiente nem candidato no apt, então não existe aqui o teste que põe duas
+linhas de dois escritórios num banco e mostra que um não lê a do outro. O que
+ela prova é ONDE O ESCOPO MORA: que o id do escritório entra no SQL final como
+literal vindo de `get_current_user_id()`, que trocar o usuário troca o literal,
+e que nenhuma consulta sai sem ele. SQLite como substituto daria passe falso —
+ENUM, `INET6_ATON`, `SHA2` e UPDATE multi-tabela não existem lá, e eu estaria
+testando a tradução. **A W3 roda na hospedagem, e é lá que o teste de duas
+linhas tem de rodar antes de o campo começar.**
+
+*Pronto quando:* ✅ o teste do SQL fora da classe existe e passa — e confere
+quantos arquivos varreu, senão passaria cego (foi o que aconteceu: enquanto o
+plugin tinha só a classe e o schema, a varredura olhava ZERO arquivos); ✅ as
+quatro tabelas, idempotentes, sem nenhuma coluna de nome ou CNPJ (seção 4.3); ✅
+o caso EXCLUÍDO é registrável — era a pendência que a M6 deixou para cá, e sem
+ele não se conhece o denominador; ✅ as regras que o MySQL antigo não sustenta
+(o CHECK da divergência, da 0052) subiram para a classe; ✅ a exportação anônima
+é a única consulta não escopada, barrada por capability, com colunas enumeradas
+e sem `codigo`; ✅ onze sabotagens conferidas.
 
 ### W3 · Auth e tenancy
 Usuários do WordPress, `tenant_id` em `wp_usermeta`, papéis. A superfície é
