@@ -3841,10 +3841,37 @@ secao("Documento não lê constante viva (a forma do defeito, não a instância)
 {
   const CONGELADOS = ["AnaliseGravada", "BaseDaMemoria", "EstudoAbertura", "ParteDecisaoDoTermo"];
   const VIVAS = ["ANEXOS_SIMPLES", "PARAMETROS_2027", "TETOS", "SUBLIMITE", "dDASefetivo", "decidir("];
-  const MODULOS = ["lib/laudo.ts", "lib/termo.ts", "lib/termo-abertura.ts"];
+  /* A LISTA CRESCEU depois de eu conferir o que ela deixava fora: `lib/abertura.ts`
+     e `lib/etapa1.ts` também recebem objeto congelado (e estão limpos), e
+     `lib/recalculo.ts` é o módulo cuja FUNÇÃO é recalcular — o que o põe aqui
+     como exceção declarada, não como ausência. Varredura que não varre o
+     módulo mais perigoso é varredura que dá sossego. */
+  const MODULOS = ["lib/laudo.ts", "lib/termo.ts", "lib/termo-abertura.ts",
+                   "lib/abertura.ts", "lib/etapa1.ts", "lib/recalculo.ts"];
 
   /* cada exceção com o motivo pelo qual ela é legítima HOJE */
   const PERMITIDAS = [
+    /**
+     * `lib/recalculo.ts` É A EXCEÇÃO DE PROJETO, e é só ela.
+     *
+     * Este módulo existe para rodar o motor de HOJE sobre a análise de ontem e
+     * detectar que ela se contradiz — o caso Transportadora Rota Certa, de
+     * 05/08/2026: cl negativo gravado como S4, com o título dizendo
+     * "condicionado a repasse" e o fundamento dizendo "não depende de
+     * renegociar com ninguém", no mesmo cartão.
+     *
+     * A diferença entre ele e o defeito que esta seção varre é QUANDO: aqui o
+     * recálculo acontece na EMISSÃO, e o resultado é congelado de novo. O
+     * defeito é recalcular na RENDERIZAÇÃO, quando o documento já existe.
+     */
+    {
+      modulo: "lib/recalculo.ts", funcao: "parametrosCongelados", constante: "PARAMETROS_2027",
+      porque: "monta os parâmetros de hoje para comparar com os congelados — é o que detecta a defasagem",
+    },
+    {
+      modulo: "lib/recalculo.ts", funcao: "recalcular", constante: "decidir(",
+      porque: "roda o motor de hoje sobre a análise de ontem, na emissão, e congela o resultado de novo",
+    },
     {
       modulo: "lib/laudo.ts", funcao: "memoriaDeCalculo", constante: "ANEXOS_SIMPLES",
       porque:
@@ -3888,7 +3915,9 @@ secao("Documento não lê constante viva (a forma do defeito, não a instância)
     let m;
     while ((m = re.exec(src))) if (CONGELADOS.some((c) => m[2].includes(c))) cobertas++;
   }
-  ok(`a varredura cobriu ${cobertas} funções que recebem objeto congelado`, cobertas >= 12, cobertas);
+  ok(`a varredura cobriu ${cobertas} funções que recebem objeto congelado`, cobertas >= 20, cobertas);
+  ok("...e inclui lib/recalculo.ts, o módulo que mais podia escapar",
+     MODULOS.includes("lib/recalculo.ts"));
 }
 
 secao("A tabela do anexo no laudo não é a de hoje por acidente");

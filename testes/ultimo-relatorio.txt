@@ -573,7 +573,8 @@ ok    ...e o motor manda optar — é a divergência que o produto existe para v
 ── Documento não lê constante viva (a forma do defeito, não a instância) 
 ok    nenhuma função de documento lê constante viva sem exceção declarada
 ok    nenhuma exceção sobrou na lista depois de o motivo dela acabar
-ok    a varredura cobriu 20 funções que recebem objeto congelado
+ok    a varredura cobriu 23 funções que recebem objeto congelado
+ok    ...e inclui lib/recalculo.ts, o módulo que mais podia escapar
 
 ── A tabela do anexo no laudo não é a de hoje por acidente ─────
 ok    a tabela do anexo sai
@@ -645,4 +646,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 547 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 548 verificações automáticas · 2 pendência(s) de ambiente
