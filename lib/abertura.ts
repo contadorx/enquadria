@@ -11,6 +11,15 @@ import {
   type ResultadoRegime,
   type Setor,
 } from "./comparativo";
+import {
+  decidir,
+  dDASefetivo,
+  PARAMETROS_2027,
+  SAIDAS,
+  type Respostas,
+  type Resultado,
+  type Saida,
+} from "./motor";
 
 /**
  * ESTUDO DE ABERTURA — o serviço que sobrevive a 30 de setembro.
@@ -87,6 +96,40 @@ export interface EntradaAbertura {
    * não é prova.
    */
   venda_pj: number;
+  /**
+   * Q2 do motor (`qual`) · fração DOS CLIENTES PJ que aproveita crédito
+   * integral de IBS/CBS, de 0 a 1.
+   *
+   * ENTROU NA M3 (04/12/2026), e é a entrada sem a qual `decidir()` não pode
+   * ser chamado com honestidade. `venda_pj` diz quanto da receita vai para
+   * empresa; esta diz quantas DAQUELAS empresas conseguem usar o crédito. O
+   * motor multiplica as duas: `rq = b2b × qual`.
+   *
+   * A distinção não é preciosismo. Uma transportadora que fatura 100% para
+   * indústria tem b2b = 1; se essas indústrias são do Simples, qual é baixo e
+   * o crédito que ela entregaria não serve para ninguém. Tratar b2b como se
+   * fosse rq superestima a receita qualificada e empurra a recomendação para
+   * optar.
+   *
+   * NÃO TEM PADRÃO QUE SIRVA. Quem está abrindo normalmente não sabe, e o
+   * padrão aqui é a resposta conservadora declarada, não um palpite: ver
+   * ENTRADA_PADRAO.
+   */
+  clientes_credito: number;
+  /**
+   * Q5 do motor (`preco`) · o negócio vai conseguir renegociar preço com os
+   * clientes dele?
+   *
+   * BOOLEANO DE PROPÓSITO, e isso antecipa a M5 em vez de ignorá-la. O plano
+   * mede que a escala de 0 a 3 do motor tem só uma divisa que importa: 0 e 1
+   * produzem distribuições idênticas, 2 e 3 também, e a árvore lê `≤1` contra
+   * `≥2`. Construir aqui um controle de quatro pontos para trocá-lo por dois na
+   * M5 seria construir para jogar fora — e pior, ensinaria o contador uma
+   * escala que o motor não usa.
+   *
+   * A tradução para o motor fica em `respostasDoMotor()`: true → 2, false → 1.
+   */
+  poder_preco: boolean;
 }
 
 export const ENTRADA_PADRAO: EntradaAbertura = {
@@ -97,6 +140,22 @@ export const ENTRADA_PADRAO: EntradaAbertura = {
   prolabore_mensal: 3000,
   compras_credito: 0.15,
   margem_lucro: 0.25,
+  /**
+   * CLIENTES_CREDITO PADRÃO 0, e é o único padrão desta entrada que é uma
+   * afirmação e não uma estimativa.
+   *
+   * Com 0, `rq = b2b × 0 = 0`, abaixo de `rqMin`, e o motor devolve S1 (não
+   * optar) — qualquer que seja o resto. Ou seja: enquanto ninguém responder
+   * esta pergunta, o estudo NÃO recomenda optar.
+   *
+   * É deliberado. O padrão alternativo seria um meio-termo (0,5, 0,7) que
+   * parece neutro e não é: ele faz o estudo recomendar com base num número que
+   * ninguém informou, num documento que o fundador assina. Errar para o lado de
+   * não recomendar é o erro que não vira recomendação inventada — e a tela diz,
+   * em texto, que a pergunta está sem resposta.
+   */
+  clientes_credito: 0,
+  poder_preco: true,
   /**
    * 0,75 e não 0,70, e a diferença não é estética.
    *
@@ -180,6 +239,41 @@ export function fracaoPJ(e: Partial<EntradaAbertura> & { vende_para_pj?: boolean
  * aproveitamento pelos clientes.
  */
 export const PJ_MINIMO = 0.3;
+
+/**
+ * A ENTRADA DA ABERTURA TRADUZIDA PARA AS RESPOSTAS DO MOTOR.
+ *
+ * Esta função é a fronteira da M3, e ela existe em separado por um motivo: o
+ * motor foi escrito para a CARTEIRA, onde o contador responde oito perguntas
+ * sobre uma empresa que já opera. Na abertura não há histórico, e três das oito
+ * não têm resposta possível:
+ *
+ *   · `conc` (concorrentes fora do Simples) e `exig` (cliente já exigiu
+ *     crédito) pressupõem operação. Vão como 0 — e a M5 as tira da árvore de
+ *     vez, registrando-as como variável de pesquisa. Medido antes: variá-las
+ *     não muda saída nenhuma;
+ *   · `faturamento` dimensiona honorário e não entra na conta.
+ *
+ * O que NÃO é traduzido por conveniência: `folha` é calculada, não perguntada
+ * de novo — ela já vem de folha_mensal + prolabore_mensal, e pedir a fração
+ * separadamente criaria duas fontes para o mesmo número.
+ */
+export function respostasDoMotor(e: EntradaAbertura): Respostas {
+  const ea = entradaAnual(e);
+  return {
+    b2b: fracaoPJ(e),
+    qual: Math.min(1, Math.max(0, e.clientes_credito ?? 0)),
+    cred: e.compras_credito,
+    folha: ea.receita > 0 ? ea.folha / ea.receita : 0,
+    /* a divisa que a árvore lê é `≤1` contra `≥2` — ver o comentário de
+       `poder_preco`. 2 e 1, e não 3 e 0, para ficar no meio de cada lado em vez
+       de no extremo: se a M5 mudar a leitura, o valor do meio é o que menos
+       depende de qual extremo ela escolher. */
+    preco: e.poder_preco ? 2 : 1,
+    conc: 0,
+    exig: 0,
+  };
+}
 
 /** converte a entrada mensal (como o sócio pensa) na entrada anual do motor */
 export function entradaAnual(e: EntradaAbertura, fator = 1): EntradaComparativo {
@@ -311,6 +405,110 @@ export interface EstudoAbertura {
   estavel: boolean;
   fator_r: EstudoFatorR;
   alertas: string[];
+  /**
+   * A DECISÃO DO HÍBRIDO, pelo motor que pondera as duas pontas — M3.
+   *
+   * POR QUE ELA É UM CAMPO NOVO E NÃO SUBSTITUI `recomendado`: as duas
+   * respondem perguntas diferentes, e eu quase tratei uma como versão melhor da
+   * outra.
+   *
+   *   `recomendado`  →  qual FAMÍLIA de regime custa menos para esta empresa:
+   *                     Simples, Presumido ou Real. Carga própria.
+   *   `decisao`      →  dentro do Simples, vale recolher IBS/CBS por FORA do
+   *                     DAS. Isso depende de quem compra, e de quanto desses
+   *                     compradores aproveita o crédito.
+   *
+   * Medido em 04/12/2026, em cinco casos: o comparador respondeu "Simples
+   * unificado" nos CINCO. Não porque esteja errado — está certo na pergunta
+   * dele: o híbrido custa mais para quem vende, sempre. É que a pergunta da
+   * pesquisa é outra, e ele não consegue formulá-la.
+   *
+   * No mesmo conjunto, `decidir()` deu S1 em quatro e S3 no quinto. A
+   * divergência que importa não é S1 contra "unificado" — essas CONCORDAM em
+   * substância. É o S3: o caso em que o motor se recusa a decidir e manda levar
+   * os dois cenários para a mesa. O comparador nunca diz isso; ele sempre tem
+   * um vencedor, mesmo quando a diferença é menor que o erro das premissas.
+   *
+   * `null` quando a pergunta do `qual` está sem resposta — ver `decisaoDaAbertura`.
+   */
+  decisao: DecisaoDaAbertura | null;
+}
+
+/** o resultado do motor, com o rótulo e o que o documento precisa dizer */
+export interface DecisaoDaAbertura {
+  saida: Saida;
+  titulo: string;
+  /** o que o motor devolveu, inteiro — o documento imprime a memória de cálculo */
+  resultado: Resultado;
+  /** as respostas traduzidas, para o documento mostrar de que números veio */
+  respostas: Respostas;
+  /** dDAS efetivo usado, e o anexo de onde ele saiu */
+  das: number;
+  anexo: number;
+  /**
+   * true quando `clientes_credito` não foi respondido. O motor DEVOLVE S1 nesse
+   * caso (rq = 0), e S1 aqui não significa "não vale a pena" — significa "não
+   * foi perguntado". Juntar os dois no mesmo rótulo seria a pior leitura
+   * possível: um documento afirmando que a opção não serve quando ninguém
+   * verificou.
+   */
+  sem_resposta_qual: boolean;
+  /**
+   * true quando não há receita qualificada — `rq = 0` — e por isso o repasse
+   * não tem denominador.
+   *
+   * DEFEITO REAL, achado em 04/12/2026 ao medir o documento antes de fechar a
+   * rodada. Com `venda_pj = 0` e `clientes_credito` RESPONDIDO, o caso não é
+   * "sem resposta": é "respondido, e não há ninguém do outro lado". Aí
+   * `re = cl / rq = cl / 0 = Infinity`, `folga = fc − Infinity = -Infinity`, e
+   * a conclusão do documento saía assim:
+   *
+   *     "...a carga aumentaria sem retorno equivalente (folga de -Infinity ponto)."
+   *
+   * Num papel que o fundador assina. A saída S1 estava CERTA; o número ao lado
+   * dela é que não existe. Imprimir infinito é pior que não imprimir nada,
+   * porque quem lê conclui que o sistema está quebrado — e desconfia também do
+   * que estava certo.
+   */
+  sem_repasse: boolean;
+}
+
+/**
+ * CHAMA O MOTOR DA CARTEIRA COM OS NÚMEROS DA ABERTURA.
+ *
+ * O `das` sai de `dDASefetivo(anexo, receita)` — a alíquota efetiva do Simples
+ * apurada da receita projetada, não a nominal do topo da faixa. É a mesma
+ * função que a carteira usa; passar a nominal aqui inflaria o DAS e empurraria
+ * a decisão para optar.
+ *
+ * O CENÁRIO É O BASE, e só ele. Rodar o motor nos três cenários daria três
+ * saídas e a tentação de apresentar "2 de 3 dizem optar" — que é votação, não
+ * cálculo. A instabilidade entre cenários já é relatada por `estavel`, sobre o
+ * comparador, e é lá que ela pertence.
+ */
+export function decisaoDaAbertura(
+  e: EntradaAbertura,
+  premissasBase: Premissas = PREMISSAS_PADRAO
+): DecisaoDaAbertura {
+  void premissasBase;
+  const ea = entradaAnual(e);
+  const dd = dDASefetivo(ea.anexo, ea.receita);
+  const respostas = respostasDoMotor(e);
+  const resultado = decidir(respostas, {
+    ...PARAMETROS_2027,
+    das: dd.das,
+    rbt12: ea.receita,
+  });
+  return {
+    saida: resultado.saida,
+    titulo: SAIDAS[resultado.saida].titulo,
+    resultado,
+    respostas,
+    das: dd.das,
+    anexo: ea.anexo,
+    sem_resposta_qual: !(e.clientes_credito > 0),
+    sem_repasse: !isFinite(resultado.re) || !isFinite(resultado.folga),
+  };
 }
 
 export function estudarAbertura(
@@ -334,6 +532,7 @@ export function estudarAbertura(
 
   const base = cenarios.find((c) => c.chave === "base");
   const recomendado = base?.menor;
+  const decisao = decisaoDaAbertura(e, premissasBase);
   const estavel = new Set(cenarios.map((c) => c.menor?.regime ?? "—")).size === 1;
 
   return {
@@ -343,7 +542,8 @@ export function estudarAbertura(
     recomendado,
     estavel,
     fator_r: estudarFatorR(e, premissas),
-    alertas: alertasDeAbertura(e, cenarios, recomendado),
+    alertas: alertasDeAbertura(e, cenarios, recomendado, decisao),
+    decisao,
   };
 }
 
@@ -358,9 +558,31 @@ export function estudarAbertura(
 export function alertasDeAbertura(
   e: EntradaAbertura,
   cenarios: CenarioAbertura[],
-  recomendado: ResultadoRegime | undefined
+  recomendado: ResultadoRegime | undefined,
+  decisao?: DecisaoDaAbertura | null
 ): string[] {
   const alertas: string[] = [];
+
+  /**
+   * A PERGUNTA SEM RESPOSTA VEM PRIMEIRO, antes de qualquer outro alerta.
+   *
+   * Com `clientes_credito = 0` o motor devolve S1 — e S1 significa "não optar".
+   * Só que aqui ele não está dizendo que não vale a pena: está dizendo que
+   * `rq = b2b × 0 = 0`. A conclusão é aritmeticamente correta e
+   * materialmente vazia.
+   *
+   * Sem este aviso, o documento sai afirmando que a opção não serve para uma
+   * empresa em que ninguém verificou se os clientes aproveitam crédito. Num
+   * papel que o fundador assina, isso é pior que não ter resposta: é ter a
+   * resposta errada com cara de apurada.
+   *
+   * Vem primeiro porque é a ÚNICA coisa que muda como ler todo o resto.
+   */
+  if (decisao?.sem_resposta_qual) {
+    alertas.push(
+      "FALTA RESPONDER quanto dos clientes PJ aproveita crédito integral de IBS/CBS. Sem esse número a receita qualificada é zero por construção, e a decisão sai como \u201cnão optar\u201d por falta de dado, não por cálculo. Pergunte a quem está abrindo para quem ele pretende vender — e, se não houver como saber ainda, registre isso no lugar de decidir."
+    );
+  }
   const alto = cenarios.find((c) => c.chave === "alto");
   const base = cenarios.find((c) => c.chave === "base");
 
@@ -415,7 +637,46 @@ export function alertasDeAbertura(
 export function conclusaoDaAbertura(est: EstudoAbertura): string {
   const nome = est.recomendado?.nome;
   if (!nome) return "Não foi possível recomendar um regime com os dados informados.";
-  return est.estavel
+  const regime = est.estavel
     ? `Nos três cenários de faturamento, o regime de menor carga é o mesmo: ${nome}. A escolha não depende de o faturamento vir como projetado — o que é uma boa notícia para quem está começando.`
     : `No faturamento projetado, o regime de menor carga é ${nome} — mas a resposta MUDA nos outros cenários. Vale combinar uma revisão assim que os primeiros meses reais aparecerem.`;
+  return [regime, segundaConclusao(est.decisao)].filter(Boolean).join(" ");
+}
+
+/**
+ * A SEGUNDA FRASE DA CONCLUSÃO — a decisão do híbrido, M3.
+ *
+ * Fica separada da primeira porque responde outra pergunta, e misturar as duas
+ * num parágrafo é como se produz a leitura errada: "o regime é o Simples" e
+ * "dentro do Simples, recolher IBS/CBS por fora" não são a mesma escolha, e um
+ * fundador que lê uma frase só acha que são.
+ *
+ * A ordem é a do trabalho: primeiro o regime, depois a opção dentro dele. Não
+ * dá para decidir a opção de quem não vai para o Simples.
+ */
+function segundaConclusao(d: DecisaoDaAbertura | null): string {
+  if (!d) return "";
+  if (d.sem_resposta_qual) {
+    return "Sobre recolher IBS e CBS por fora do documento único: este estudo NÃO responde, porque falta saber quanto dos clientes aproveita crédito integral. Veja o alerta.";
+  }
+  /* o número só entra na frase quando ele existe — ver `sem_repasse` */
+  const folgaPP = d.sem_repasse
+    ? null
+    : (d.resultado.folga * 100).toFixed(2).replace(".", ",");
+  const comFolga = (txt: string, semNumero: string) => (folgaPP === null ? semNumero : txt);
+  switch (d.saida) {
+    case "S5":
+      return `E, dentro do Simples, recolher IBS e CBS por fora do DAS reduz a carga por conta própria, pelos créditos das compras — sem depender de renegociar preço com ninguém. Resta confirmar se o custo de apurar por fora cabe no ganho.`;
+    case "S4":
+      return `E, dentro do Simples, recolher IBS e CBS por fora do DAS é vantajoso para os dois lados DESDE QUE o preço seja renegociado: o repasse de equilíbrio cabe na folga do comprador, com ${folgaPP} ponto de sobra.`;
+    case "S3":
+      return `Sobre recolher IBS e CBS por fora do DAS, o cálculo fica na FRONTEIRA (folga de ${folgaPP} ponto) e este estudo não decide por você: a diferença entre os dois caminhos é menor que a margem de erro das premissas, e a escolha é de quem está abrindo.`;
+    case "S2":
+      return `Sobre recolher IBS e CBS por fora do DAS: a conta fecha, mas depende de um reajuste de preço que não se negocia de saída, com cliente que ainda não existe. A recomendação é começar no documento único e decidir na janela seguinte.`;
+    default:
+      return comFolga(
+        `E, dentro do Simples, NÃO vale recolher IBS e CBS por fora do DAS: pelo perfil de vendas projetado, a carga aumentaria sem retorno equivalente (folga de ${folgaPP} ponto).`,
+        "E, dentro do Simples, NÃO vale recolher IBS e CBS por fora do DAS: a receita projetada não vai para clientes que aproveitem o crédito, então não há a quem repassar o custo. Não é questão de quanto, é de não haver o outro lado."
+      );
+  }
 }

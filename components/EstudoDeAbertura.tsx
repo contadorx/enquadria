@@ -216,6 +216,80 @@ export function EstudoDeAbertura() {
           </p>
         </div>
 
+        {/* ═══════════════════════════════════════════════════════════════════
+            AS DUAS PERGUNTAS DA M3 (04/12/2026), sem as quais `decidir()` não
+            podia ser chamado com honestidade.
+
+            A primeira só aparece quando a parcela de PJ passa do piso: sem
+            ninguém do outro lado, "quantos deles aproveitam crédito" é pergunta
+            sem objeto, e fazê-la ensina o contador que ela importa sempre.
+            ═══════════════════════════════════════════════════════════════════ */}
+        {e.venda_pj >= 0.3 && (
+          <div>
+            <span className="mb-1 block text-[12.5px] font-semibold">
+              Desses clientes empresa, quantos aproveitam crédito integral?{" "}
+              {e.clientes_credito > 0 ? (
+                <span className="font-mono font-normal text-muted">
+                  {Math.round(e.clientes_credito * 100)}%
+                </span>
+              ) : (
+                <span className="font-normal text-amarelo">sem resposta</span>
+              )}
+            </span>
+            <div className="flex gap-1.5">
+              {[
+                { v: 0.2, r: "Poucos" },
+                { v: 0.5, r: "Metade" },
+                { v: 0.8, r: "A maior parte" },
+                { v: 1, r: "Todos" },
+              ].map((o) => (
+                <button
+                  key={o.v}
+                  onClick={() => setE({ ...e, clientes_credito: o.v })}
+                  className={`flex-1 rounded-sm border px-1.5 py-2 text-[11.5px] font-semibold leading-tight ${
+                    e.clientes_credito === o.v
+                      ? "border-ink bg-ink text-white"
+                      : "border-line bg-surface text-slate2"
+                  }`}
+                >
+                  {o.r}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+              Cliente do Simples, MEI ou órgão público normalmente <b>não</b> aproveita. Enquanto
+              esta pergunta ficar sem resposta, o estudo não recomenda optar — e diz que não
+              recomendou por falta de dado.
+            </p>
+          </div>
+        )}
+
+        <div>
+          <span className="mb-1 block text-[12.5px] font-semibold">
+            O negócio vai conseguir renegociar preço com os clientes?
+          </span>
+          <div className="flex gap-1.5">
+            {[
+              { v: true, r: "Sim, com esforço" },
+              { v: false, r: "Não, preço travado" },
+            ].map((o) => (
+              <button
+                key={String(o.v)}
+                onClick={() => setE({ ...e, poder_preco: o.v })}
+                className={`flex-1 rounded-sm border px-2 py-2 text-[12.5px] font-semibold ${
+                  e.poder_preco === o.v
+                    ? "border-ink bg-ink text-white"
+                    : "border-line bg-surface text-slate2"
+                }`}
+              >
+                {o.r}
+              </button>
+            ))}
+          </div>
+          {/* duas opções e não quatro: a árvore do motor lê uma divisa só.
+              Ver o comentário de `poder_preco` em lib/abertura.ts. */}
+        </div>
+
         <div className="border-t border-linesoft pt-3">
           <div className="mb-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
             Para quem é o estudo (opcional)

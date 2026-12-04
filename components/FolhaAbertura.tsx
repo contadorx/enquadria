@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
-import { moeda, pct } from "@/lib/motor";
+import { moeda, pct, SAIDAS } from "@/lib/motor";
 import { ROTULO_SETOR } from "@/lib/comparativo";
 import { conclusaoDaAbertura, fracaoPJ, FATOR_R_LIMITE, type EstudoAbertura } from "@/lib/abertura";
 
@@ -46,6 +46,15 @@ export function FolhaAbertura({
   const { escritorio: t, estudo } = dados;
   const e = estudo.entrada;
   const p = estudo.premissas;
+  const dec = estudo.decisao;
+  /* A NUMERAÇÃO DAS SEÇÕES PASSOU A SER CALCULADA. Ela era `fr.aplicavel ? "5"
+     : "4"` escrito na linha do título — com duas seções opcionais (fator R e
+     agora a decisão) isso viraria quatro combinações à mão, e a primeira que
+     alguém esquecesse daria dois títulos com o mesmo número no mesmo
+     documento. */
+  const secFatorR = 4;
+  const secDecisao = 4 + (estudo.fator_r.aplicavel ? 1 : 0);
+  const secAlertas = secDecisao + (dec ? 1 : 0);
   const numero = String(dados.numero).padStart(4, "0");
   const dataEmissao = new Date(dados.emitido_em).toLocaleDateString("pt-BR");
   const base = estudo.cenarios.find((c) => c.chave === "base");
@@ -197,7 +206,7 @@ export function FolhaAbertura({
 
         {fr.aplicavel && (
           <>
-            <div className="sec">4. Fator R — a escolha que ainda está na sua mão</div>
+            <div className="sec">{secFatorR}. Fator R — a escolha que ainda está na sua mão</div>
             <p>{fr.frase}</p>
             {fr.prolabore_extra_mensal > 0 && (
               <table className="tb small">
@@ -232,9 +241,99 @@ export function FolhaAbertura({
           </>
         )}
 
+        {/* ═══════════════════════════════════════════════════════════════════
+            A DECISÃO DO HÍBRIDO — seção nova da M3 (04/12/2026).
+
+            Ela vem DEPOIS da comparação de regimes e ANTES dos alertas, e a
+            ordem é a do trabalho: primeiro qual família de regime, depois a
+            opção dentro do Simples. Não se decide a opção de quem não vai para
+            o Simples.
+
+            A memória de cálculo sai por extenso porque é o que o fundador leva
+            para a mesa com os clientes dele: `re` é o reajuste que ele vai
+            pedir, e `fc` é o que o comprador ganha. Imprimir só a saída S1–S5
+            daria um veredito sem a conta — que é exatamente o que o termo de
+            ciência existe para não ser.
+            ═══════════════════════════════════════════════════════════════════ */}
+        {dec && (
+          <>
+            <div className="sec">{secDecisao}. Recolher IBS e CBS por fora do documento único</div>
+            {dec.sem_resposta_qual ? (
+              <p>
+                <b>Este estudo não responde essa pergunta.</b> Falta saber quanto dos clientes
+                empresa aproveita crédito integral de IBS/CBS. Sem esse número, a receita
+                qualificada é zero por construção e qualquer conclusão aqui seria falta de dado
+                apresentada como cálculo.
+              </p>
+            ) : (
+              <>
+                <p>
+                  <b>{dec.titulo}.</b> {SAIDAS[dec.saida]?.descricao_cliente}
+                </p>
+                <table className="tb small">
+                  <tbody>
+                    <tr>
+                      <td>Receita qualificada (quanto da receita gera crédito aproveitável)</td>
+                      <td className="r">{pct(dec.resultado.rq)}</td>
+                    </tr>
+                    <tr>
+                      <td>Custo líquido de apurar por fora, sobre a receita</td>
+                      <td className="r">{pct(dec.resultado.cl)}</td>
+                    </tr>
+                    {/* AS TRÊS LINHAS DO REPASSE SÓ EXISTEM SE HOUVER A QUEM
+                        REPASSAR. Com rq = 0 elas são Infinity, e `pct()`
+                        imprimiria "Infinity%" num documento assinado. */}
+                    {dec.sem_repasse ? (
+                      <tr>
+                        <td colSpan={2}>
+                          Não há reajuste a calcular: a receita projetada não vai para clientes que
+                          aproveitem o crédito, então não existe o outro lado da conta.
+                        </td>
+                      </tr>
+                    ) : (
+                      <>
+                        <tr>
+                          <td>Reajuste de preço que equilibra a conta</td>
+                          <td className="r">{pct(dec.resultado.re)}</td>
+                        </tr>
+                        <tr>
+                          <td>…o que o cliente sente, já descontado o crédito que ele recupera</td>
+                          <td className="r">{pct(dec.resultado.re_liquido)}</td>
+                        </tr>
+                        <tr>
+                          <td>Folga do comprador (o quanto ele ganha em crédito)</td>
+                          <td className="r">{pct(dec.resultado.fc)}</td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <b>Sobra</b> (folga do comprador menos o reajuste que ele sente)
+                          </td>
+                          <td className="r">
+                            <b>{(dec.resultado.folga * 100).toFixed(2).replace(".", ",")} p.p.</b>
+                          </td>
+                        </tr>
+                      </>
+                    )}
+                    <tr>
+                      <td>Alíquota efetiva do Simples usada (Anexo {dec.anexo}, pela receita projetada)</td>
+                      <td className="r">{pct(dec.das)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="org" style={{ marginTop: 6 }}>
+                  Esta conta responde se vale recolher IBS e CBS <b>por fora</b> do documento
+                  único, e é diferente da comparação de regimes acima: lá o que pesa é quanto a
+                  empresa paga; aqui pesa também o que o cliente dela recupera. Os dois cenários de
+                  alíquota da seção de premissas valem igualmente para esta conta.
+                </p>
+              </>
+            )}
+          </>
+        )}
+
         {estudo.alertas.length > 0 && (
           <>
-            <div className="sec">{fr.aplicavel ? "5" : "4"}. O que a conta de carga não mostra</div>
+            <div className="sec">{secAlertas}. O que a conta de carga não mostra</div>
             <ul>
               {estudo.alertas.map((a, i) => (
                 <li key={i}>{a}</li>

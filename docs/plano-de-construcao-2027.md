@@ -223,18 +223,64 @@ o documento é renderizado do JSONB gravado, e ler só o campo novo faria todo
 estudo já emitido imprimir vazio na linha da parcela; ✅ cinco sabotagens
 conferidas.
 
-### M3 · **A abertura chama `decidir()`**
-A rodada central. Hoje o estudo de abertura usa o comparador de carga, que
-elege o regime de menor custo próprio — e como o híbrido quase sempre custa
-mais, a resposta é quase sempre "unificado". A pergunta da pesquisa fica sem
-resposta.
+### M3 · **A abertura chama `decidir()`** · ✅ FEITA em 04/12/2026
 
-Medido, mesmo caso: o comparador diz *"Simples unificado, estável"*; o
-`decidir()` diz *"S3, zona de fronteira, folga de −0,28 ponto"*.
+**Não substituiu o comparador, e isso foi a primeira coisa que eu quase fiz
+errado.** As duas respondem perguntas diferentes:
 
-*Pronto quando:* o estudo devolve a saída S1–S5 com `re`, `re_liquido`, `fc` e
-`folga`, e um teste de regressão prova que os dois motores divergem nos casos em
-que devem divergir.
+| | pergunta | o que pesa |
+|---|---|---|
+| `compararRegimes()` | qual **família** de regime custa menos | carga própria |
+| `decidir()` | dentro do Simples, vale recolher IBS/CBS **por fora** | também o que o cliente recupera |
+
+Medido em cinco casos antes de escrever: o comparador respondeu "Simples
+unificado" nos **cinco**. Não por erro — está certo na pergunta dele: o híbrido
+custa mais para quem vende, sempre.
+
+**A divergência que importa não é S1 contra "unificado"** — essas concordam em
+substância. É o **S3**: o caso em que o motor se recusa a decidir e manda levar
+os dois cenários à mesa. O comparador nunca diz isso; ele sempre tem um
+vencedor, mesmo quando a diferença é menor que o erro das premissas.
+
+#### As duas entradas que faltavam
+
+`decidir()` precisa de `qual` (quanto dos clientes PJ aproveita crédito) e
+`preco`. Nenhuma existia, e nenhuma pode ter padrão inventado:
+
+- **`clientes_credito` padrão 0**, que é uma afirmação e não uma estimativa: com
+  0, `rq = b2b × 0 = 0` e o motor devolve S1. Enquanto ninguém responder, o
+  estudo **não recomenda optar** — e diz, em alerta e na conclusão, que não
+  recomendou por falta de dado. Um meio-termo (0,5, 0,7) pareceria neutro e não
+  é: faria o documento recomendar com base em número que ninguém informou;
+- **`poder_preco` booleano**, antecipando a M5 de propósito. A escala 0–3 do
+  motor tem uma divisa só (`≤1` contra `≥2`); construir quatro pontos para
+  trocá-los por dois na M5 seria construir para jogar fora, e pior, ensinaria ao
+  contador uma escala que o motor não usa.
+
+#### O defeito que eu teria embarcado
+
+Medindo o documento antes de fechar: `venda_pj = 0` com `clientes_credito`
+**respondido** não é "sem resposta", é "não há ninguém do outro lado". Aí
+`rq = 0`, `re = cl/0 = Infinity`, e a conclusão saía com
+
+> "...a carga aumentaria sem retorno equivalente (**folga de -Infinity ponto**)."
+
+num papel que o fundador assina. A saída S1 estava certa; o número ao lado dela
+é que não existe. Agora há `sem_repasse`, e o documento diz o motivo em palavras.
+
+A auditoria de UX pegou outro: `SAIDAS[dec.saida]` sem `?.` — a saída vem do
+JSONB gravado, e chave inexistente derrubaria o documento inteiro.
+
+#### A distribuição, que é achado de pesquisa
+
+Varrendo 6.272 combinações: **S1 em 4.384 (70%)**, S2 em 944, S3 em 643, S4 em
+301. Na abertura, a maioria esmagadora não tem decisão a tomar. Isso não é
+defeito do motor — é a resposta da pergunta que o protocolo faz na Etapa 1.
+
+*Pronto quando:* ✅ o estudo devolve S1–S5 com `re`, `re_liquido`, `fc` e
+`folga`; ✅ um teste prova que os dois motores divergem onde devem (caso de
+fronteira **medido**, não arbitrado — minha primeira tentativa arbitrou e deu
+S1); ✅ cinco sabotagens conferidas.
 
 ### M4 · Ponto de virada como número
 Hoje o motor devolve `estavel` (booleano). A dimensão 3 da rubrica pede o

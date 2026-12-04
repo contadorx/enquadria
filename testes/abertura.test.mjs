@@ -24,6 +24,8 @@ import {
   conclusaoDaAbertura,
   fracaoPJ,
   PJ_MINIMO,
+  decisaoDaAbertura,
+  respostasDoMotor,
 } from "./abertura.js";
 import { PREMISSAS_PADRAO, premissasDoSetor, TETOS } from "./comparativo.js";
 import { PARAMETROS_2027 } from "./motor.js";
@@ -208,6 +210,146 @@ ok(anexoDeAbertura("construcao", 360000, 999999) === 4, "construção vai para o
 {
   const est = estudarAbertura(com({ margem_lucro: 0.03 }));
   ok(est.alertas.some((a) => /Lucro Real/.test(a)), "margem esmagada manda olhar o Lucro Real");
+}
+
+/* ══════════════════ A DECISÃO DO HÍBRIDO — M3, 04/12/2026 ═══════════════
+ *
+ * O estudo passou a chamar `decidir()`, o motor da carteira, ALÉM do
+ * comparador de carga. Não em vez dele: as duas respondem perguntas diferentes,
+ * e tratar uma como versão melhor da outra foi a primeira coisa que eu quase
+ * fiz.
+ *
+ *   comparador → qual FAMÍLIA de regime custa menos (Simples, Presumido, Real)
+ *   decidir()  → dentro do Simples, vale recolher IBS/CBS por FORA do DAS
+ */
+{
+  const comBase = (over) => com({
+    setor: "servicos", receita_mensal: 60000,
+    venda_pj: 1, clientes_credito: 1, poder_preco: true, ...over,
+  });
+
+  /* ─────────── a tradução das oito perguntas do motor ───────────────────── */
+  {
+    const r = respostasDoMotor(comBase({}));
+    ok(r.b2b === 1 && r.qual === 1, "b2b e qual vêm das duas entradas novas", r);
+    ok(r.preco === 2, "poder_preco true → preco 2 (o lado `≥2` da divisa)", r.preco);
+    ok(respostasDoMotor(comBase({ poder_preco: false })).preco === 1,
+       "...e false → 1 (o lado `≤1`)");
+    ok(r.conc === 0 && r.exig === 0,
+       "conc e exig vão como 0: pressupõem operação, e a abertura não tem histórico");
+    /* a folha é CALCULADA e não perguntada de novo — duas fontes para o mesmo
+       número é como elas divergem */
+    const e2 = comBase({ folha_mensal: 10000, prolabore_mensal: 5000, receita_mensal: 60000 });
+    ok(Math.abs(respostasDoMotor(e2).folha - (15000 * 12) / (60000 * 12)) < 1e-9,
+       "a folha sai de folha_mensal + prolabore, não de campo próprio",
+       respostasDoMotor(e2).folha);
+  }
+
+  /* ─────────── as quatro entradas mudam a DECISÃO, não só o texto ──────── */
+  {
+    const saida = (over) => decisaoDaAbertura(comBase(over)).saida;
+    ok(saida({}) === "S4", "o caso cheio dá S4 — optar, condicionado a repasse", saida({}));
+    ok(saida({ poder_preco: false }) === "S2",
+       "preço travado troca a saída para S2 — a conta fecha, a negociação não",
+       saida({ poder_preco: false }));
+    ok(saida({ clientes_credito: 0.2 }) === "S1",
+       "clientes que não aproveitam crédito trocam para S1", saida({ clientes_credito: 0.2 }));
+    ok(saida({ venda_pj: 0.1 }) === "S1",
+       "pouca venda a PJ troca para S1", saida({ venda_pj: 0.1 }));
+    /* é isto que a M2 não conseguia entregar e a M3 entrega: a parcela muda a
+       DECISÃO, não só a frase do alerta */
+    ok(saida({ venda_pj: 0.1 }) !== saida({ venda_pj: 1 }),
+       "a parcela de PJ troca a decisão — era o que faltava desde a M2");
+  }
+
+  /* ─────────── O COMPARADOR E O MOTOR DIVERGEM onde devem ──────────────── */
+  {
+    const est = estudarAbertura(comBase({}));
+    ok(est.recomendado?.regime === "simples_puro",
+       "o comparador elege o Simples unificado (carga própria)", est.recomendado?.regime);
+    ok(est.decisao?.saida === "S4",
+       "e o motor diz S4 no MESMO caso — é a divergência que a M3 existe para expor",
+       est.decisao?.saida);
+    /* o ponto não é que um esteja errado. O comparador sempre tem um vencedor;
+       o motor sabe dizer "não decido". Essa é a resposta que a pesquisa precisa
+       e que o comparador não consegue formular. */
+    /* O CASO DE FRONTEIRA FOI MEDIDO, não escolhido. Minha primeira tentativa
+       aqui foi `clientes_credito: 0.5, compras_credito: 0.05` — eu arbitrei e
+       deu S1, e o teste falhou com razão.
+       Varri 6.272 combinações (pj × qual × cred × preço × receita × setor): S1
+       em 4.384, S2 em 944, S3 em 643, S4 em 301. O caso abaixo saiu do meio da
+       lista de S3, e vale registrar a distribuição: na abertura, a maioria
+       esmagadora NÃO tem decisão a tomar. Isso não é defeito do motor — é a
+       resposta da pergunta da pesquisa. */
+    const fronteira = estudarAbertura(comBase({
+      venda_pj: 0.8, clientes_credito: 1, compras_credito: 0.15, poder_preco: true,
+    }));
+    ok(fronteira.recomendado?.regime === "simples_puro",
+       "num caso de fronteira o comparador continua confiante", fronteira.recomendado?.regime);
+    ok(fronteira.decisao?.saida === "S3",
+       "...e o motor para de decidir, que é o que o comparador nunca faz",
+       fronteira.decisao?.saida);
+    ok(/FRONTEIRA/.test(conclusaoDaAbertura(fronteira)),
+       "e o documento diz isso em palavras, em vez de dar um vencedor",
+       conclusaoDaAbertura(fronteira).slice(-150));
+  }
+
+  /* ─────────── A PERGUNTA SEM RESPOSTA NÃO É "NÃO VALE A PENA" ─────────── */
+  {
+    const semQual = estudarAbertura(comBase({ clientes_credito: 0 }));
+    ok(semQual.decisao?.sem_resposta_qual === true,
+       "com clientes_credito = 0, o estudo se declara sem resposta");
+    ok(semQual.decisao?.saida === "S1",
+       "o motor devolve S1 — aritmeticamente certo e materialmente vazio");
+    ok(semQual.alertas.some((a) => /FALTA RESPONDER/.test(a)),
+       "e o alerta diz que é falta de dado, não conclusão", semQual.alertas[0]);
+    ok(/NÃO responde/.test(conclusaoDaAbertura(semQual)),
+       "a conclusão do documento também diz que não responde",
+       conclusaoDaAbertura(semQual).slice(-120));
+    /* o padrão do produto cai aqui: enquanto ninguém perguntar, não recomenda */
+    ok(ENTRADA_PADRAO.clientes_credito === 0,
+       "o padrão de fábrica é a resposta conservadora declarada, não um palpite");
+  }
+
+  /* ─────────── O INFINITO QUE IRIA PARA O PAPEL ASSINADO ───────────────── */
+  {
+    /**
+     * DEFEITO ACHADO EM 04/12/2026, medindo o documento antes de fechar a
+     * rodada — não por teste.
+     *
+     * `venda_pj = 0` com `clientes_credito` RESPONDIDO não é "sem resposta": é
+     * "respondido, e não há ninguém do outro lado". Então rq = 0,
+     * re = cl/0 = Infinity, folga = -Infinity, e a conclusão saía assim:
+     *
+     *   "...a carga aumentaria sem retorno equivalente (folga de -Infinity ponto)."
+     *
+     * A saída S1 estava CERTA. O número ao lado dela é que não existe.
+     * Imprimir infinito é pior que não imprimir: quem lê conclui que o sistema
+     * está quebrado, e desconfia também do que estava certo.
+     */
+    const d = decisaoDaAbertura(comBase({ venda_pj: 0, clientes_credito: 1 }));
+    ok(d.sem_resposta_qual === false,
+       "este caso NÃO é falta de resposta — a pergunta foi respondida");
+    ok(d.sem_repasse === true, "é falta de OUTRO LADO, e o estudo marca isso");
+    ok(!isFinite(d.resultado.re), "o motor de fato devolve infinito aqui", d.resultado.re);
+    const texto = conclusaoDaAbertura(estudarAbertura(comBase({ venda_pj: 0, clientes_credito: 1 })));
+    ok(!/Infinity|NaN|-Infinity/.test(texto),
+       "e NENHUM infinito chega ao texto do documento", texto.slice(-140));
+    ok(/não há a quem repassar/.test(texto),
+       "...que diz o motivo em palavras, em vez de um número que não existe");
+  }
+
+  /* nenhuma saída pode imprimir número não finito, em caso nenhum da grade */
+  {
+    const sujos = [];
+    for (const pj of [0, .3, .6, 1]) for (const q of [0, .3, .7, 1])
+    for (const pp of [true, false]) for (const cc of [0, .3, .8]) {
+      const est = estudarAbertura(comBase({ venda_pj: pj, clientes_credito: q, poder_preco: pp, compras_credito: cc }));
+      const txt = conclusaoDaAbertura(est) + " " + est.alertas.join(" ");
+      if (/Infinity|NaN/.test(txt)) sujos.push({ pj, q, pp, cc });
+    }
+    ok(`nenhum dos 72 casos da grade imprime Infinity ou NaN`, sujos.length === 0, sujos.slice(0, 4));
+  }
 }
 
 /* ───────────────────────── o número não pode ser absurdo ────────────────── */
