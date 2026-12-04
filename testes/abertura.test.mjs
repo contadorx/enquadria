@@ -350,7 +350,7 @@ ok(anexoDeAbertura("construcao", 360000, 999999) === 4, "construção vai para o
       const txt = conclusaoDaAbertura(est) + " " + est.alertas.join(" ");
       if (/Infinity|NaN/.test(txt)) sujos.push({ pj, q, pp, cc });
     }
-    ok(`nenhum dos 72 casos da grade imprime Infinity ou NaN`, sujos.length === 0, sujos.slice(0, 4));
+    ok(sujos.length === 0, "nenhum dos 72 casos da grade imprime Infinity ou NaN", sujos.slice(0, 4));
   }
 }
 
@@ -479,7 +479,7 @@ ok(anexoDeAbertura("construcao", 360000, 999999) === 4, "construção vai para o
         if (/Infinity|NaN|undefined/.test(s)) sujos.push({ pj, q, rm, s: s.slice(0, 80) });
       }
     }
-    ok("nenhuma frase de virada imprime Infinity, NaN ou undefined", sujos.length === 0, sujos.slice(0, 3));
+    ok(sujos.length === 0, "nenhuma frase de virada imprime Infinity, NaN ou undefined", sujos.slice(0, 3));
   }
 }
 

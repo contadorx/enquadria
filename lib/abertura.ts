@@ -275,6 +275,19 @@ export function respostasDoMotor(e: EntradaAbertura): Respostas {
   };
 }
 
+/**
+ * As premissas do setor desta entrada. Reexportada para `lib/etapa1.ts` poder
+ * montar o mesmo contexto sem chamar `estudarAbertura` — ver o cabeçalho de
+ * import daquele arquivo: a chamada criaria recursão quando a classificação
+ * passar a ser gravada junto do estudo.
+ */
+export function premissasDoSetorDaAbertura(
+  e: EntradaAbertura,
+  base: Premissas = PREMISSAS_PADRAO
+): Premissas {
+  return premissasDoSetor(e.setor, base);
+}
+
 /** converte a entrada mensal (como o sócio pensa) na entrada anual do motor */
 export function entradaAnual(e: EntradaAbertura, fator = 1): EntradaComparativo {
   const receita = e.receita_mensal * 12 * fator;

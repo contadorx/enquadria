@@ -208,6 +208,8 @@ try {
     // esign entra aqui porque `conteudoCanonico()` é o que vira HASH e vira
     // assinatura: se ele mudar de forma sem querer, o dano é silencioso
     "lib/motor.ts", "lib/laudo.ts", "lib/termo.ts", "lib/esign.ts", "lib/triagem.ts", "lib/cockpit.ts",
+    /* a Etapa 1 do protocolo: é ela que define o DENOMINADOR da pesquisa */
+    "lib/etapa1.ts",
     "lib/premissas-padrao.ts", "lib/coleta.ts", "lib/csv.ts", "lib/cnpj.ts",
     "lib/potencial.ts", "lib/reguas.ts", "lib/reguas-indicacao.ts", "lib/janela.ts",
     "lib/emails-cliente.ts", "lib/erros-auth.ts", "lib/ajuda.ts", "lib/cobranca.ts", "lib/nps.ts",
@@ -315,13 +317,71 @@ ok(`${SUITES.length} suítes encontradas na pasta`, SUITES.length > 0, SUITES);
 for (const suite of SUITES) {
   const arq = path.join(RAIZ, "testes", `${suite}.test.mjs`);
   fs.copyFileSync(arq, path.join(TMP, `${suite}.test.mjs`));
-  const r = spawnSync("node", [`${suite}.test.mjs`], { cwd: TMP, encoding: "utf8" });
+  /* RAIZ_REPO: as suítes rodam na pasta compilada, onde não há `app/` nem
+     `components/`. A suíte da etapa1 precisa ler `app/api/abertura/route.ts`
+     para conferir que a classificação é GRAVADA — sem a variável ela não
+     acha o arquivo e a trava do registro some calada. */
+  const r = spawnSync("node", [`${suite}.test.mjs`],
+    { cwd: TMP, encoding: "utf8", env: { ...process.env, RAIZ_REPO: RAIZ } });
   const saida = (r.stdout || "") + (r.stderr || "");
   const total = (saida.match(/^ok:/gm) || []).length;
   ok(`suíte ${suite} (${total} asserções)`, r.status === 0,
      r.status === 0 ? undefined : (saida.split("\n").filter((l) => l.startsWith("FALHOU")).slice(0, 5).length
        ? saida.split("\n").filter((l) => l.startsWith("FALHOU")).slice(0, 5)
        : saida.split("\n").filter(Boolean).slice(-6)));
+}
+
+/* ============== 1a2. ASSERÇÃO INVERTIDA — O TESTE QUE SEMPRE PASSA ====== */
+/**
+ * O DEFEITO MAIS CARO POSSÍVEL NUMA SUÍTE: a asserção que não testa nada e
+ * relata sucesso. Ela não falha nunca, não aparece em relatório, e sustenta a
+ * frase "conferido por sabotagem" sem ter conferido coisa alguma.
+ *
+ * ACHADO EM 04/12/2026, nas minhas próprias rodadas. Este arquivo define
+ * `ok(nome, condicao, detalhe)` — mensagem primeiro. Os 44 arquivos
+ * `*.test.mjs` definem `ok(c, m, e)` — CONDIÇÃO primeiro. Duas ordens, e eu
+ * carreguei o hábito deste arquivo para dentro de dois daqueles:
+ *
+ *     ok("nenhum dos 72 casos imprime Infinity", sujos.length === 0, sujos)
+ *       ↑ a condição avaliada é a STRING, que é sempre verdadeira
+ *
+ * Oito asserções nessa forma, em duas suítes que eu escrevi hoje. Duas delas
+ * eu havia relatado como travas conferidas da M3 e da M4 — e nunca testaram
+ * nada. A medição que elas supostamente protegiam continua certa; o que não
+ * existia era a proteção.
+ *
+ * A VARREDURA É SINTÁTICA e por isso é confiável: numa suíte cujo `ok` é
+ * condição-primeiro, chamada cujo primeiro argumento é literal de string é
+ * invertida, sem exceção. Não há caso legítimo — uma string nunca é a condição
+ * que se quer testar.
+ *
+ * Por que não unificar as duas ordens em vez de travar: são 45 arquivos e
+ * ~3.000 chamadas. A troca em massa é mais arriscada que o defeito, e uma
+ * conversão parcial deixaria as duas ordens convivendo sem aviso. A trava
+ * custa nada e pega o caso real.
+ */
+secao("Asserção invertida (o teste que sempre passa)");
+{
+  const invertidas = [];
+  for (const f of fs.readdirSync(path.join(RAIZ, "testes")).filter((x) => x.endsWith(".test.mjs"))) {
+    const src = fs.readFileSync(path.join(RAIZ, "testes", f), "utf8");
+    /* só as suítes cujo `ok` é condição-primeiro; neste arquivo a ordem é a
+       outra, e ali `ok("texto", cond)` é a forma CERTA */
+    if (!/const ok = \(\s*c/.test(src)) continue;
+    semComentarios(src).split("\n").forEach((l, i) => {
+      if (/(^|[^A-Za-z_.$])ok\(\s*(["`'])/.test(l)) invertidas.push(`${f}:${i + 1}`);
+    });
+  }
+  ok(`nenhuma asserção com a condição e a mensagem trocadas (${invertidas.length} achada(s))`,
+     invertidas.length === 0, invertidas.slice(0, 12));
+
+  /* e a varredura tem de estar olhando ALGO: se um dia nenhum arquivo casar o
+     padrão de `ok` condição-primeiro, ela passa verde sem varrer nada */
+  const comOkCond = fs.readdirSync(path.join(RAIZ, "testes"))
+    .filter((x) => x.endsWith(".test.mjs"))
+    .filter((x) => /const ok = \(\s*c/.test(fs.readFileSync(path.join(RAIZ, "testes", x), "utf8")));
+  ok(`a varredura cobriu ${comOkCond.length} suítes de condição-primeiro`,
+     comOkCond.length > 30, comOkCond.length);
 }
 
 /* ================================================ 1b. AUDITORIA DE UX ==== */

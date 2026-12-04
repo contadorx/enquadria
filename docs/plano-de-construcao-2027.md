@@ -384,12 +384,73 @@ laudo); ✅ as categóricas são gravadas e não entram na árvore, com os dois 
 medidos; ✅ um teste prova que variá-las não muda saída nenhuma; ✅ cinco
 sabotagens conferidas.
 
-### M6 · "A escolha existe?"
-A classificação automática da Etapa 1, incluindo os critérios de exclusão da
-seção 4.2: filial, nova empresa de grupo existente, CNPJ para contratante único.
+### M6 · "A escolha existe?" · ✅ FEITA em 04/12/2026
 
-*Pronto quando:* classifica e **registra** — registrar e excluir são coisas
-diferentes, e sem o registro não se conhece o denominador.
+`lib/etapa1.ts`, com **cinco** categorias — o mock tinha três, e as duas que
+faltavam são as que mais importam:
+
+| categoria | o que é |
+|---|---|
+| `excluido` | não é abertura de negócio (seção 4.2) — declarado, não derivado |
+| `sem_escolha_legal` | acima do teto do Simples: a lei não permite a escolha |
+| `falta_dado` | **não há como classificar**: a premissa que decide está em branco |
+| `escolha_obvia` | a escolha existe em lei e a resposta não está em dúvida |
+| `ha_decisao` | há decisão a tomar, e o estudo responde |
+
+`falta_dado` separa "medimos e não há escolha" de "não foi perguntado". No mock,
+um caso sem a resposta do aproveitamento de crédito cairia em `escolha_obvia` —
+e o estudo registraria como **achado** o que é lacuna de coleta, inflando
+justamente a taxa que a pesquisa relata. Terceira aparição do mesmo defeito
+nesta semana (M3, M4, M6): a afirmação correta no lugar onde ela engana.
+
+`sem_escolha_legal` separada de `escolha_obvia` porque juntá-las faria a taxa de
+"a escolha não existe" misturar impossibilidade jurídica com resultado de conta.
+
+**O denominador está no tipo.** `no_denominador: true` em todos os caminhos, e o
+campo existe sendo constante de propósito: é a afirmação do desenho onde ninguém
+a remove sem perceber. A trava central exige que todo caminho o devolva.
+
+**O piso é o derivado, não os 20% do mock.** `PJ_MINIMO` = `rqMin`, com uma
+exceção medida: abaixo do piso, a resposta do aproveitamento não muda nada
+(`rq = b2b × qual ≤ b2b < rqMin`), então ali o veredito é legítimo sem ela —
+cobrar a resposta seria pedir um número que não altera a conclusão.
+
+#### O DEFEITO MAIS SÉRIO DA SEMANA, e ele era meu
+
+A trava do registro não funcionava, e nem ela nem outras sete. Este arquivo de
+plano registra, para não se repetir:
+
+`testes/rodar-tudo.mjs` define `ok(nome, condicao)` — **mensagem primeiro**. Os
+44 arquivos `*.test.mjs` definem `ok(c, m)` — **condição primeiro**. Eu levei o
+hábito de um para dentro de dois dos outros:
+
+```js
+ok("nenhum dos 72 casos imprime Infinity", sujos.length === 0, sujos)
+//  ↑ a condição avaliada é a STRING, sempre verdadeira
+```
+
+Oito asserções nessa forma, em suítes que escrevi hoje. **Duas delas eu havia
+relatado como travas conferidas da M3 e da M4.** A medição que elas protegiam
+continua certa; o que não existia era a proteção.
+
+Agora há varredura sintática permanente (seção 1a2): em suíte de
+condição-primeiro, chamada cujo primeiro argumento é literal de string é
+invertida, sem exceção legítima. Ela também confere que está varrendo algo — 44
+suítes —, senão passaria verde sem varrer nada.
+
+#### O que fica para a W2
+
+Um caso **excluído** encerra na Etapa 1 sem emitir estudo, então a gravação da
+classificação junto do `resultado` não cobre o denominador inteiro. O registro
+do caso excluído precisa de tabela própria, que é trabalho da W2 junto do
+schema. O que a rota garante hoje é que todo caso que gerou documento carrega a
+própria classificação, em vez de ela ser recalculada depois com premissas que já
+mudaram.
+
+*Pronto quando:* ✅ classifica nas cinco categorias, todas alcançáveis; ✅
+registra — a rota grava a classificação no mesmo JSONB do estudo; ✅ as chaves de
+critério são estáveis (vão para o CSV da pesquisa); ✅ sete sabotagens
+conferidas, incluindo a que a primeira versão perdia.
 
 ### M7 · Código de caso, nome opcional
 Sem nome e sem CNPJ, como manda a seção 4.3.

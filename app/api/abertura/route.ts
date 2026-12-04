@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { estudarAbertura, type EntradaAbertura } from "@/lib/abertura";
+import { classificarEtapa1, type MotivoExclusao } from "@/lib/etapa1";
 import { PREMISSAS_PADRAO, type Premissas } from "@/lib/comparativo";
 import { COLUNAS_ESCRITORIO, type Escritorio } from "@/lib/escritorio";
 import { responsavelDoTenant } from "@/lib/escritorio-server";
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
 
   let corpo: {
     entrada?: EntradaAbertura;
+    /** exclusão declarada da seção 4.2, se houver — ver lib/etapa1.ts */
+    excluido?: MotivoExclusao | null;
     premissas?: Premissas;
     responsavel?: string;
     email?: string;
@@ -55,7 +58,29 @@ export async function POST(req: Request) {
    * de ciência, e sem termo não há proposição 3. O instrumento não rodava
    * completo para quem não pagava.
    */
-  const resultado = estudarAbertura(entrada, { ...PREMISSAS_PADRAO, ...(corpo.premissas ?? {}) });
+  const premissas = { ...PREMISSAS_PADRAO, ...(corpo.premissas ?? {}) };
+  const estudo = estudarAbertura(entrada, premissas);
+
+  /**
+   * A CLASSIFICAÇÃO DA ETAPA 1 É GRAVADA COM O ESTUDO — M6, 04/12/2026.
+   *
+   * "Classifica e registra": registrar e excluir são coisas diferentes, e sem o
+   * registro não se conhece o denominador da pesquisa. A classificação entra no
+   * mesmo JSONB do resultado porque é lá que ela sobrevive: `aberturas.resultado`
+   * é o que o documento lê e o que uma exportação futura vai varrer.
+   *
+   * `excluido` vem do corpo, não é derivado: filial, empresa de grupo e CNPJ
+   * para contratante único são FATOS que só o contador sabe.
+   *
+   * O CASO EXCLUÍDO NÃO CHEGA AQUI, e por isso esta gravação não é o
+   * denominador inteiro. Um caso excluído encerra na Etapa 1, sem emitir
+   * estudo, e o registro dele precisa de destino próprio — tabela de casos, que
+   * é trabalho da W2 junto do schema. O que esta linha garante é que todo caso
+   * que GEROU documento carrega a própria classificação, em vez de ela ser
+   * recalculada depois com premissas que já mudaram.
+   */
+  const etapa1 = classificarEtapa1(entrada, corpo.excluido ?? null, premissas);
+  const resultado = { ...estudo, etapa1 };
 
   // a identidade do escritório é congelada aqui: a via pública lê só o snapshot
   const { data: perfil } = await supabase

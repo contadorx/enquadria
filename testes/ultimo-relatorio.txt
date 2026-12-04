@@ -3,7 +3,7 @@
 ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
-ok    46 suítes encontradas na pasta
+ok    47 suítes encontradas na pasta
 ok    suíte abertura (100 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
@@ -22,6 +22,7 @@ ok    suíte entrega-garantida (66 asserções)
 ok    suíte envio (87 asserções)
 ok    suíte erros-auth (20 asserções)
 ok    suíte escritorio (12 asserções)
+ok    suíte etapa1 (33 asserções)
 ok    suíte exercicios (58 asserções)
 ok    suíte funil (21 asserções)
 ok    suíte janela (31 asserções)
@@ -50,6 +51,10 @@ ok    suíte slug (21 asserções)
 ok    suíte tabela-2027 (82 asserções)
 ok    suíte termo (128 asserções)
 ok    suíte venda (80 asserções)
+
+── Asserção invertida (o teste que sempre passa) ───────────────
+ok    nenhuma asserção com a condição e a mensagem trocadas (0 achada(s))
+ok    a varredura cobriu 44 suítes de condição-primeiro
 
 ── Auditoria de UX (percepção, não estética) ───────────────────
 ok    auditoria de UX (7 regras limpas)
@@ -541,4 +546,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 459 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 462 verificações automáticas · 2 pendência(s) de ambiente
