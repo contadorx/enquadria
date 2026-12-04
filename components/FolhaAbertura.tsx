@@ -3,6 +3,7 @@ import { BotaoImprimir } from "@/components/BotaoImprimir";
 import { assinaturaTecnica, mostrarNomeEscrito, type Escritorio } from "@/lib/escritorio";
 import { CSS_IMPRESSAO } from "@/lib/impressao";
 import { moeda, pct, SAIDAS } from "@/lib/motor";
+import { rotuloDoCaso } from "@/lib/caso";
 import { ROTULO_SETOR } from "@/lib/comparativo";
 import {
   conclusaoDaAbertura,
@@ -36,7 +37,10 @@ import {
 export interface DadosAbertura {
   numero: number;
   emitido_em: string;
-  nome_negocio: string;
+  /** OPCIONAL desde a M7 (seção 4.3) — pode vir null de registro novo */
+  nome_negocio: string | null;
+  /** o código do caso; null nas aberturas emitidas antes de 04/12/2026 */
+  codigo?: string | null;
   responsavel?: string | null;
   estudo: EstudoAbertura;
   escritorio: Escritorio | null;
@@ -94,8 +98,27 @@ export function FolhaAbertura({
         </div>
 
         <h1>Estudo de abertura — em que regime este negócio deve nascer</h1>
+        {/* ═══════════════════════════════════════════════════════════════════
+            A IDENTIFICAÇÃO DO CASO — M7, 04/12/2026.
+
+            Imprimia `dados.nome_negocio` cru. Com o nome agora opcional
+            (seção 4.3), isso daria uma capa começando por vazio.
+
+            E havia coisa pior no caminho antigo: a RPC fazia
+            `coalesce(nullif(btrim(p_nome), ''), 'Novo negócio')`. Quem deixasse
+            o campo em branco recebia um documento afirmando chamar-se "Novo
+            negócio" — que parece um nome, e o fundador não tem como saber se
+            foi ele que digitou ou o sistema que preencheu.
+
+            `rotuloDoCaso` põe o nome primeiro quando ele existe (é o que o
+            fundador reconhece) e o código sempre; sem nome, o código é o
+            título. O fallback para registro antigo sem código é o nome, que é
+            o que aqueles documentos sempre tiveram.
+            ═══════════════════════════════════════════════════════════════════ */}
         <div className="meta">
-          {dados.nome_negocio}
+          {dados.codigo
+            ? rotuloDoCaso(dados.codigo, dados.nome_negocio)
+            : (dados.nome_negocio?.trim() || "Estudo sem identificação de caso")}
           {dados.responsavel ? ` · ${dados.responsavel}` : ""} · {ROTULO_SETOR[e.setor]} ·
           faturamento projetado de {moeda(e.receita_mensal)}/mês
         </div>

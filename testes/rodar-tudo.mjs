@@ -210,6 +210,8 @@ try {
     "lib/motor.ts", "lib/laudo.ts", "lib/termo.ts", "lib/esign.ts", "lib/triagem.ts", "lib/cockpit.ts",
     /* a Etapa 1 do protocolo: é ela que define o DENOMINADOR da pesquisa */
     "lib/etapa1.ts",
+    /* o código de caso: a chave que identifica sem identificar (seção 4.3) */
+    "lib/caso.ts",
     "lib/premissas-padrao.ts", "lib/coleta.ts", "lib/csv.ts", "lib/cnpj.ts",
     "lib/potencial.ts", "lib/reguas.ts", "lib/reguas-indicacao.ts", "lib/janela.ts",
     "lib/emails-cliente.ts", "lib/erros-auth.ts", "lib/ajuda.ts", "lib/cobranca.ts", "lib/nps.ts",
@@ -329,6 +331,110 @@ for (const suite of SUITES) {
      r.status === 0 ? undefined : (saida.split("\n").filter((l) => l.startsWith("FALHOU")).slice(0, 5).length
        ? saida.split("\n").filter((l) => l.startsWith("FALHOU")).slice(0, 5)
        : saida.split("\n").filter(Boolean).slice(-6)));
+}
+
+/* ========= 1a3. SEM NOME NEM CNPJ — a seção 4.3, no código ============== */
+/**
+ * O instrumento guarda CASOS de-identificados, não carteira de clientes. Isto
+ * não é preferência: é o que permite ao projeto declarar, na seção de ética,
+ * que o dado que circula não identifica ninguém.
+ *
+ * Cinco coisas podem desfazer isso em silêncio, e cada uma tem uma trava:
+ * o nome voltar a ser obrigatório, o código ser derivado de algo, o índice
+ * único deixar de ser global, a RPC voltar a inventar nome, e a capa voltar a
+ * imprimir o nome cru.
+ */
+secao("Sem nome nem CNPJ — o registro de caso (seção 4.3)");
+{
+  const rota = semComentarios(fs.readFileSync(path.join(RAIZ, "app/api/abertura/route.ts"), "utf8"));
+  const mig = fs.readFileSync(path.join(RAIZ, "supabase/migrations/0071_codigo_de_caso.sql"), "utf8");
+  const sqlSemComentario = mig.replace(/^\s*--.*$/gm, " ");
+  const tela = semComentarios(fs.readFileSync(path.join(RAIZ, "components/EstudoDeAbertura.tsx"), "utf8"));
+  const folha = semComentarios(fs.readFileSync(path.join(RAIZ, "components/FolhaAbertura.tsx"), "utf8"));
+
+  /* 1 · a rota NÃO recusa mais por falta de nome */
+  ok("a rota não recusa a emissão por falta de nome do negócio",
+     !/dê um nome ao negócio/.test(rota) && !/!entrada\.nome_negocio\?\.trim\(\)/.test(rota));
+  ok("...e manda null em vez de string vazia",
+     /p_nome:\s*entrada\.nome_negocio\?\.trim\(\)\s*\|\|\s*null/.test(rota));
+
+  /* 2 · a tela também não exige, e DIZ que é opcional */
+  ok("o botão de emitir não depende do nome",
+     !/!e\.nome_negocio\.trim\(\)\s*\|\|/.test(tela));
+  /**
+   * O PADRÃO É ESCOPADO AO CAMPO DO NOME, e a primeira versão não era.
+   *
+   * Eu havia escrito `/\(opcional\)/.test(tela)` — e a palavra JÁ EXISTIA no
+   * arquivo, no campo "Para quem é o estudo (opcional)". A trava casava com
+   * aquele e passaria mesmo com o nome voltando a parecer obrigatório. A
+   * sabotagem mostrou: tirei a marca do campo do nome e a suíte ficou verde.
+   *
+   * Padrão largo demais não afirma o que o nome da asserção diz. Agora o
+   * recorte é o bloco do rótulo "Nome do negócio".
+   */
+  const bloco = (() => {
+    const i = tela.indexOf("Nome do negócio");
+    if (i < 0) return "";
+    /* até o fim do <label>, e não uma janela de N caracteres: a explicação do
+       vazio está a 537 caracteres do rótulo, e a primeira versão cortava em
+       400 — a trava falhava no arquivo CERTO. Janela arbitrária é a mesma
+       classe de erro do padrão largo demais, do outro lado. */
+    const fim = tela.indexOf("</label>", i);
+    return tela.slice(i, fim < 0 ? i + 900 : fim);
+  })();
+  ok("...e o campo DO NOME é marcado como opcional, senão é lido como obrigatório",
+     /\(opcional\)/.test(bloco), bloco.slice(0, 120));
+  ok("...com a explicação de o que acontece quando fica vazio",
+     /c[óo]digo de caso/i.test(bloco), bloco.slice(0, 200));
+
+  /* 3 · o código é GERADO, nunca derivado */
+  ok("o código vem de bytes aleatórios do servidor",
+     /novoCodigoDeCaso\(randomBytes\(8\)\)/.test(rota));
+  /**
+   * A TRAVA DA DE-IDENTIFICAÇÃO. Derivar o código de qualquer coisa do caso —
+   * nome, e-mail, tenant, data, número sequencial — o transformaria em dado
+   * indireto: quem visse dois códigos saberia algo sobre a relação entre os
+   * casos, e o CSV deixaria de ser anônimo.
+   */
+  const derivado = ["nome_negocio", "tenant", "email", "numero", "Date.now", "emitido"]
+    .filter((x) => new RegExp(`novoCodigoDeCaso\\([^)]*${x}`).test(rota));
+  ok("o código NÃO é derivado de nome, tenant, e-mail, número nem data",
+     derivado.length === 0, derivado);
+
+  /* 4 · o índice único é GLOBAL, não por tenant */
+  ok("existe índice único no código",
+     /create unique index[\s\S]*?aberturas_codigo_unico/.test(sqlSemComentario));
+  /**
+   * GLOBAL e não `(tenant_id, codigo)`. Em quase toda tabela deste schema o
+   * único é por tenant, porque a unicidade que importa é dentro do escritório.
+   * Aqui é o contrário: o código é a chave do CSV, que junta todos os
+   * escritórios. Dois casos com o mesmo código em escritórios diferentes
+   * virariam UM caso na análise, e o erro apareceria como dado estranho — não
+   * como colisão.
+   */
+  const defIdx = (sqlSemComentario.match(/create unique index[\s\S]*?aberturas_codigo_unico[\s\S]*?;/) || [""])[0];
+  ok("...e ele é GLOBAL, não (tenant_id, codigo) — é a chave do CSV da pesquisa",
+     /\(\s*codigo\s*\)/.test(defIdx) && !/tenant_id/.test(defIdx), defIdx.slice(0, 160));
+
+  /* 5 · a RPC parou de inventar nome */
+  /**
+   * O ACHADO DA RODADA. A versão antiga fazia
+   * `coalesce(nullif(btrim(p_nome), ''), 'Novo negócio')`: o nome nunca foi
+   * obrigatório no banco, era SUBSTITUÍDO em silêncio. Quem deixasse em branco
+   * recebia um documento afirmando chamar-se "Novo negócio" — que parece um
+   * nome, e o fundador não tem como saber se foi ele que digitou.
+   */
+  ok("a RPC não inventa nome para quem deixou em branco",
+     !/'Novo negócio'/.test(sqlSemComentario), "ainda há o coalesce para 'Novo negócio'");
+  ok("...e o DROP vem antes do CREATE, porque parâmetro novo cria SOBRECARGA",
+     sqlSemComentario.indexOf("drop function if exists public.emitir_abertura") <
+       sqlSemComentario.indexOf("create or replace function public.emitir_abertura"));
+
+  /* 6 · a capa usa o rótulo do caso, não o nome cru */
+  ok("a capa do documento identifica pelo rótulo do caso",
+     /rotuloDoCaso\(/.test(folha));
+  ok("...e tolera o registro antigo, que não tem código",
+     /dados\.codigo\s*\?/.test(folha));
 }
 
 /* ============== 1a2. ASSERÇÃO INVERTIDA — O TESTE QUE SEMPRE PASSA ====== */

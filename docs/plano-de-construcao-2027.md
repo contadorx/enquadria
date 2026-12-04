@@ -452,8 +452,55 @@ registra — a rota grava a classificação no mesmo JSONB do estudo; ✅ as cha
 critério são estáveis (vão para o CSV da pesquisa); ✅ sete sabotagens
 conferidas, incluindo a que a primeira versão perdia.
 
-### M7 · Código de caso, nome opcional
-Sem nome e sem CNPJ, como manda a seção 4.3.
+### M7 · Código de caso, nome opcional · ✅ FEITA em 04/12/2026
+
+`lib/caso.ts` + migration 0071. Oito caracteres em dois grupos de quatro, do
+alfabeto sem I, O, 0 e 1 — o mesmo de `lib/coleta.ts` e pelo mesmo motivo: o
+código é lido ao telefone.
+
+**Quatro decisões de formato, cada uma com o defeito que evita:**
+
+| decisão | o que ela evita |
+|---|---|
+| alfabeto sem os quatro ambíguos | "I" e "1" são o mesmo traço em metade das fontes |
+| 32⁸ ≈ 1,1 × 10¹², com índice único | colisão, e o índice está lá para quando ela acontecer |
+| **nada codificado dentro** | prefixo por escritório tornaria o código dado *indireto* |
+| o `numero` sequencial continua existindo, separado | juntá-los diria ao pesquisador quantos casos cada escritório fez |
+
+O índice único é **global**, não `(tenant_id, codigo)` — ao contrário de quase
+toda tabela do schema. O código é a chave do CSV, que junta todos os
+escritórios: dois casos com o mesmo código em escritórios diferentes virariam
+**um** caso na análise, e o erro apareceria como dado estranho, não como colisão.
+
+#### O achado: o nome nunca foi obrigatório, era substituído
+
+A RPC fazia `coalesce(nullif(btrim(p_nome), ''), 'Novo negócio')`. Quem deixasse
+o campo em branco recebia um documento afirmando chamar-se **"Novo negócio"** —
+que parece um nome, e o fundador não tem como saber se foi ele que digitou ou o
+sistema que preencheu. Agora o vazio vira NULL e o código identifica o caso.
+
+O `drop function` antes do `create` é obrigatório: acrescentar parâmetro a
+`create or replace` cria **sobrecarga**, não substituição. As duas assinaturas
+coexistiriam e o PostgREST escolheria uma pela forma do corpo da requisição —
+intermitentemente. É a classe de defeito que aparece em produção e não em teste.
+
+#### Duas travas minhas que não afirmavam o que eu dizia
+
+- `normalizarCodigo` tentava traduzir I↔1 e O↔0, com um comentário afirmando que
+  "um O digitado só pode ter sido um 0 mal lido". **Falso:** o alfabeto não tem
+  nenhum dos quatro — é por isso que foram excluídos. A cadeia de substituições
+  era identidade disfarçada de conserto. Agora recusa, porque adivinhar
+  devolveria o código de *outro* caso.
+- a trava do "(opcional)" casava com a palavra em **outro campo** do mesmo
+  arquivo ("Para quem é o estudo (opcional)") e passaria com o nome voltando a
+  parecer obrigatório. Escopada ao bloco do rótulo — e a primeira tentativa de
+  escopo cortava em 400 caracteres quando a explicação está a 537, falhando no
+  arquivo certo. Janela arbitrária é a mesma classe de erro do padrão largo, do
+  outro lado.
+
+*Pronto quando:* ✅ o caso tem código único, global, sem nada codificado dentro;
+✅ o nome é opcional na rota, na tela e no banco; ✅ o documento se identifica
+pelo código quando não há nome; ✅ sete sabotagens conferidas.
 
 ### M8 · Bundle reproduzível
 Script de build, hash gravado, e a verificação de que o arquivo servido é o

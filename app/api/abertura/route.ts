@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { estudarAbertura, type EntradaAbertura } from "@/lib/abertura";
 import { classificarEtapa1, type MotivoExclusao } from "@/lib/etapa1";
+import { novoCodigoDeCaso } from "@/lib/caso";
+import { randomBytes } from "node:crypto";
 import { PREMISSAS_PADRAO, type Premissas } from "@/lib/comparativo";
 import { COLUNAS_ESCRITORIO, type Escritorio } from "@/lib/escritorio";
 import { responsavelDoTenant } from "@/lib/escritorio-server";
@@ -42,12 +44,18 @@ export async function POST(req: Request) {
   if (!entrada || !(entrada.receita_mensal > 0)) {
     return NextResponse.json({ erro: "informe o faturamento mensal esperado" }, { status: 400 });
   }
-  if (!entrada.nome_negocio?.trim()) {
-    return NextResponse.json(
-      { erro: "dê um nome ao negócio — é ele que vai na capa do estudo" },
-      { status: 400 }
-    );
-  }
+  /**
+   * O NOME DEIXOU DE SER OBRIGATÓRIO — M7, 04/12/2026, seção 4.3.
+   *
+   * Aqui havia uma recusa com 400: "dê um nome ao negócio — é ele que vai na
+   * capa do estudo". A seção 4.3 manda registrar SEM nome nem CNPJ, e a 4.5
+   * diz que nenhum dado que identifique a empresa sai do escritório. Com nome
+   * obrigatório, todo registro era dado pessoal de terceiro por construção.
+   *
+   * O que identifica o caso agora é o `codigo`. O nome, quando o contador
+   * quiser pôr, continua indo à capa — primeiro, porque é o que o fundador
+   * reconhece.
+   */
 
   /**
    * O GATE SAIU AQUI EM 04/12/2026 (A2), e esta rota era a pior das cinco.
@@ -93,19 +101,55 @@ export async function POST(req: Request) {
     ? { ...tenant, responsavel: await responsavelDoTenant(supabase, (perfil?.tenant_id as string) ?? null) }
     : null;
 
-  const { data, error } = await supabase
-    .rpc("emitir_abertura", {
-      p_nome: entrada.nome_negocio.trim(),
-      p_responsavel: corpo.responsavel ?? null,
-      p_email: corpo.email ?? null,
-      p_entrada: entrada,
-      p_premissas: resultado.premissas,
-      p_resultado: resultado,
-      p_escritorio: escritorio,
-    })
-    .single();
+  /**
+   * O CÓDIGO É GERADO AQUI, com retry em colisão.
+   *
+   * A probabilidade de colisão em 32⁸ para centenas de casos é desprezível, e o
+   * retry não existe para ela: existe porque o índice único é a única coisa que
+   * garante a chave da pesquisa, e um erro de unicidade sem tratamento perderia
+   * o estudo inteiro depois de o contador ter respondido tudo. Dois casos com o
+   * mesmo código no CSV viram UM caso na análise — por isso o índice é global e
+   * não por tenant, e por isso ele tem de ser respeitado em vez de contornado.
+   *
+   * Três tentativas, e não um laço: se três códigos aleatórios de 1,1 × 10¹²
+   * colidirem, o problema não é sorte — é o gerador, e insistir esconderia isso.
+   */
+  let doc: { id: string; numero: number; codigo: string | null } | null = null;
+  let ultimoErro: { message: string; code?: string } | null = null;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const codigo = novoCodigoDeCaso(randomBytes(8));
+    const { data, error } = await supabase
+      .rpc("emitir_abertura", {
+        p_nome: entrada.nome_negocio?.trim() || null,
+        p_responsavel: corpo.responsavel ?? null,
+        p_email: corpo.email ?? null,
+        p_entrada: entrada,
+        p_premissas: resultado.premissas,
+        p_resultado: resultado,
+        p_escritorio: escritorio,
+        p_codigo: codigo,
+      })
+      .single();
+    if (!error) {
+      doc = data as { id: string; numero: number; codigo: string | null };
+      break;
+    }
+    ultimoErro = error as { message: string; code?: string };
+    /* 23505 = unique_violation. Qualquer outro erro não melhora com retry, e
+       insistir só atrasaria a mensagem que o contador precisa ler. */
+    if (error.code !== "23505") break;
+  }
 
-  if (error) return NextResponse.json({ erro: error.message }, { status: 500 });
-  const doc = data as { id: string; numero: number };
-  return NextResponse.json({ ok: true, abertura_id: doc.id, numero: doc.numero });
+  if (!doc) {
+    return NextResponse.json(
+      { erro: ultimoErro?.message ?? "não consegui gravar o estudo" },
+      { status: 500 }
+    );
+  }
+  return NextResponse.json({
+    ok: true,
+    abertura_id: doc.id,
+    numero: doc.numero,
+    codigo: doc.codigo,
+  });
 }

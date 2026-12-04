@@ -99,14 +99,27 @@ export function EstudoDeAbertura() {
           O negócio que vai abrir
         </div>
 
+        {/* O NOME É OPCIONAL — M7, 04/12/2026, seção 4.3 ("registrar sem nome
+            nem CNPJ"). O rótulo diz isso, porque campo sem marca de opcional é
+            lido como obrigatório, e o aviso abaixo explica o que acontece
+            quando fica vazio: o documento se identifica pelo código do caso.
+            Sem essa frase, deixar vazio parece descuido e não escolha. */}
         <label className="block">
-          <span className="mb-1 block text-[12.5px] font-semibold">Nome do negócio</span>
+          <span className="mb-1 block text-[12.5px] font-semibold">
+            Nome do negócio <span className="font-normal text-muted">(opcional)</span>
+          </span>
           <input
             value={e.nome_negocio}
             onChange={(ev) => setE({ ...e, nome_negocio: ev.target.value })}
-            placeholder="Como ele vai aparecer na capa do estudo"
+            placeholder="Deixe em branco para o estudo sair identificado só pelo código"
             className={campo}
           />
+          {!e.nome_negocio.trim() && (
+            <span className="mt-1 block text-[11.5px] leading-relaxed text-muted">
+              Sem nome, o documento é identificado por um <b>código de caso</b> — é assim que a
+              pesquisa registra, sem nome nem CNPJ.
+            </span>
+          )}
         </label>
 
         <label className="block">
@@ -490,13 +503,9 @@ export function EstudoDeAbertura() {
               <button
                 // ux-ok: o resultado (documento ou erro) aparece nesta caixa
                 onClick={() => void emitir()}
-                disabled={emitindo || !e.nome_negocio.trim() || !(e.receita_mensal > 0)}
+                disabled={emitindo || !(e.receita_mensal > 0)}
                 title={
-                  !e.nome_negocio.trim()
-                    ? "Dê um nome ao negócio — ele vai na capa"
-                    : !(e.receita_mensal > 0)
-                      ? "Informe o faturamento mensal esperado"
-                      : undefined
+                  !(e.receita_mensal > 0) ? "Informe o faturamento mensal esperado" : undefined
                 }
                 className="rounded-sm bg-ink px-4 py-2.5 text-[13.5px] font-semibold text-white disabled:opacity-40"
               >

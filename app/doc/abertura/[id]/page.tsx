@@ -12,7 +12,7 @@ export default async function AberturaDoc({ params }: { params: { id: string } }
 
   const { data: doc } = await supabase
     .from("aberturas")
-    .select("numero, emitido_em, nome_negocio, responsavel, resultado, escritorio")
+    .select("numero, emitido_em, nome_negocio, codigo, responsavel, resultado, escritorio")
     .eq("id", params.id)
     .maybeSingle();
   if (!doc) notFound();
@@ -22,7 +22,9 @@ export default async function AberturaDoc({ params }: { params: { id: string } }
       dados={{
         numero: doc.numero as number,
         emitido_em: doc.emitido_em as string,
-        nome_negocio: doc.nome_negocio as string,
+        /* o nome é opcional desde a M7 (seção 4.3); o código identifica o caso */
+        nome_negocio: (doc.nome_negocio as string | null) ?? null,
+        codigo: (doc.codigo as string | null) ?? null,
         responsavel: (doc.responsavel as string | null) ?? null,
         estudo: doc.resultado as unknown as EstudoAbertura,
         escritorio: (doc.escritorio as Escritorio | null) ?? null,

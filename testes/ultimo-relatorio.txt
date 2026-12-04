@@ -3,11 +3,12 @@
 ok    compila sem erro
 
 ── Suítes de função pura ───────────────────────────────────────
-ok    47 suítes encontradas na pasta
+ok    48 suítes encontradas na pasta
 ok    suíte abertura (100 asserções)
 ok    suíte absorcao (32 asserções)
 ok    suíte ajuda (45 asserções)
 ok    suíte apontamentos (19 asserções)
+ok    suíte caso (28 asserções)
 ok    suíte cnpj (47 asserções)
 ok    suíte cobranca (15 asserções)
 ok    suíte cobranca-fonte (28 asserções)
@@ -52,9 +53,24 @@ ok    suíte tabela-2027 (82 asserções)
 ok    suíte termo (128 asserções)
 ok    suíte venda (80 asserções)
 
+── Sem nome nem CNPJ — o registro de caso (seção 4.3) ──────────
+ok    a rota não recusa a emissão por falta de nome do negócio
+ok    ...e manda null em vez de string vazia
+ok    o botão de emitir não depende do nome
+ok    ...e o campo DO NOME é marcado como opcional, senão é lido como obrigatório
+ok    ...com a explicação de o que acontece quando fica vazio
+ok    o código vem de bytes aleatórios do servidor
+ok    o código NÃO é derivado de nome, tenant, e-mail, número nem data
+ok    existe índice único no código
+ok    ...e ele é GLOBAL, não (tenant_id, codigo) — é a chave do CSV da pesquisa
+ok    a RPC não inventa nome para quem deixou em branco
+ok    ...e o DROP vem antes do CREATE, porque parâmetro novo cria SOBRECARGA
+ok    a capa do documento identifica pelo rótulo do caso
+ok    ...e tolera o registro antigo, que não tem código
+
 ── Asserção invertida (o teste que sempre passa) ───────────────
 ok    nenhuma asserção com a condição e a mensagem trocadas (0 achada(s))
-ok    a varredura cobriu 44 suítes de condição-primeiro
+ok    a varredura cobriu 45 suítes de condição-primeiro
 
 ── Auditoria de UX (percepção, não estética) ───────────────────
 ok    auditoria de UX (7 regras limpas)
@@ -69,7 +85,7 @@ ok    auditoria de schema (27 tabelas com proveniência)
 ok    auditoria de upsert (19 conferidos)
 
 ── A cadeia de migrations aplica, e reaplica ───────────────────
-ok    as 52 migrations aplicam num banco vazio e reaplicam (52/52 e 52/52)
+ok    as 52 migrations aplicam num banco vazio e reaplicam (53/53 e 53/53)
 
 ── Cópias silenciosas do texto do documento ────────────────────
 ok    um texto, um dono (4 conferências, com sabotagem)
@@ -546,4 +562,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 462 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 476 verificações automáticas · 2 pendência(s) de ambiente
