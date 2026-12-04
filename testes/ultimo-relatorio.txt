@@ -570,6 +570,11 @@ ok    ...e também os outros casos, senão a trava seria vazia
 ok    num caso de optar, o comparador ainda indica o Simples unificado
 ok    ...e o motor manda optar — é a divergência que o produto existe para ver
 
+── Documento não lê constante viva (a forma do defeito, não a instância) 
+ok    nenhuma função de documento lê constante viva sem exceção declarada
+ok    nenhuma exceção sobrou na lista depois de o motivo dela acabar
+ok    a varredura cobriu 20 funções que recebem objeto congelado
+
 ── A tabela do anexo no laudo não é a de hoje por acidente ─────
 ok    a tabela do anexo sai
 ok    ...e sem divergência quando as células congeladas são as de hoje
@@ -640,4 +645,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 544 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 547 verificações automáticas · 2 pendência(s) de ambiente

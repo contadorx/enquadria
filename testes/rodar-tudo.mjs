@@ -3808,6 +3808,89 @@ secao("Comparador × motor na abertura: a fronteira do S5 é derivada");
  * impressa abaixo dela: num laudo anterior à correção da 6ª faixa, as duas
  * seções mostravam células diferentes para a mesma linha.
  */
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * DOCUMENTO NÃO LÊ CONSTANTE VIVA — a generalização do defeito do dia.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Achei a mesma forma TRÊS VEZES em 04/12/2026:
+ *
+ *   · a memória de cálculo da abertura, recalculada ao renderizar — defeito
+ *     que eu mesmo introduzi uma hora antes, no commit do T2;
+ *   · `tabelaDoAnexo`, lendo `ANEXOS_SIMPLES` cru a dois parágrafos do
+ *     comentário que explica por que isso é defeito;
+ *   · o prazo legal cravado no cabeçalho do termo assinado.
+ *
+ * E ela já tinha aparecido antes: a lista de ciência viva impressa em 21 termos
+ * já emitidos (05/08) e a substituição da memória de cálculo buscando a tabela
+ * de hoje (08/08). Cinco instâncias da mesma forma, em cinco lugares, achadas
+ * uma por uma. Trava por instância não pega a sexta.
+ *
+ * A VARREDURA: toda função exportada dos módulos de DOCUMENTO que recebe um
+ * objeto congelado (uma análise gravada, um estudo emitido, o snapshot de um
+ * termo) não pode referenciar tabela, parâmetro ou entrada do motor. Quem
+ * precisa do número ou o recebe congelado, ou é exceção DECLARADA aqui.
+ *
+ * A LISTA DE EXCEÇÕES É CONFERIDA NOS DOIS SENTIDOS. Exceção que sobra depois
+ * de o motivo dela acabar deixa de ser exceção e passa a ser permissão — então
+ * uma entrada que não corresponde mais a nada no código FAZ A TRAVA FALHAR, do
+ * mesmo jeito que uma referência não declarada. É a diferença entre lista
+ * auditada e lista esquecida.
+ */
+secao("Documento não lê constante viva (a forma do defeito, não a instância)");
+{
+  const CONGELADOS = ["AnaliseGravada", "BaseDaMemoria", "EstudoAbertura", "ParteDecisaoDoTermo"];
+  const VIVAS = ["ANEXOS_SIMPLES", "PARAMETROS_2027", "TETOS", "SUBLIMITE", "dDASefetivo", "decidir("];
+  const MODULOS = ["lib/laudo.ts", "lib/termo.ts", "lib/termo-abertura.ts"];
+
+  /* cada exceção com o motivo pelo qual ela é legítima HOJE */
+  const PERMITIDAS = [
+    {
+      modulo: "lib/laudo.ts", funcao: "memoriaDeCalculo", constante: "ANEXOS_SIMPLES",
+      porque:
+        "reserva declarada para as análises anteriores a 08/08/2026, que não têm as células " +
+        "nominal/deduzir gravadas no DDAS. Sem ela a substituição sairia vazia, e vazio é pior " +
+        "que a tabela de hoje num documento que avisa qual usou.",
+    },
+  ];
+
+  const achadas = [];
+  for (const rel of MODULOS) {
+    const src = semComentarios(fs.readFileSync(path.join(RAIZ, rel), "utf8"));
+    const re = /export function (\w+)\(([^)]*)\)/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const [, nome, args] = m;
+      if (!CONGELADOS.some((c) => args.includes(c))) continue;
+      const fim = src.indexOf("\nexport ", m.index + m[0].length);
+      const corpo = src.slice(m.index + m[0].length, fim < 0 ? src.length : fim);
+      for (const viva of VIVAS) if (corpo.includes(viva)) achadas.push({ modulo: rel, funcao: nome, constante: viva });
+    }
+  }
+
+  const chave = (x) => `${x.modulo}·${x.funcao}·${x.constante}`;
+  const permitidas = new Set(PERMITIDAS.map(chave));
+  const naoDeclaradas = achadas.filter((x) => !permitidas.has(chave(x)));
+  ok("nenhuma função de documento lê constante viva sem exceção declarada",
+     naoDeclaradas.length === 0, naoDeclaradas);
+
+  /* e o outro sentido: exceção que não corresponde a nada é permissão esquecida */
+  const vistas = new Set(achadas.map(chave));
+  const obsoletas = PERMITIDAS.filter((x) => !vistas.has(chave(x)));
+  ok("nenhuma exceção sobrou na lista depois de o motivo dela acabar",
+     obsoletas.length === 0, obsoletas.map((x) => `${x.funcao} → ${x.constante}`));
+
+  /* e a varredura tem de estar olhando funções de verdade */
+  let cobertas = 0;
+  for (const rel of MODULOS) {
+    const src = semComentarios(fs.readFileSync(path.join(RAIZ, rel), "utf8"));
+    const re = /export function (\w+)\(([^)]*)\)/g;
+    let m;
+    while ((m = re.exec(src))) if (CONGELADOS.some((c) => m[2].includes(c))) cobertas++;
+  }
+  ok(`a varredura cobriu ${cobertas} funções que recebem objeto congelado`, cobertas >= 12, cobertas);
+}
+
 secao("A tabela do anexo no laudo não é a de hoje por acidente");
 {
   const ld = await import(path.join(TMP, "laudo.js"));
