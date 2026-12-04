@@ -217,12 +217,28 @@ dentro dele.
 ### Fase 0 · até 14/12/2026 — **nada de porte**
 
 Só o bloco que já está em andamento no Next + Supabase: tirar cobrança, tirar o
-muro, atualizar o calendário, a alíquota com fonte, o texto. Projeto Supabase
-novo, grátis, com o `0001_baseline_reconstruido.sql` que já aplica 51 de 51
-migrations num Postgres limpo.
+muro, atualizar o calendário, a alíquota com fonte, o texto.
 
-**Antes de mandar as cartas, abrir o app uma vez** para acordar o projeto
-pausado. Para um link em carta, isso basta.
+> **CORRIGIDO EM 04/12/2026.** Este parágrafo mandava criar um "projeto Supabase
+> novo, grátis" e, antes de mandar as cartas, "abrir o app uma vez para acordar
+> o projeto pausado".
+>
+> Isso contradiz a seção que justifica este documento inteiro, duas páginas
+> acima: o porte existe PORQUE o Supabase gratuito pausa e o participante bate
+> num link morto. Resolver com "abrir o app antes" é confiar que ninguém chega
+> fora da hora — que é precisamente o risco que o porte remove.
+>
+> E a premissa era falsa nesta conta: a organização está no plano **Pro**, onde
+> projeto não pausa e **custa por mês**.
+>
+> Além disso não havia prazo. O campo é ago/2027 a mar/2028 e o primeiro usuário
+> externo é de junho/2027, sobre casos fictícios. **Nenhum projeto Supabase novo
+> será criado.** O que sobrou de útil — o bucket em migration e a validação da
+> cadeia — está em `plano-de-construcao-2027.md`, na seção da A4 cancelada.
+
+O `0001_baseline_reconstruido.sql` segue sendo a referência de schema: ele
+aplica 52 de 52 migrations num Postgres limpo, duas vezes, e é o que a W2 tem de
+espelhar em MySQL.
 
 Começar o porte agora gastaria os 10 dias que o projeto reserva para o texto.
 

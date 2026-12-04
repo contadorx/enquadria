@@ -76,6 +76,57 @@ nos dois modos.
 
 ---
 
+## A A4 foi cancelada em 04/12/2026, e o motivo é uma contradição minha
+
+A A4 era "projeto Supabase novo, rodar as migrations, criar o bucket, deploy".
+Ela não deveria ter sido escrita, e eu a toquei até o meio antes de o Leandro
+apontar: *"não iríamos pelo caminho do mysql?"*.
+
+**O argumento inteiro do porte para WordPress é que o Supabase gratuito pausa.**
+Está escrito no `roadmap-abertura-wordpress.md`:
+
+> projetos gratuitos são pausados após 1 semana de inatividade, e o religamento
+> é manual. [...] cada participante bate num link morto. Não é inconveniente de
+> desenvolvimento: é o campo não acontecendo.
+
+E a Fase 0 do MESMO documento mandava criar "projeto Supabase novo, grátis" —
+exatamente a coisa que pausa, com a gambiarra "abrir o app uma vez antes de
+mandar as cartas". Duas páginas de distância.
+
+Na conta real nem a premissa se sustenta: a organização está no plano **Pro**,
+onde projeto não pausa e **custa por mês**. "Grátis" era falso.
+
+**E não havia pressa nenhuma.** O campo roda de agosto de 2027 a março de 2028.
+O primeiro usuário externo é um contador em junho de 2027, na etapa 2, aplicando
+o protocolo a **três casos fictícios** — que roda local ou já no WordPress.
+Ninguém precisava do app Next hospedado em dezembro de 2026. O deploy era
+herança do produto que se vendia.
+
+### O que sobrou da A4, e não foi perdido
+
+O que eu fiz antes de parar serve ao porte, não ao deploy:
+
+- **migration 0070** cria o bucket `logos` em SQL, com sete políticas. Era um
+  clique no painel. A W2 vai reproduzir essas regras em MySQL, e agora elas
+  estão escritas em vez de estarem na memória de quem clicou;
+- **`ferramentas/rodar-migrations.mjs`** roda as 52 migrations num Postgres real,
+  duas vezes. É a referência de schema que a W2 tem de espelhar — e é o que
+  sustenta a V1 (paridade entre as stacks);
+- **três migrations não reaplicavam** (`negocio_escritorios()` recriada em 0020,
+  0021 e 0042 com tipos de retorno diferentes). Em banco vazio a ordem
+  resolvia; reaplicar a cadeia, que é o cenário da recuperação, dava erro.
+  Consertado.
+
+### Onde o deploy volta
+
+Não volta como A4. O instrumento vai ao ar **no WordPress**, na trilha W, e a
+paridade com o Next é a V1 em junho. Se em algum momento for preciso o Next no
+ar — por exemplo para o próprio escritório usar com clientes abrindo empresa
+agora, antes de 31/12 —, isso é uso comercial dele, não do instrumento, e entra
+como decisão separada.
+
+---
+
 ## As quatro trilhas
 
 | trilha | onde roda | depende de |
@@ -92,7 +143,7 @@ M e W correm em paralelo. T só começa quando as duas entregaram.
 ## Calendário
 
 ```
-dez/26   A1 A2 A3 A4                    o ar, grátis — bloco de 14/12
+dez/26   A1 A2 A3  ·  A4 CANCELADA   grátis — bloco de 14/12
 jan/27   M1 M2 M3                       o motor
 fev/27   M4 M5 M6                       o motor
 mar/27   W1 W2        M7 M8             ingresso · casca e site
