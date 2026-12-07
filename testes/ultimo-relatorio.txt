@@ -559,7 +559,7 @@ ok    app/como-funciona/page.tsx tem a string de HTML onde procurar
 ok    app/guia/page.tsx tem a string de HTML onde procurar
 ok    nenhuma página pública afirma data revogada pela Resolução CGSN 194/2026
 ok    nenhum módulo de lib/, components/ ou app/ afirma data revogada em texto que chega ao usuário
-ok    a varredura cobriu 260 arquivos de lib/, components/ e app/
+ok    a varredura cobriu 262 arquivos de lib/, components/ e app/
 ok    a home diz até quando a janela da abertura corre
 ok    ...e diz que na abertura o efeito pode valer desde o início da atividade
 
@@ -584,6 +584,15 @@ ok    ...e o aviso diz que a conta acima usa a congelada
 ok    ...e que a tabela impressa é a de hoje
 ok    tabelaDoAnexo lê o exercício congelado, não ANEXOS_SIMPLES
 ok    e a folha imprime a divergência quando existe
+
+── A fronteira do instrumento (regimenaabertura.com.br) ────────
+ok    o instrumento não importa nada fora do fechamento declarado
+ok    nenhum módulo declarado saiu do fechamento sem a lista ser atualizada
+ok    nenhum módulo do produto comercial entra no instrumento — seção 5, sem ligação com atividade comercial
+ok    o fechamento tem 12 módulos e 5007 linhas
+ok    memoria.ts declara a forma que lê, em vez de importar o tipo da carteira
+ok    ciencia.ts não importa de termo.ts — a dependência foi invertida, não duplicada
+ok    e termo.ts reexporta em vez de ter a própria cópia
 
 ── W2 · as quatro tabelas e a classe de acesso (PHP/MySQL) ─────
 ok    os 5 arquivos PHP do plugin compilam
@@ -662,4 +671,4 @@ máquina. Enquanto estiver aqui, esta parte NÃO está sendo verificada:
   · massa de empresas no parser — falta: /root/work/Enquadria_Massa_Empresas_Teste.csv
   · checagens de navegador — falta: /root/work/enquadria-site (site estático)
 
-TUDO PASSOU — 562 verificações automáticas · 2 pendência(s) de ambiente
+TUDO PASSOU — 569 verificações automáticas · 2 pendência(s) de ambiente

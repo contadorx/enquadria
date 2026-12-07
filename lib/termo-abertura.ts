@@ -47,7 +47,7 @@
  * mais acidentado deste projeto.
  */
 import { JANELA, MARCOS, EFEITO_NA_ABERTURA, dataDoMarco } from "./janela";
-import { CIENCIA_DOS_EFEITOS, type TipoDecisao } from "./termo";
+import { CIENCIA_DOS_EFEITOS, type TipoDecisao } from "./ciencia";
 import { ehOptar, pct, moeda, SAIDAS, type Saida } from "./motor";
 import { rotuloDoCaso } from "./caso";
 import { fraseDaVirada, FATOR_R_LIMITE, type EstudoAbertura, type EixoDeVirada } from "./abertura";

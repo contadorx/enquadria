@@ -41,7 +41,13 @@ const IGNORAR = new Set(["node_modules", ".next", ".git", "public", "testes", "f
 const ANCORAS = [
   {
     frase: "A opção vale por semestre e não pode ser alterada dentro do período.",
-    dono: "lib/termo.ts",
+    /* O DONO MUDOU EM 07/12/2026: a lista saiu de lib/termo.ts para
+       lib/ciencia.ts, porque o instrumento da pesquisa (só a abertura) não pode
+       importar de um módulo de carteira. Movida, não copiada — e este auditor
+       acusou a mudança de dono na mesma rodada, que é exatamente o trabalho
+       dele. lib/termo.ts reexporta, e quem importava de lá continua lendo o
+       mesmo texto. */
+    dono: "lib/ciencia.ts",
     oque: "cláusulas de ciência do termo (viram hash na assinatura)",
   },
   {
@@ -108,7 +114,14 @@ function autoteste() {
 
   /* mudar de arquivo sem duplicar também precisa avisar: o dono declarado é
      parte do desenho, e mover o texto sem atualizar a âncora esconde a mudança */
-  const dono = join(RAIZ, "lib/termo.ts");
+  /* O DONO VEM DA DECLARAÇÃO, não cravado aqui — conserto de 07/12/2026.
+     Esta linha dizia "lib/termo.ts". Quando a lista mudou de casa para
+     lib/ciencia.ts, o autoteste passou a sabotar um arquivo que não tem mais a
+     frase: a sabotagem não removia nada e o caso "sumiu" não disparava, deixando
+     a metade negativa do auditor sem prova. Autoteste que crava o layout de
+     ontem é autoteste que para de testar quando o layout muda — e é a sexta vez
+     nesta semana que uma trava guarda a decisão em vez da regra. */
+  const dono = join(RAIZ, ANCORAS[0].dono);
   const s2 = base.map(([p, t]) =>
     p === dono ? [p, t.replace("A opção vale por semestre e não pode ser alterada dentro do período.", "MOVIDA")] : [p, t]);
   ok(auditar(s2).some((x) => x.tipo === "sumiu"), "e avisa quando a frase simplesmente some");

@@ -3847,7 +3847,11 @@ secao("Documento não lê constante viva (a forma do defeito, não a instância)
      como exceção declarada, não como ausência. Varredura que não varre o
      módulo mais perigoso é varredura que dá sossego. */
   const MODULOS = ["lib/laudo.ts", "lib/termo.ts", "lib/termo-abertura.ts",
-                   "lib/abertura.ts", "lib/etapa1.ts", "lib/recalculo.ts"];
+                   "lib/abertura.ts", "lib/etapa1.ts", "lib/recalculo.ts",
+                   /* as duas casas novas de 07/12/2026, da separação do
+                      instrumento: a memória de cálculo e as cláusulas de
+                      ciência saíram dos módulos de carteira */
+                   "lib/memoria.ts", "lib/ciencia.ts"];
 
   /* cada exceção com o motivo pelo qual ela é legítima HOJE */
   const PERMITIDAS = [
@@ -3873,7 +3877,10 @@ secao("Documento não lê constante viva (a forma do defeito, não a instância)
       porque: "roda o motor de hoje sobre a análise de ontem, na emissão, e congela o resultado de novo",
     },
     {
-      modulo: "lib/laudo.ts", funcao: "memoriaDeCalculo", constante: "ANEXOS_SIMPLES",
+      /* mudou de lib/laudo.ts para lib/memoria.ts em 07/12/2026, e a conferência
+         nos dois sentidos acusou a entrada obsoleta na mesma rodada — que é o
+         que ela existe para fazer */
+      modulo: "lib/memoria.ts", funcao: "memoriaDeCalculo", constante: "ANEXOS_SIMPLES",
       porque:
         "reserva declarada para as análises anteriores a 08/08/2026, que não têm as células " +
         "nominal/deduzir gravadas no DDAS. Sem ela a substituição sairia vazia, e vazio é pior " +
@@ -3985,6 +3992,118 @@ secao("A tabela do anexo no laudo não é a de hoje por acidente");
  * passe falso: ENUM, INET6_ATON, SHA2 e UPDATE multi-tabela não existem lá, e
  * eu estaria testando a tradução.
  */
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * A FRONTEIRA DO INSTRUMENTO — regimenaabertura.com.br.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * DECISÃO DE ESCOPO, 07/12/2026: o instrumento da pesquisa é só a ABERTURA, em
+ * domínio próprio, separado do SaaS de carteira que fica em enquadria.com.br.
+ *
+ * O MOTIVO NÃO É ARRUMAÇÃO DE CÓDIGO. Está na seção 5 do projeto, citada no
+ * próprio roadmap: "sem ligação com atividade comercial do autor". Se o
+ * instrumento é o mesmo código, a mesma marca e o mesmo deploy de um SaaS pago
+ * do pesquisador, a seção de conflito de interesse fica mais difícil de
+ * escrever — e é isso que o comitê de ética lê.
+ *
+ * MEDIDO ANTES: 12 módulos de 77, e dois deles eram de carteira — `laudo.ts`
+ * (1.322 linhas) entrava inteiro para o estudo usar `memoriaDeCalculo`, e
+ * `termo.ts` (592) para o termo da abertura usar `CIENCIA_DOS_EFEITOS`. Eram
+ * 1.914 linhas carregadas por ~250 de conteúdo real. As duas peças mudaram de
+ * casa — `lib/memoria.ts` e `lib/ciencia.ts` — e foram MOVIDAS, não copiadas: a
+ * regra das duas verdades continua valendo, e a lista de ciência é justamente a
+ * que já apareceu em três cópias divergentes num documento assinado.
+ *
+ * ───────────────────────────────────────────────────────────────────────────
+ * AS SEMENTES SÃO DE DOMÍNIO, NÃO DE ROTA, e isso é a definição útil.
+ *
+ * A rota `app/api/abertura/route.ts` importa `supabase-server`; a tela importa
+ * o cliente de navegador. Nada disso porta para o WordPress — lá o PHP guarda e
+ * o motor roda no navegador. O que o fechamento mede é O QUE TEM DE SOBREVIVER
+ * AO PORTE: o motor e os módulos de domínio que o estudo, a classificação e o
+ * termo usam. Infraestrutura do Next não entra porque não vai.
+ *
+ * A CONFERÊNCIA É NOS DOIS SENTIDOS. Módulo que aparecer sem estar declarado
+ * falha — é a fronteira sendo furada. E módulo declarado que não aparecer mais
+ * também falha, porque lista que guarda o que já não existe deixa de ser
+ * fronteira e passa a ser documento histórico.
+ */
+secao("A fronteira do instrumento (regimenaabertura.com.br)");
+{
+  const SEMENTES = [
+    "lib/abertura.ts", "lib/etapa1.ts", "lib/termo-abertura.ts", "lib/caso.ts", "lib/motor-hash.ts",
+    "components/FolhaAbertura.tsx", "components/FolhaTermoAbertura.tsx", "components/EstudoDeAbertura.tsx",
+  ];
+  /* o fechamento declarado: alterar esta lista é decidir, e é a intenção */
+  const DECLARADO = [
+    "lib/abertura.ts", "lib/caso.ts", "lib/ciencia.ts", "lib/comparativo.ts", "lib/escritorio.ts",
+    "lib/etapa1.ts", "lib/impressao.ts", "lib/janela.ts", "lib/memoria.ts", "lib/motor-hash.ts",
+    "lib/motor.ts", "lib/termo-abertura.ts",
+  ];
+  /* os módulos que são do PRODUTO COMERCIAL. Nenhum pode entrar, nunca — e
+     nomeá-los aqui é mais forte que "nada fora da lista", porque diz o que a
+     regra está protegendo. */
+  const CARTEIRA = ["lib/laudo.ts", "lib/termo.ts", "lib/cockpit.ts", "lib/csv.ts", "lib/esign.ts",
+                    "lib/venda.ts", "lib/proposta.ts", "lib/reguas.ts", "lib/negocio.ts",
+                    "lib/curso.ts", "lib/anuario.ts", "lib/site.ts", "lib/recalculo.ts"];
+
+  const importesDe = (p) => {
+    const src = fs.readFileSync(path.join(RAIZ, p), "utf8");
+    return [...src.matchAll(/from\s+"(?:@\/)?(lib\/[\w/-]+|\.\/[\w/-]+)"/g)].map((m) => m[1]);
+  };
+  const resolver = (base, mod) => {
+    const alvo = mod.startsWith("lib/")
+      ? mod
+      : path.posix.normalize(path.posix.join(path.posix.dirname(base), mod));
+    for (const ext of [".ts", ".tsx"]) {
+      if (fs.existsSync(path.join(RAIZ, alvo + ext))) return alvo + ext;
+    }
+    return null;
+  };
+
+  const vistos = new Set();
+  const fila = [...SEMENTES];
+  while (fila.length) {
+    const p = fila.pop();
+    if (vistos.has(p) || !fs.existsSync(path.join(RAIZ, p))) continue;
+    vistos.add(p);
+    for (const m of importesDe(p)) {
+      const q = resolver(p, m);
+      if (q) fila.push(q);
+    }
+  }
+  const fechamento = [...vistos].filter((x) => x.startsWith("lib/")).sort();
+
+  const intrusos = fechamento.filter((x) => !DECLARADO.includes(x));
+  ok("o instrumento não importa nada fora do fechamento declarado", intrusos.length === 0, intrusos);
+
+  const ausentes = DECLARADO.filter((x) => !fechamento.includes(x));
+  ok("nenhum módulo declarado saiu do fechamento sem a lista ser atualizada",
+     ausentes.length === 0, ausentes);
+
+  const comerciais = fechamento.filter((x) => CARTEIRA.includes(x));
+  ok("nenhum módulo do produto comercial entra no instrumento — seção 5, sem ligação com atividade comercial",
+     comerciais.length === 0, comerciais);
+
+  /* e a varredura tem de estar medindo algo: fechamento vazio passaria tudo */
+  const linhas = fechamento.reduce(
+    (n, x) => n + fs.readFileSync(path.join(RAIZ, x), "utf8").split("\n").length, 0);
+  ok(`o fechamento tem ${fechamento.length} módulos e ${linhas} linhas`,
+     fechamento.length >= 10 && linhas > 3000, { modulos: fechamento.length, linhas });
+
+  /* as duas peças que mudaram de casa continuam com UMA casa */
+  const memoria = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/memoria.ts"), "utf8"));
+  ok("memoria.ts declara a forma que lê, em vez de importar o tipo da carteira",
+     /export interface BaseDaMemoria/.test(memoria) && !/from "\.\/laudo"/.test(memoria));
+  const ciencia = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/ciencia.ts"), "utf8"));
+  ok("ciencia.ts não importa de termo.ts — a dependência foi invertida, não duplicada",
+     !/from "\.\/termo"/.test(ciencia) && /CIENCIA_DOS_EFEITOS/.test(ciencia));
+  const termo = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/termo.ts"), "utf8"));
+  ok("e termo.ts reexporta em vez de ter a própria cópia",
+     /export \{[^}]*CIENCIA_DOS_EFEITOS[^}]*\} from "\.\/ciencia"/.test(termo)
+       && !/export const CIENCIA_DOS_EFEITOS/.test(termo));
+}
+
 secao("W2 · as quatro tabelas e a classe de acesso (PHP/MySQL)");
 {
   const DIR = path.join(RAIZ, "wordpress/enquadria-abertura");
@@ -4070,8 +4189,13 @@ secao("A conta em seis passos, na abertura (T2)");
 
   /* e não existe segunda implementação */
   const fonte = semComentarios(fs.readFileSync(path.join(RAIZ, "lib/abertura.ts"), "utf8"));
+  /* A REGRA É "IMPORTA EM VEZ DE REESCREVER", e não "importa de ./laudo".
+     Esta trava cravava o arquivo de origem; quando a memória mudou de casa para
+     lib/memoria.ts — porque o instrumento não pode depender de módulo de
+     carteira — ela acusou o conserto. O que importa é que a função venha de
+     fora e que a abertura não defina passo nenhum. */
   ok("a abertura IMPORTA memoriaDeCalculo em vez de reescrever os passos",
-     /memoriaDeCalculo/.test(fonte) && /from "\.\/laudo"/.test(fonte));
+     /import \{[^}]*memoriaDeCalculo[^}]*\} from "\.\/[a-z-]+"/.test(fonte));
   ok("...e não define passo nenhum por conta própria",
      !/passo: "1\.|passo: "2\.|passo: "3\./.test(fonte));
 

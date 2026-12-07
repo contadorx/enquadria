@@ -19,7 +19,7 @@ import {
  * de novo, e aí teríamos duas memórias de cálculo divergindo na primeira
  * correção de motor — num produto cuja seção 5 promete reprodutibilidade.
  */
-import { memoriaDeCalculo, type PassoCalculo } from "./laudo";
+import { memoriaDeCalculo, type PassoCalculo } from "./memoria";
 import {
   decidir,
   dDASefetivo,
@@ -676,7 +676,8 @@ export function memoriaDaAbertura(
   const ea = entradaAnual(e);
   const dd = dDASefetivo(ea.anexo, ea.receita);
   return memoriaDeCalculo({
-    saida: dec.saida,
+    /* `saida` saiu: a memória não a lê, e passá-la fazia a verificação de
+       propriedade excedente do TypeScript acusar — corretamente */
     rq: dec.resultado.rq,
     ch: dec.resultado.ch,
     cl: dec.resultado.cl,

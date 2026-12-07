@@ -127,6 +127,71 @@ como decisão separada.
 
 ---
 
+## A decisão de escopo de 07/12/2026: o instrumento é **só a abertura**
+
+O site é **regimenaabertura.com.br** e o tema do projeto é a decisão de regime
+na abertura. Só isso.
+
+O Enquadria — importar carteira, triagem, laudo, termo com assinatura
+eletrônica, cockpit, radar, curso, venda, proposta — **segue como produto
+comercial em enquadria.com.br**. Não é o instrumento, e os dois se separam.
+
+**O motivo não é arrumação de código.** Está na seção 5, e eu já a havia citado
+no roadmap: *"sem ligação com atividade comercial do autor"*. Se o instrumento
+é o mesmo código, a mesma marca e o mesmo deploy de um SaaS pago do
+pesquisador, a seção de conflito de interesse fica mais difícil de escrever — e
+é exatamente isso que o comitê de ética lê.
+
+### O tamanho disso, medido
+
+O instrumento é **12 módulos de 77** e **4.995 linhas de 21.278 — 23%**. Os
+outros 65 módulos não são o projeto.
+
+Antes da separação o fechamento tinha 6.540 linhas, porque dois módulos de
+CARTEIRA entravam inteiros por uma peça cada: `laudo.ts` (1.322 linhas) para o
+estudo usar `memoriaDeCalculo`, e `termo.ts` (592) para o termo da abertura usar
+`CIENCIA_DOS_EFEITOS`. Eram 1.914 linhas carregadas por ~250 de conteúdo real —
+e, pior para a pesquisa, o fechamento do instrumento continha o produto
+comercial.
+
+As duas peças **mudaram de casa**, para `lib/memoria.ts` e `lib/ciencia.ts`.
+Movidas, não copiadas: a regra das duas verdades continua valendo, e a lista de
+ciência é justamente a que já apareceu em três cópias divergentes — uma delas
+impressa em 21 termos emitidos, dois deles assinados.
+
+`memoria.ts` **declara a forma que lê** em vez de importar `AnaliseGravada` da
+carteira. Importar o tipo recolocaria a dependência pelo tipo em vez da função:
+ela sairia da medição e continuaria existindo.
+
+### A fronteira é travada, não combinada
+
+A suíte calcula o fechamento de dependências a partir das sementes de domínio e
+compara com a lista declarada, **nos dois sentidos**: módulo que aparece sem
+estar declarado falha (a fronteira foi furada), e módulo declarado que não
+aparece mais também falha (lista que guarda o que já não existe deixa de ser
+fronteira). Mais uma asserção que nomeia os módulos do produto comercial e
+proíbe cada um.
+
+As sementes são de **domínio, não de rota**: a rota do Next importa
+`supabase-server`, a tela importa o cliente de navegador, e nada disso porta
+para o WordPress — lá o PHP guarda e o motor roda no navegador. O que o
+fechamento mede é o que tem de sobreviver ao porte.
+
+### O que isso muda nas trilhas
+
+- **W1 deixa de ser migração e passa a ser site novo**, em domínio novo, com um
+  assunto só. O site atual é carteira-first em todas as páginas — contei: a home
+  tem 23 menções a "carteira" contra 9 a "abertura"; `exemplo` e `reforma` não
+  mencionam abertura nenhuma vez. Para regimenaabertura.com.br, o site inteiro
+  está fora de tema, e reescrever é mais curto que adaptar.
+- **A trilha T encolhe para as cinco etapas do protocolo.** Nada de cockpit, de
+  importação de carteira, de proposta comercial.
+- **O nome do instrumento não é "Enquadria".** O plugin em
+  `wordpress/enquadria-abertura/` precisa ser renomeado, e as 74 referências a
+  `enquadria.com.br` no código não vão para o instrumento.
+
+---
+
 ## As quatro trilhas
 
 | trilha | onde roda | depende de |
@@ -559,8 +624,14 @@ hash e refaz o cálculo; ✅ seis sabotagens conferidas.
 
 ## Trilha W — a casca
 
-### W1 · WordPress e o site público
-Tema, home, guia, FAQ. O curso entra no plugin de cursos que já existe.
+### W1 · O site em **regimenaabertura.com.br**
+Site NOVO, não migração — ver a decisão de escopo de 07/12/2026. Um assunto só:
+a decisão de regime na abertura. Tema mínimo, home, o guia e as dúvidas.
+
+O site atual do Enquadria não serve de base: ele é carteira-first em todas as
+páginas, e adaptar texto que fala de carteira para falar de abertura dá mais
+trabalho que escrever o que o instrumento precisa dizer — além de arrastar a
+marca comercial para dentro da pesquisa.
 
 ### W2 · As quatro tabelas e **a classe de acesso** · ✅ FEITA em 04/12/2026
 `casos`, `estudos`, `termos`, `revisoes`. E a peça de segurança inteira: uma
